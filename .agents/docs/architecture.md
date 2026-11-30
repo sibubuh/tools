@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T17:00:00+07:00
+updated: 2026-11-30T17:30:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -119,6 +119,33 @@ Phase 3 reads a site through three adapters. Each one reads a different subset o
 - **One page type with optional head fields.** It lets a WXR page carry a head by mistake, and every reader would test for `undefined`. The split keeps the mistake out of the type.
 - **Canonical as one string, the first one found.** It hides the duplicate. A duplicate canonical is a finding the owner asked for.
 - **Parsing the export with entity expansion on.** Billion-laughs input expands in memory before any size check runs. The refusal is cheaper and does not depend on the parser's limits.
+
+## Decision: the passive checks ask a fixed list of questions, and report a secret by location (owner, 2026-11-30)
+
+### Context
+
+Phase 4 adds the security checks: response headers, version disclosure, user enumeration, XML-RPC, directory listing, exposed files, and plugin and theme versions. The network boundary allows only what a site publishes about itself and a fixed list of well-known exposed files. The checks must be unable to probe beyond that list, and a secret a site leaks must not be copied into the report.
+
+### Decision
+
+- **The probe list is fixed and counted.** A scan makes 11 requests for security: the home page, its plain-http address, `readme.html`, `/wp-json/wp/v2/users`, `/?author=1`, `/xmlrpc.php`, `/wp-content/uploads/`, and four exposed files (`/.env`, `/.git/HEAD`, `/wp-config.php.bak`, `/wp-content/debug.log`). Every request is a `GET`, and no path is built from site content.
+- **An exposed file counts only when its body matches a signature.** A catch-all page that answers 200 to every path is not a finding. A status alone is not enough evidence.
+- **A missing header is warning or info, never critical.** HSTS and CSP are warning; the other four are info. HSTS is checked only on an https site, since browsers ignore it over http.
+- **An unreachable plain-http address is no finding and no error.** A site that is https only is a correct site. A plain-http answer that does not redirect to https is a warning.
+- **A secret is reported by its line and its kind, never its value.** Secrets are looked for in the home page and in each exposed file that matched. Private keys, AWS key IDs, and database passwords are critical; a generic API key or token is warning. Finding ids name the page and the line, so two scans compare.
+- **Plugin and theme versions are inventory.** They come from the `?ver=` of the home page's own asset URLs. The finding says the version and asks the owner to compare it; it never says a version is vulnerable (see "Pending decisions").
+- **A transport failure is an error entry.** Each probe that cannot be read is recorded on `errors` and the other checks still run.
+
+### Consequences
+
+- `checkSecurity` takes the site label (`a` or `b`) from its caller, because a `Finding` names its site and the snapshot does not. `fetchSite` does not call it yet; the scan function that labels the two sites is the first caller (plan-00001, phase 6).
+- The checks request the home page again, because the page reader does not keep response headers. One extra request per site is the cost.
+
+### Rejected alternatives
+
+- **Reporting an exposed file by its status alone.** Most WordPress hosts answer 200 to any path with an error page, and each would be reported as exposed. The owner stops reading a report with false positives.
+- **Copying the matched line into the finding.** The line is the secret. The finding names the line number and the kind, and the owner reads the value in the file.
+- **Probing version-specific paths for known vulnerabilities.** It is a check beyond what the site publishes, and the vulnerability question is a pending decision.
 
 ## Pending decisions
 

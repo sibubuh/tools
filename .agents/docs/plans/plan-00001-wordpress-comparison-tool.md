@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T16:30:00+07:00
+updated: 2026-11-30T17:30:00+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
@@ -11,10 +11,10 @@ phases:
     status: committed (5c65e48)
   - id: 3
     title: The source adapters
-    status: committed
+    status: committed (8c9961f)
   - id: 4
     title: The passive security checks
-    status: pending
+    status: committed
   - id: 5
     title: The comparison rules
     status: pending
@@ -127,7 +127,7 @@ TanStack Start with Vite, Tailwind v4 via `@tailwindcss/vite`, TypeScript strict
 | HTML: entities decoded once, missing canonical, duplicate canonical, non-UTF-8 | `tests/html.test.ts` | built |
 | WXR: external entities off, size cap, missing metadata | `tests/wxr.test.ts` | built |
 | `fetchSite`: REST fallback, a failed URL, off-site links, `maxPages` | `tests/fetchSite.test.ts` | built |
-| Each security check, positive and negative | `tests/security.test.ts` | pending |
+| Each security check, positive and negative | `tests/security.test.ts` | built |
 | Matching: strict, fuzzy, duplicate titles, zero pages on one side | `tests/match.test.ts` | pending |
 | Each comparison rule, positive and negative | `tests/{content,url,seo,typos}.test.ts` | pending |
 | Indonesian copy produces no typo finding | `tests/typos.test.ts` | pending |

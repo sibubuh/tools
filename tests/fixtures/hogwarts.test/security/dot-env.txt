@@ -1,0 +1,4 @@
+APP_ENV=production
+DB_HOST=localhost
+DB_PASSWORD=hunter2-hunter2
+MAIL_FROM=owls@hogwarts.test

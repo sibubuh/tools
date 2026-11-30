@@ -3,13 +3,16 @@
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import type { Fetcher, FetchOutcome } from '../../src/lib/types'
+import type { Fetcher, FetchOutcome, Redirect } from '../../src/lib/types'
 
 export type Canned = {
     status?: number
     body?: Uint8Array | string
     contentType?: string | null
     headers?: Record<string, string>
+    // A redirect chain the answer followed, and the URL the chain ended on (default: the request).
+    redirects?: Redirect[]
+    finalUrl?: string
 }
 
 export type StubFetcher = Fetcher & { requests: string[] }
@@ -38,12 +41,12 @@ export function stubFetcher(routes: Record<string, Canned>): StubFetcher {
             const body = route?.body ?? ''
             return {
                 kind: 'response',
-                url,
+                url: route?.finalUrl ?? url,
                 status: route ? (route.status ?? 200) : 404,
                 contentType: route ? (route.contentType ?? 'text/html; charset=utf-8') : null,
                 headers: route?.headers ?? {},
                 bytes: typeof body === 'string' ? new TextEncoder().encode(body) : body,
-                redirects: [],
+                redirects: route?.redirects ?? [],
             }
         },
     }
