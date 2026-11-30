@@ -1,0 +1,36 @@
+{
+    "name": "sibubuh-tools",
+    "version": "0.1.0",
+    "private": true,
+    "type": "module",
+    "packageManager": "pnpm@10.34.5",
+    "scripts": {
+        "dev": "vite dev",
+        "build": "vite build",
+        "start": "vite preview",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "lint": "biome lint --error-on-warnings .",
+        "format": "biome format --write .",
+        "format:check": "biome format .",
+        "typecheck": "tsc --noEmit",
+        "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
+    },
+    "dependencies": {
+        "@tailwindcss/vite": "4.3.5",
+        "@tanstack/react-router": "1.170.46",
+        "@tanstack/react-start": "1.170.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "tailwindcss": "4.3.5",
+        "vite": "8.4.0"
+    },
+    "devDependencies": {
+        "@biomejs/biome": "2.6.9",
+        "@types/node": "22.20.7",
+        "@types/react": "19.3.3",
+        "@types/react-dom": "19.3.0",
+        "typescript": "7.0.2",
+        "vitest": "5.1.2"
+    }
+}

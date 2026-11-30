@@ -1,50 +1,57 @@
 # Shape
 
-updated: 2026-11-30T15:11:00+07:00
+updated: 2026-11-30T15:31:53+07:00
 
 The repository's shape: the layout, the toolchain, and the commands. Read once; return when a path or a command is needed.
 
-> **Not verified yet.** The application does not exist. Everything below under "Planned layout", "Toolchain", and "Commands" is the contract `plan-00001` builds; only the agent system (`AGENTS.md`, `.agents/`, `.claude/`) is in the tree today. Phase 1 of `plan-00001` rewrites this file from the real tree and removes this notice.
+## Layout
 
-## Layout today
+Status is what the tree holds today. A row marked "not built" names the `plan-00001` phase that builds it.
 
-| Path | Role |
-| --- | --- |
-| `AGENTS.md` | Always-on rules. The root document; every other agent doc hangs off it. |
-| `.agents/docs/` | The agent ledger and core documents (`index.md` is the map). |
-| `.agents/skills/` | Project skills: `agent-docs`, `deep-audit`, `ship`. `.claude/skills` links here. |
-| `.claude/` | Claude Code settings, the format hook, the project agents, and `CLAUDE.md`, a shim that imports the root `AGENTS.md`. |
-| `README.md` | Human docs: what the tool is and how to run it. |
-| `.llms/plans/` | Claude Code's own plan-mode scratch files. Not the ledger; the ledger is `.agents/docs/plans/`. |
+| Path | Status | Role |
+| --- | --- | --- |
+| `AGENTS.md` | built | Always-on rules. The root document; every other agent doc hangs off it. |
+| `.agents/docs/` | built | The agent ledger and core documents (`index.md` is the map). |
+| `.agents/skills/` | built | Project skills: `agent-docs`, `deep-audit`, `ship`. `.claude/skills` links here. |
+| `.claude/` | built | Claude Code settings, the format hook (`hooks/format.sh`), the project agents, and `CLAUDE.md`, a shim that imports the root `AGENTS.md`. |
+| `.llms/plans/` | built | Claude Code's own plan-mode scratch files. Git-ignored. Not the ledger; the ledger is `.agents/docs/plans/`. |
+| `README.md`, `PRODUCT.md`, `DESIGN.md` | built | Human docs: what the tool is and how to run it; purpose and principles; tokens and layout. `DESIGN.md` is still a draft until phase 6. |
+| `package.json`, `pnpm-lock.yaml` | built | The package `sibubuh-tools`, version 0.1.0, private, ESM. Every dependency is pinned exactly. Approved dependencies are listed in `rules.md` ("Dependencies"). |
+| `vite.config.ts` | built | Vite with the TanStack Start plugin (`tanstackStart()`) and the Tailwind plugin (`tailwindcss()`). |
+| `tsconfig.json` | built | TypeScript, strict. Includes `src`, `tests`, and the two config files. Types: `node`, `vite/client`. |
+| `vitest.config.ts` | built | Vitest, node environment, tests discovered under `tests/**/*.test.ts`. |
+| `biome.json` | built | Format and lint. Four-space indent, single quotes, no semicolons, trailing commas. `noExplicitAny` is an error. `routeTree.gen.ts` is excluded. |
+| `.gitignore` | built | Ignores `node_modules/`, the build output `dist/`, the TanStack and Vite caches, `.env*` (except `.env.example`), and `.llms/`. |
+| `src/router.tsx` | built | `getRouter()`: creates the router from the generated route tree, with scroll restoration. |
+| `src/routeTree.gen.ts` | built, generated | TanStack's route tree, written by `vite dev` and `vite build`. Committed, so `tsc` runs on a fresh clone. Do not edit by hand. |
+| `src/routes/__root.tsx` | built | The root route: the document shell, the head (charset, viewport, title), and the stylesheet link. |
+| `src/routes/index.tsx` | built | The home page at `/`: a placeholder that renders `sibubuh-tools`. The scan form replaces it in phase 6. |
+| `src/styles.css` | built | The Tailwind v4 entry, `@import "tailwindcss";` and nothing else. Design tokens arrive in phase 6, in this file and in `DESIGN.md`. |
+| `tests/` | built | Vitest files, one per pure module. Today: `tests/home.test.ts`, a smoke test that the index route declares a component. |
+| `src/server/http.ts` | not built (phase 2) | The only module that requests a scanned site. Enforces the network boundary (`rules.md`). |
+| `src/lib/types.ts` | not built (phase 2) | `PageRecord`, `SiteSnapshot`, `Finding`, and the scan input. |
+| `src/server/sources/` | not built (phase 3) | One adapter per data source: `rest.ts` (the WP REST API), `sitemap.ts` (`wp-sitemap.xml` and its variants), `html.ts` (a page's head and body), `wxr.ts` (an uploaded export). |
+| `src/server/fetchSite.ts` | not built (phase 3) | Builds one `SiteSnapshot`: picks the source, inventories the pages, enriches each with its HTML. |
+| `src/server/security.ts` | not built (phase 4) | The passive security checks of one site. |
+| `src/lib/compare/` | not built (phase 5) | The comparison rules, pure and I/O-free: `match.ts`, `content.ts`, `url.ts`, `seo.ts`, `typos.ts`, and `index.ts` which runs them all. |
+| `src/server/scan.ts`, `src/server/store.ts` | not built (phase 6) | The `runScan` server function, and the scan results held by id with a TTL. |
+| `src/components/` | not built (phase 6) | The scan form, the finding list and card, the diff view, the score cards. |
+| `src/routes/scan.$scanId.*` | not built (phase 6) | The scan result layout and its category tabs. |
+| `src/lib/report.ts` | not built (phase 7) | A `Finding[]` as Markdown or JSON for download. |
+| `tests/fixtures/` | not built (phase 3) | The HTML, sitemap, and WXR fixtures of `hogwarts.test` and `gringotts.test`. |
+| `docs/` | not built (phase 7) | Human docs, created by the plan phase that lands its first page. |
 
-## Planned layout
-
-| Path | Role |
-| --- | --- |
-| `package.json`, `pnpm-lock.yaml` | The package `sibubuh-tools`. Dependencies are listed in `rules.md` ("Dependencies"). |
-| `vite.config.ts` | Vite with the TanStack Start and Tailwind plugins. |
-| `tsconfig.json` | TypeScript, strict. |
-| `biome.json` | Format and lint rules. |
-| `src/routes/` | File-based routes: `__root.tsx`, `index.tsx` (the scan form), and `scan.$scanId.*` (the result layout and its category tabs). |
-| `src/server/http.ts` | The only module that requests a scanned site. Enforces the network boundary (`rules.md`). |
-| `src/server/sources/` | One adapter per data source: `rest.ts` (the WP REST API), `sitemap.ts` (`wp-sitemap.xml` and its variants), `html.ts` (a page's head and body), `wxr.ts` (an uploaded export). |
-| `src/server/fetchSite.ts` | Builds one `SiteSnapshot`: picks the source, inventories the pages, enriches each with its HTML. |
-| `src/server/security.ts` | The passive security checks of one site. |
-| `src/server/scan.ts`, `src/server/store.ts` | The `runScan` server function, and the scan results held by id with a TTL. |
-| `src/lib/types.ts` | `PageRecord`, `SiteSnapshot`, `Finding`, and the scan input. |
-| `src/lib/compare/` | The comparison rules, pure and I/O-free: `match.ts`, `content.ts`, `url.ts`, `seo.ts`, `typos.ts`, and `index.ts` which runs them all. |
-| `src/lib/report.ts` | A `Finding[]` as Markdown or JSON for download. |
-| `src/components/` | The scan form, the finding list and card, the diff view, the score cards. |
-| `src/styles.css` | Tailwind v4 entry; the design tokens live here and in `DESIGN.md`. |
-| `tests/` | Vitest files, one per pure module, plus `tests/fixtures/` (the HTML, sitemap, and WXR fixtures of `hogwarts.test` and `gringotts.test`). |
-| `docs/` | Human docs, created by the plan phase that lands its first page. |
-
-No database. The tool holds a scan in memory and writes only the report the browser downloads (`rules.md`, "The network boundary").
+Tests and fixtures are added with their modules, one test file per pure module. The app keeps no database: a scan is held in memory and only the report the browser downloads is written (`rules.md`, "The network boundary").
 
 ## Toolchain
 
-- Node 22 and pnpm 10 (`node -v`, `pnpm -v` on this machine: v22.23.2 and 10.34.5, checked 2026-11-30). The `packageManager` field in `package.json` pins pnpm.
-- Formatting and linting: Biome, configured in `biome.json`. The Claude Code `PostToolUse` hook (`.claude/hooks/format.sh`) formats each edited `.ts`, `.tsx`, `.json`, and `.css` file with Biome, and each edited `.md` file with `rumdl fmt` when it is installed.
+- Node 22 and pnpm 10. Checked 2026-11-30: Node v22.23.2, pnpm 10.34.5. The `packageManager` field in `package.json` pins pnpm.
+- TypeScript 7.0.2 (`typescript`, the native port). `tsc --noEmit` and the route-tree generation both run on it.
+- TanStack Start 1.170.0 with `@tanstack/react-router` 1.170.46. Start's Vite plugin generates the route tree itself, so `@tanstack/router-plugin` and `@vitejs/plugin-react` are not installed.
+- Vite 8.4.0 (Start's peer range is `>=8.0.0`), React 19.3.1, Tailwind CSS 4.3.5 with `@tailwindcss/vite`.
+- Biome 2.6.9 for formatting and linting, configured in `biome.json`. Vitest 5.1.2 for tests.
+- `@types/node` is pinned to the Node 22 line (22.20.7). `@types/react` and `@types/react-dom` are pinned to the React 19 line.
+- The Claude Code `PostToolUse` hook (`.claude/hooks/format.sh`) formats each edited `.ts`, `.tsx`, `.js`, `.jsx`, `.json`, `.jsonc`, and `.css` file with Biome, and each edited `.md` file with `rumdl fmt` when it is installed.
 - Tools: `jq` (the hook needs it), `rumdl` (optional: the Markdown branch of the hook skips it when missing), Rex (the `rex` skill: live runs of the dev server). Check that a tool is installed before relying on it; do not install one unasked.
 
 ## Commands
@@ -53,12 +60,13 @@ Run from the repository root.
 
 | Gate | Command | Notes |
 | --- | --- | --- |
-| Verify | `pnpm verify` | Format check, lint, typecheck, test, build, in one go. The gate a change passes before claiming done. |
-| Format | `pnpm format:check` | Reports drift; `pnpm format` writes the fix. |
-| Lint | `pnpm lint` | Biome's lint rules; warnings are errors. |
+| Verify | `pnpm verify` | Runs format check, lint, typecheck, test, and build in that order, and stops at the first failure. The gate a change passes before claiming done. |
+| Format | `pnpm format:check` | Reports drift; `pnpm format` writes the fix. Covers `.ts`, `.tsx`, `.js`, `.jsx`, `.json`, `.jsonc`, and `.css`. |
+| Lint | `pnpm lint` | `biome lint --error-on-warnings`: warnings are errors. |
 | Types | `pnpm typecheck` | `tsc --noEmit`, strict. |
-| Test | `pnpm test` | Vitest, one run. `pnpm test:watch` while working. |
-| Build | `pnpm build` | The production build. |
-| Dev | `pnpm dev` | The dev server. Drive it through a browser or the `run` skill, not through a pipe. |
+| Test | `pnpm test` | `vitest run`, one run. `pnpm test:watch` while working. |
+| Build | `pnpm build` | `vite build`: the client to `dist/client`, the server to `dist/server`. The build prints `MODULE_LEVEL_DIRECTIVE` warnings about `"use client"` lines in `@tanstack/react-router`; they do not fail it. |
+| Start | `pnpm start` | `vite preview` serves the last build on port 4173, server-rendered. Run `pnpm build` first. |
+| Dev | `pnpm dev` | `vite dev` on port 5173. Pass a port with `pnpm dev --port <n>`. Drive it through a browser or the `run` skill, not through a pipe. |
 
 A change claims done only when `pnpm verify` passes. A change to what is drawn or to how input is handled also gets a live run (`AGENTS.md`, "Validation").

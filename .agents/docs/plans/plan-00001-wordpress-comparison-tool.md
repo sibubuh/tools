@@ -1,11 +1,11 @@
 ---
-status: awaiting-approval
+status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T15:11:00+07:00
+updated: 2026-11-30T15:31:53+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
-    status: pending
+    status: committed
   - id: 2
     title: Domain types and the network boundary
     status: pending

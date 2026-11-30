@@ -63,6 +63,10 @@ A check that would send data to a scanned site, or probe beyond what the site pu
 
 Nothing else is installed without a new entry here.
 
+### Type packages for the scaffold (owner, 2026-11-30)
+
+- `@types/node` 22.20.7 (the Node 22 line the project runs on), `@types/react` 19.3.3, `@types/react-dom` 19.3.0: TypeScript declarations for the packages above. Named in the owner's phase 1 instruction, not in the list above.
+
 ## Sample data
 
 Every made-up value (test fixtures, fixture file and directory names, mock responses, placeholder copy and labels) names people, places, and things from Dan Brown's novels (Robert Langdon, Sophie Neveu, Leigh Teabing, Katherine Solomon, Vittoria Vetra, the Louvre, CERN) or Harry Potter (Hermione Granger, Harry Potter, Albus Dumbledore, Minerva McGonagall, Hogwarts, Gringotts, Diagon Alley). Never `John Doe`, `Jane`, `Alice`/`Bob`, `foo`/`bar`, `test@`, `dummy`, or lorem ipsum. New copy follows this in every language.
