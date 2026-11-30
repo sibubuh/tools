@@ -1,4 +1,4 @@
-// The domain types every module speaks (typescript.md, "Language"). Types only: this file
+// The domain types every module speaks. Types only: this file
 // touches no I/O and carries no runtime code.
 
 /**
@@ -134,14 +134,14 @@ export type SiteInput = { kind: 'url'; origin: string } | { kind: 'wxr'; xml: st
 
 /**
  * How pages pair across the two sites: by path for staging against production, by title for two
- * different sites (`architecture.md`, "both page-matching modes ship").
+ * different sites.
  * @since 0.1.0
  */
 export type MatchMode = 'strict' | 'fuzzy'
 
 /**
  * A scan request. `authorized` is the form's required checkbox; the server function refuses a
- * request without it (`rules.md`, "Authorization is asserted before a scan runs").
+ * request without it, so the form is not the only check.
  * @since 0.1.0
  */
 export type ScanInput = {

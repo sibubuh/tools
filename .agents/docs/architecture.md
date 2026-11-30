@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T16:31:06+07:00
+updated: 2026-11-30T16:46:47+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -193,7 +193,7 @@ Phase 6 joins the two sites, the five rule families, and the security checks int
 - **One site failing does not fail the scan.** A thrown read becomes an error on an empty snapshot for that side, and the other side's findings still come back. The card shows the error (`typescript.md`, "Errors").
 - **The whole result is returned at the end.** `runScan` returns a scan id after both sites are read and the comparison has run. `getScan` and `getPairDiff` read the held result. The route shows a pending state while the request runs, and the form says that progress is not shown. A 50-page self-scan on a local site with a 300 ms delay per request took 7 seconds; that is the measured figure, and a real network is not yet measured (owner check).
 - **Ids name the site.** Security ids are `security.<rule>.<a|b>`. Phase 4 built them without the site, so the two sites' findings collided in a list keyed by id. The fix is in this phase (`src/server/security.ts`), and the matrix strips the prefix and suffix to group the rows.
-- **The diff stops at 20,000 words per page, silently.** `capWords` in `src/lib/compare/content.ts` truncates the diff input, so a very long page is compared on its first 20,000 words. The screen does not say so yet. Trigger to act: an owner compares a page longer than that and the diff is wrong (see "Pending decisions").
+- **The diff and the similarity stop at 20,000 words per page, and the screen says so.** `capWords` and `similarity` in `src/lib/compare/content.ts` read only a page's first 20,000 words. `getPairDiff` returns `truncated` when either page is longer (`isOverDiffCap`), and `PairDiff` shows a notice. A reader is told when the rest of a page was not compared; the cap is not raised silently.
 - **The screens render text, never markup.** No component uses `dangerouslySetInnerHTML`; a repository test checks it (`tests/repo.test.ts`). The fetch layer is the only file that calls `fetch(`, and the same test checks that too.
 
 ### Consequences

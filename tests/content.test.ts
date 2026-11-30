@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
     diffSegments,
+    isOverDiffCap,
     differs,
     emptySite,
     missing,
@@ -112,5 +113,12 @@ describe('diffSegments', () => {
         expect(diffSegments('Owls were late.', 'Owls were late.')).toEqual([
             { kind: 'same', text: 'Owls were late.' },
         ])
+    })
+})
+
+describe('isOverDiffCap', () => {
+    it('is false at the cap and true one word past it', () => {
+        expect(isOverDiffCap('kata '.repeat(20_000))).toBe(false)
+        expect(isOverDiffCap('kata '.repeat(20_001))).toBe(true)
     })
 })

@@ -1,6 +1,6 @@
 // Reads one page's HTML into a LivePage (head and body) and a WXR post's content into a PageBody.
 // The markup is untrusted: cheerio parses and never runs it, and every entity is decoded once, at
-// this boundary (typescript.md, "Parsing untrusted markup").
+// this boundary, since a second decode would turn `&amp;lt;` into a tag.
 
 import { type CheerioAPI, load } from 'cheerio'
 import type { Fetcher, LivePage, PageBody, PageHead, PageRef, ScanNotice } from '../../lib/types'
@@ -169,9 +169,8 @@ const BLOCKS =
 const BLOCK_END = '\u0001'
 
 function readBody($: CheerioAPI, scope: Scope, base: string): PageBody {
-    // Block boundaries become newlines in `text`, so a rule can tell two blocks from one sentence
-    // (`architecture.md`, "PageBody.text keeps block boundaries"). Without the marker, "</h2><p>"
-    // would read as one run of words.
+    // Block boundaries become newlines in `text`, so a rule can tell two blocks from one sentence.
+    // Without the marker, "</h2><p>" would read as one run of words.
     scope.find(BLOCKS).after(BLOCK_END)
     const text = scope
         .text()

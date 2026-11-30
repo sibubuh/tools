@@ -1,5 +1,5 @@
 // Pairs the pages of two sites. Pure: it sees only the inventories it is handed.
-// `architecture.md`, "both page-matching modes ship": strict pairs by path, fuzzy by title.
+// Strict pairs by path, for staging against production; fuzzy pairs by title, for two different sites.
 
 import type { MatchMode, PageRef } from '../types'
 

@@ -7,7 +7,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import type { PagePair } from '../lib/compare'
 import { compare } from '../lib/compare'
-import { type DiffSegment, diffSegments } from '../lib/compare/content'
+import { type DiffSegment, diffSegments, isOverDiffCap } from '../lib/compare/content'
 import type {
     Fetcher,
     Finding,
@@ -96,17 +96,22 @@ export const getScan = createServerFn({ method: 'GET' })
  */
 export const getPairDiff = createServerFn({ method: 'GET' })
     .validator(z.object({ id: z.uuid(), index: z.number().int().min(0) }))
-    .handler(async ({ data }): Promise<{ pair: PagePair; segments: DiffSegment[] } | null> => {
-        const held = heldScan(data.id)
-        const pair = held?.pairs[data.index]
-        if (held === null || pair === undefined) return null
-        const pagesA: PageRecord[] = held.a.pages
-        const pagesB: PageRecord[] = held.b.pages
-        const a = pagesA.find((page) => page.url === pair.a)
-        const b = pagesB.find((page) => page.url === pair.b)
-        if (a === undefined || b === undefined) return null
-        return { pair, segments: diffSegments(a.body.text, b.body.text) }
-    })
+    .handler(
+        async ({
+            data,
+        }): Promise<{ pair: PagePair; segments: DiffSegment[]; truncated: boolean } | null> => {
+            const held = heldScan(data.id)
+            const pair = held?.pairs[data.index]
+            if (held === null || pair === undefined) return null
+            const pagesA: PageRecord[] = held.a.pages
+            const pagesB: PageRecord[] = held.b.pages
+            const a = pagesA.find((page) => page.url === pair.a)
+            const b = pagesB.find((page) => page.url === pair.b)
+            if (a === undefined || b === undefined) return null
+            const truncated = isOverDiffCap(a.body.text) || isOverDiffCap(b.body.text)
+            return { pair, segments: diffSegments(a.body.text, b.body.text), truncated }
+        },
+    )
 
 type Scanned = Omit<HeldScan, 'id' | 'createdAt'>
 

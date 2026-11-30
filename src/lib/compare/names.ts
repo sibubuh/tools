@@ -1,6 +1,6 @@
 // Shared naming for findings: a page's id slug and the list of pages a site-wide finding names.
-// Pure. An id is built from the rule and the page's path, never from a counter (`architecture.md`,
-// "Finding ids are stable").
+// Pure. An id is built from the rule and the page's path, never from a counter, so two scans of the
+// same site produce the same ids.
 
 // Beyond this many URLs a site-wide finding says "and N more", so the detail stays readable.
 const NAMED = 10

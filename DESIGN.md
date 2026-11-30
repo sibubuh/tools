@@ -80,6 +80,6 @@ No virtualization library is used. A long list is capped: the findings list show
 
 ## Known limits
 
-- The diff reads at most 20,000 words per page. Beyond that the diff stops, and the screen does not say so yet.
+- The diff and the similarity read at most 20,000 words per page. Beyond that a notice above the diff says the rest was not compared.
 - The scan shows no progress while it runs. A 50-page self-scan on a local site with a 300 ms delay per request took 7 seconds.
 - There is no dark-mode override, no category sidebar, and no side-by-side diff.

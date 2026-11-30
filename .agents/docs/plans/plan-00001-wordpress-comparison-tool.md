@@ -102,10 +102,11 @@ TanStack Start with Vite, Tailwind v4 via `@tailwindcss/vite`, TypeScript strict
 
 ### Phase 6 — The scan function and the screens
 
-`src/server/scan.ts` (zod-validated input, the authorization assertion checked server-side) and `src/server/store.ts` (a `Map` with a TTL and an unguessable id). The routes: the scan form, and `/scan/$scanId` with its category tabs, the score header, the finding list, the diff view, and the security matrix, against `DESIGN.md`. `DESIGN.md` is then rewritten from what shipped.
+`src/server/scan.ts` (zod-validated input, the authorization assertion checked server-side) and `src/server/store.ts` (a `Map` with a TTL and an unguessable id). The routes: the scan form, and `/scan/$scanId` with its category and severity filters (links that set the URL, not tabs), the score header, the finding list, the inline diff view, and the security matrix, against `DESIGN.md`. `DESIGN.md` is then rewritten from what shipped.
 
-- Validation: `pnpm verify` green; a live run — scan one site against itself at 5 pages and confirm 100% similarity and identical page sets, then two different sites and confirm `onlyInA`/`onlyInB` populate; an unreachable host shows an error and does not crash; a scan request without the authorization flag is refused by the server function, tested directly.
+- Validation: `pnpm verify` green; a live run — scan one site against itself at 5 pages and confirm 100% similarity and identical page sets, then two different sites and confirm the missing-page findings populate; an unreachable host shows an error and does not crash; a scan request without the authorization flag is refused by the server function, tested directly.
 - Commit: `feat(scan): the scan function and the result screens`
+- Phase note (2026-11-30, at `38cc95d`): the wording was changed after the commit to match what shipped. The original named category tabs and a validation that `onlyInA`/`onlyInB` populate. What shipped: category and severity filters are links that set the URL, and the live run checked missing-page findings, because the result has no `onlyInA`/`onlyInB` fields. The code is the reference.
 
 ### Phase 7 — The report export, docs sync, and ledger close
 

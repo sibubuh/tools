@@ -85,7 +85,7 @@ function ScanPage() {
                         <h3 className="text-sm font-semibold text-ink">
                             Word diff: removed text is struck through, added text is underlined.
                         </h3>
-                        <PairDiff segments={diff.segments} />
+                        <PairDiff segments={diff.segments} truncated={diff.truncated} />
                     </div>
                 ) : null}
             </section>

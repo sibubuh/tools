@@ -1,8 +1,7 @@
 // Typo rules over a page's visible text. Heuristics, no dictionary and no model: each rule is
-// written to fire rarely, because a false positive costs more trust than a missed typo
-// (`PRODUCT.md`, "a low false-positive rate beats coverage"). Pure.
-// Indonesian is the default: `issue-example.md` records the three misfires on Indonesian copy, and
-// each rule here is shaped so that copy passes (`tests/typos.test.ts`).
+// written to fire rarely, because a false positive costs more trust than a missed typo. Pure.
+// Indonesian is the default: each rule is shaped so that correct Indonesian copy passes
+// (`tests/typos.test.ts`).
 
 import type { Finding } from '../types'
 import { pageSlug } from './names'

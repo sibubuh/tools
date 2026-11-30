@@ -1,4 +1,4 @@
-// The passive security checks of one site (`rules.md`, "Passive security checks only"). Every
+// The passive security checks of one site. Every
 // request is a GET to a path the site publishes about itself, to the plain-http address of its
 // host, or to a well-known exposed file. The probe list is fixed in this file: no path is built
 // from site content, and the tests count the requests. A secret is reported by location and kind,
@@ -369,7 +369,7 @@ function disclosureFindings(answer: Answer, site: Site): Finding[] {
 }
 
 // Plugin and theme versions from the `?ver=` of their own asset URLs. Inventory only: a version is
-// listed for the owner to compare, never judged vulnerable (`architecture.md`, "Pending decisions").
+// listed for the owner to compare, never judged vulnerable: a CVE check needs a third-party feed.
 function assetFindings(body: string, base: URL, pageUrl: string, site: Site): Finding[] {
     const versions = new Map<string, { kind: string; name: string; ver: string; path: string }>()
     load(body)('link[href], script[src]').each((_, el) => {

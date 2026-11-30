@@ -1,5 +1,5 @@
 // The only module that requests a scanned site. Every rule of the network boundary is enforced
-// here as a refusal in code (rules.md, "The network boundary"); tests/http.test.ts covers each one.
+// here as a refusal in code, not a convention; tests/http.test.ts covers each one.
 
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
@@ -37,7 +37,8 @@ type Attempt =
 /**
  * Creates the one fetcher a scan holds. Its concurrency slots are shared across both sites.
  * `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` lifts the address refusal for the initial target only; a
- * redirect to a private address is refused either way (`architecture.md`, D7). `timeoutMs` exists
+ * redirect to a private address is refused either way: the flag describes where the owner points the
+ * tool, not where a scanned site can send it. `timeoutMs` exists
  * so a test can assert a timeout in milliseconds; a scan takes the default.
  * @since 0.1.0
  */
@@ -197,8 +198,8 @@ async function followChain(
 
 // The scanned site: the same port; the same host, or one `www.` apart (the normal WordPress
 // setup); and the same scheme or an upgrade from http to https. A downgrade to http, or any other
-// host, leaves the site. Registrable-domain matching is not done: it needs a public suffix list
-// (`architecture.md`, D7).
+// host, leaves the site. Registrable-domain matching is not done: it needs a public suffix list, a
+// dependency and a data file to keep current, for a case nobody has reported.
 export function sameSite(a: URL, b: URL): boolean {
     if (a.port !== b.port) return false
     const sameHost =
@@ -302,7 +303,8 @@ async function checkTarget(
     // The address check runs on what the name resolves to, not only on a literal: a public name
     // can point at a private address.
     // shortcut: fetch resolves the name again after this check, so a DNS answer that changes in
-    // between (rebinding) is not caught; upgrade by pinning the connection when R-4 goes public.
+    // between (rebinding) is not caught; upgrade by pinning the connection to the checked address once
+    // the tool is a public deployment with a form strangers can submit.
     const addresses = isIP(host)
         ? [host]
         : (await resolveWithin(host, signal)).map((a) => a.address)

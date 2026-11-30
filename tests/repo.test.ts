@@ -29,6 +29,17 @@ describe('the source tree', () => {
         expect(hits.map((file) => relative(ROOT, file))).toEqual([])
     })
 
+    it('cites no doc, plan, roadmap entry, or decision in a comment', () => {
+        const citation = /\.md\b|plan-\d|roadmap-|\bD\d+\b|\bR-\d+\b|\(architecture|typescript\.md/
+        const hits = [...files, ...sourceFiles(join(ROOT, 'tests'))].flatMap((file) =>
+            readFileSync(file, 'utf8')
+                .split('\n')
+                .filter((line) => /^\s*(\/\/|\/\*|\*)/.test(line) && citation.test(line))
+                .map((line) => `${relative(ROOT, file)}: ${line.trim()}`),
+        )
+        expect(hits).toEqual([])
+    })
+
     it('makes a request only in the fetch layer', () => {
         const hits = files
             .filter((file) => /(^|[^A-Za-z0-9_.])fetch\(/.test(readFileSync(file, 'utf8')))

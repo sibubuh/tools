@@ -19,7 +19,7 @@ export const THIN_WORDS = 50
 
 // shortcut: the diff compares the first 20,000 words of each page, to bound the cost of a word
 // diff on a 200,000-word page. Raise it when a long page's difference lies beyond the cap.
-const DIFF_WORD_CAP = 20_000
+export const DIFF_WORD_CAP = 20_000
 
 // Quoted evidence is cut at this many characters, so a finding stays one line.
 const QUOTE = 80
@@ -145,6 +145,14 @@ export function emptySite(site: 'a' | 'b', origin: string): Finding {
 
 function firstWords(text: string): string {
     return text.split(/\s+/).filter(Boolean).slice(0, DIFF_WORD_CAP).join(' ')
+}
+
+/**
+ * Whether a text is longer than `DIFF_WORD_CAP` words, so the diff and the similarity read only its start.
+ * @since 0.1.0
+ */
+export function isOverDiffCap(text: string): boolean {
+    return [...text.matchAll(/\S+/g)].length > DIFF_WORD_CAP
 }
 
 // Cuts at the end of the cap-th word, keeping the whitespace before it.

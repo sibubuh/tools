@@ -1,5 +1,5 @@
 // The comparison: pairs the pages of two sites, then runs the five rule families over the pair and
-// over each site. Pure: a snapshot in, findings out (`architecture.md`, "The comparison is pure").
+// over each site. Pure: a snapshot in, findings out.
 
 import type { Finding, MatchMode, PageRecord, SiteSnapshot } from '../types'
 import { emptySite, missing, similarity, differs, thin } from './content'

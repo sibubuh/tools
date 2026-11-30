@@ -13,8 +13,8 @@ export const CHROME_SHARE = 0.5
 export const CHROME_MIN_PAGES = 3
 
 /**
- * The internal links that are site chrome: repeated across the site's pages (`architecture.md`,
- * "Links repeated across pages are chrome").
+ * The internal links that are site chrome: repeated across the site's pages (on at least half of
+ * them, and at least three), so the dead-end rule does not count navigation as a way onward.
  * @since 0.1.0
  */
 export function chromeLinks(pages: PageRecord[]): Set<string> {

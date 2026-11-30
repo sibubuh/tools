@@ -17,7 +17,7 @@ const textOf = (file: string) =>
 const check = (text: string) => typoFindings(text, URL_, PATH, 'b')
 
 describe('typoFindings, Indonesian copy that is correct', () => {
-    // Each case is a misfire recorded in .agents/skills/agent-docs/references/issue-example.md.
+    // Each case is a word a naive rule once flagged wrongly: reduplication, decimal separators, and the like.
     it('reports no finding on the reduplicated words (anak-anak, hati-hati)', () => {
         expect(check('Anak-anak boleh berkunjung dengan hati-hati.')).toEqual([])
     })

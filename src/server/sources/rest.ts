@@ -1,6 +1,6 @@
 // The WordPress REST API as an inventory: every published post and page, with its link, title, and
-// modification date. It carries no HTML and no head, so it is only the first of the two passes
-// (architecture.md, "three data sources").
+// modification date. It carries no HTML and no head, so it is only the first of the two passes:
+// the HTML pass reads the head and body.
 
 import type { Fetcher, PageRef, ScanNotice } from '../../lib/types'
 import { gmt, pathOf } from './common'
