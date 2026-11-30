@@ -1,0 +1,81 @@
+# TypeScript
+
+updated: 2026-11-30T15:11:00+07:00
+
+Code contracts and traps for the TypeScript, React, and TanStack Start code. Cross-area rules: `rules.md`. Decisions: `architecture.md`.
+
+> **Not verified yet.** No application code exists. These are the contracts `plan-00001` writes code against; each one becomes a verified rule with `file:line` evidence as its module lands.
+
+## Language
+
+- `strict` is on, and stays on. No `any`, no `as` to silence an error, no `@ts-expect-error` without the reason on the same line.
+- A type describes what the data is, not what a function happens to return: the domain types live in `src/lib/types.ts` and every module speaks them.
+- Parsed data from outside the process is `unknown` until a schema narrows it. A scanned site's JSON, a sitemap, and a WXR file are all outside the process.
+- Prefer a discriminated union over an optional-field bag. A `SiteSnapshot` from a WXR upload has no security report; that is a variant, not a `security?: …`.
+- No class where a function and a plain object do. No inheritance.
+- `const` by default; `let` only where the value genuinely changes.
+
+## Purity and the I/O line
+
+The line between pure and I/O is the one structural rule of this codebase, because it is what makes the tool testable without a network.
+
+- `src/lib/**` is pure: no `fetch`, no `fs`, no `process`, no `Date.now()` inside a rule. A rule takes data and returns findings. Every file here has a test file.
+- `src/server/**` does the I/O, and all of it to a scanned site goes through `src/server/http.ts` (`rules.md`, "The network boundary").
+- A test never reaches the network. The source adapters take an injected fetcher; the fixtures under `tests/fixtures/` are the sites.
+
+## Findings
+
+Every comparison rule emits the same shape, so the UI is one component and the report is one function:
+
+```ts
+type Finding = {
+  id: string
+  category: 'content' | 'url' | 'typo' | 'seo' | 'security'
+  severity: 'critical' | 'warning' | 'info'
+  site: 'a' | 'b' | 'both'
+  pageUrl?: string
+  title: string       // what is wrong
+  detail: string      // the evidence, quoted from the page
+  suggestion: string  // the fix, concrete enough to act on
+}
+```
+
+- `suggestion` is never empty and never generic. "Shorten the title" is not a suggestion; "Title is 83 characters, cut to 60: `<a proposed title>`" is.
+- `detail` quotes the page. A finding the owner cannot verify in their own site is a bug in the rule.
+- `id` is stable for the same page and the same rule across two runs, so two scans can be compared.
+- A rule that cannot tell a real problem from a deliberate choice reports `info`, not `warning`. False positives cost more than a missed finding here: the owner stops reading the report.
+
+## Parsing untrusted markup
+
+- A scanned page is hostile input. Never render its HTML; render its text. Never build a selector or a URL from it by string concatenation; use `URL` with a base.
+- Cheerio parses, it does not execute. Do not reach for a DOM implementation that runs scripts.
+- Decode entities once, at the parse boundary, and keep the decoded text. A double decode turns `&amp;lt;` into a tag.
+- A page that fails to parse is an error entry on the snapshot, never a thrown scan.
+
+## React and TanStack Start
+
+- A server function validates its input with a zod schema as its first statement. The client is not a trust boundary.
+- Data loading belongs to a route loader; a component does not fetch in an effect.
+- State the URL can hold goes in the URL (the scan id, the active category tab, a filter), so a finding is linkable.
+- A component is a function of its props. No `useEffect` to derive a value that can be computed during render.
+- Keys come from the data's own identity (a finding's `id`), never an array index.
+- A long scan is the server's problem, not a spinner's: the server function returns the whole result, and the route shows a pending state while it runs.
+
+## Tailwind
+
+- Tailwind v4, configured in CSS. The tokens live in `src/styles.css` and are described in `DESIGN.md`; a component uses a token, never a raw hex value.
+- Severity colour is a token set (`critical`, `warning`, `info`), used by the badge, the score card, and the report. One definition, three consumers.
+- No arbitrary values (`w-[137px]`) where a scale step fits.
+
+## Errors
+
+- An error that the owner can act on carries what was tried and what came back: the URL, the status, and the reason. "Scan failed" is not a report.
+- One site failing does not fail the scan: the other site's findings still render, and the failure is shown as a notice.
+- Never swallow an error to keep a loop going without recording it on the snapshot's `errors`.
+
+## Tests
+
+- Vitest, one test file per pure module, named after the module.
+- A rule gets at least one positive case and one negative case. A rule with only a positive case passes a stub that returns a finding for everything.
+- Fixtures are real-shaped WordPress HTML, not a minimal tag soup: the rules are only worth what they catch on real output.
+- Never weaken or delete a test to make a change pass.

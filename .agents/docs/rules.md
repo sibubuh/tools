@@ -1,0 +1,80 @@
+# Rules
+
+updated: 2026-11-30T15:11:00+07:00
+
+The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
+
+## Reference
+
+sibubuh-tools' own behaviour is the reference: a change to it is a decision recorded in `architecture.md`.
+
+- **Library source.** A package is read from the version in `pnpm-lock.yaml`, in the copy under `node_modules/`. Its source and its bundled types win over a README, a doc page, or an example found on the web.
+- **WordPress is not a standard we control.** What a WordPress site actually serves is the reference, not what the WordPress handbook says it serves. A plugin, a theme, or a security module can disable the REST API, move the sitemap, or strip a header. Every source adapter degrades instead of failing.
+
+## The network boundary
+
+The tool fetches sites it does not own. `src/server/http.ts` is the only module that performs a request to a scanned site, and it enforces every rule below; no other module calls `fetch` directly. `tests/http.test.ts` tests each rule.
+
+- **Read-only HTTP.** `GET` and `HEAD` only. A call with any other method is refused before the request is made, not merely avoided by convention. Never submit a form, never log in, never send a credential, never retry a path with a guessed parameter.
+- **Declared identity.** One `User-Agent` that names the tool and its purpose, with a URL a site owner can follow. Never a spoofed browser string.
+- **Bounded load.** Concurrency capped at 6 across both sites, 10s per request, a capped response body, and a capped page count per scan (default 50, the form's maximum 200). One retry on a network error, then the URL is recorded as an error and the scan continues. A scan is a survey of a site, never a load test of it.
+- **Authorization is asserted before a scan runs.** The scan form carries a required checkbox stating the owner is authorized to scan both sites, and the assertion is stored with the scan result. A scan request without it is refused by the server function, not only by the form.
+- **Passive security checks only.** Response headers, and paths a WordPress site publishes about itself (`/wp-json/`, `/robots.txt`, `/wp-sitemap.xml`, `/readme.html`, `/xmlrpc.php`, the asset URLs in its own HTML). No payload, no injection attempt, no brute force, no credential list, no directory brute force beyond the fixed list of well-known exposed files the security module names.
+- **The only writes are local.** The scan result lives in the server's memory with a TTL; the report is a file the browser downloads. The app writes nothing to a scanned site, and nothing to disk outside its own build output.
+- **A redirect is followed, and recorded.** Up to 5 hops, each hop kept so the URL rules can report a chain. A redirect that leaves the scanned origin stops the chain and is reported, never followed.
+
+A check that would send data to a scanned site, or probe beyond what the site publishes, waits for the owner to open its phase.
+
+## Where a fact lives
+
+| A change that lands… | updates |
+| --- | --- |
+| A TypeScript or React contract or trap | `typescript.md` |
+| A contract or trap across areas | this file |
+| A decision or its rejected alternatives | `architecture.md` |
+| A path, tool, or command | `shape.md` |
+| A dependency approved | this file ("Dependencies") |
+| A new or moved agent document | `index.md` |
+| A user-visible behavior | the `docs/` page it belongs to, `README.md` when the front page changes, and the `[Unreleased]` section of `CHANGELOG.md` (Keep a Changelog) once it exists |
+| Product purpose, users, principles | `PRODUCT.md` |
+| A design token, layout metric, or component look | `DESIGN.md` |
+| A new finding rule or category | `typescript.md` ("Findings") and the `docs/` page for the category |
+
+## Dependencies
+
+- A new dependency needs the owner's approval. Declare it once in `package.json`, at the version the owner approved, and record it here with the date.
+- `pnpm add`, `pnpm remove`, and edits to `package.json` are behind a permission prompt (`.claude/settings.json`).
+- No backward compatibility (early-stage project): a replaced name, shape, or stored value is removed, not aliased or migrated.
+- Prefer the platform: `fetch`, `URL`, `URLSearchParams`, `AbortSignal.timeout`, and `Intl` are already there. A package that saves a few lines over a platform feature is not approved.
+
+### Approved for plan-00001 (owner, 2026-11-30)
+
+- `@tanstack/react-start` and `@tanstack/react-router`: the app framework, file-based routes, and server functions.
+- `react`, `react-dom`: the UI runtime.
+- `tailwindcss` with `@tailwindcss/vite`: styling, CSS-first configuration.
+- `vite`: the bundler and dev server, as TanStack Start requires it.
+- `typescript`: the language.
+- `@biomejs/biome`: format and lint in one tool.
+- `vitest`: the test runner.
+- `zod`: validating the input of every server function at the trust boundary.
+- `cheerio`: parsing the HTML of a scanned page. Chosen over a regex pass and over a full DOM: the pages are untrusted markup and a tolerant parser is the correct trust boundary.
+- `fast-xml-parser`: parsing `wp-sitemap.xml` and the WXR export.
+- `diff`: word-level content diff between a matched pair of pages.
+
+Nothing else is installed without a new entry here.
+
+## Sample data
+
+Every made-up value (test fixtures, fixture file and directory names, mock responses, placeholder copy and labels) names people, places, and things from Dan Brown's novels (Robert Langdon, Sophie Neveu, Leigh Teabing, Katherine Solomon, Vittoria Vetra, the Louvre, CERN) or Harry Potter (Hermione Granger, Harry Potter, Albus Dumbledore, Minerva McGonagall, Hogwarts, Gringotts, Diagon Alley). Never `John Doe`, `Jane`, `Alice`/`Bob`, `foo`/`bar`, `test@`, `dummy`, or lorem ipsum. New copy follows this in every language.
+
+- The two sites under comparison in every fixture and example are `https://hogwarts.test` and `https://gringotts.test`.
+- Addresses and hosts keep reserved names: `<first>.<last>@example.com`, `*.test`; never a real domain.
+- IPs come from the documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`).
+- **The one exception**: the typo rules hunt for placeholder text, so `lorem ipsum`, `Hello world!`, and `Sample Page` appear inside the fixtures that test those rules, and nowhere else.
+
+## Secrets
+
+- The project holds no secrets today. A scan needs no credential: the tool reads what a site publishes.
+- Never print a secret; never rewrite a `.env` file without consent.
+- A scan result is not logged beyond its finding count. A scanned site's HTML stays in memory for the scan's TTL and is never written to disk.
+- If a scanned site leaks a secret into a page the scan reads (a key in a comment, a `debug.log` path), the finding names the file and the kind of secret, never its value.
