@@ -9,6 +9,10 @@ describe('readWxr', () => {
         const read = readWxr(text(fixture('hogwarts.test/export.xml')))
         expect(read.siteUrl).toBe('https://hogwarts.test')
         expect(read.errors).toEqual([])
+        expect(read.notices).toEqual([
+            { url: '(export)', message: '1 item(s) not read: draft post' },
+            { url: '(export)', message: '1 item(s) not read: attachment (media, not a page)' },
+        ])
         expect(read.pages.map((p) => p.url)).toEqual([
             'https://hogwarts.test/2026/11/01/owl-post-delays/',
             'https://hogwarts.test/about/',
@@ -27,7 +31,7 @@ describe('readWxr', () => {
     })
 
     it('refuses an export with an external entity (XXE)', () => {
-        const read = readWxr(text(fixture('hostile/xxe.xml')))
+        const read = readWxr(text(fixture('knockturn/xxe.xml')))
         expect(read.pages).toEqual([])
         expect(read.errors).toEqual([
             { url: '(export)', message: 'document type declarations are refused' },
@@ -35,7 +39,7 @@ describe('readWxr', () => {
     })
 
     it('refuses an export with entity expansion (billion laughs)', () => {
-        const read = readWxr(text(fixture('hostile/billion-laughs.xml')))
+        const read = readWxr(text(fixture('knockturn/billion-laughs.xml')))
         expect(read.pages).toEqual([])
         expect(read.errors[0]?.message).toBe('document type declarations are refused')
     })
@@ -50,13 +54,13 @@ describe('readWxr', () => {
     })
 
     it('reads a post with no modified date or title, and says nothing about them', () => {
-        const xml = `<?xml version="1.0"?><rss xmlns:wp="x" xmlns:content="y"><channel><link>https://bare.test</link>
-<item><link>https://bare.test/hi/</link><wp:post_type>post</wp:post_type><wp:status>publish</wp:status></item>
+        const xml = `<?xml version="1.0"?><rss xmlns:wp="x" xmlns:content="y"><channel><link>https://hogsmeade.test</link>
+<item><link>https://hogsmeade.test/hi/</link><wp:post_type>post</wp:post_type><wp:status>publish</wp:status></item>
 </channel></rss>`
         const read = readWxr(xml)
         expect(read.pages).toEqual([
             {
-                url: 'https://bare.test/hi/',
+                url: 'https://hogsmeade.test/hi/',
                 path: '/hi/',
                 title: '',
                 modifiedAt: null,
@@ -72,8 +76,8 @@ describe('readWxr', () => {
     })
 
     it('accepts a <!DOCTYPE inside a CDATA code sample of a post', () => {
-        const xml = `<?xml version="1.0"?><rss xmlns:wp="x" xmlns:content="y"><channel><link>https://code.test</link>
-<item><title>Doctype demo</title><link>https://code.test/doctype/</link>
+        const xml = `<?xml version="1.0"?><rss xmlns:wp="x" xmlns:content="y"><channel><link>https://diagonalley.test</link>
+<item><title>Doctype demo</title><link>https://diagonalley.test/doctype/</link>
 <content:encoded><![CDATA[<pre>&lt;!DOCTYPE html&gt;</pre><p><!DOCTYPE html></p>]]></content:encoded>
 <wp:post_type>post</wp:post_type><wp:status>publish</wp:status></item>
 </channel></rss>`
@@ -90,8 +94,8 @@ describe('readWxr', () => {
     })
 
     it('says an export with no published pages has none', () => {
-        const xml = `<?xml version="1.0"?><rss xmlns:wp="x"><channel><link>https://empty.test</link>
-<item><link>https://empty.test/d/</link><wp:post_type>post</wp:post_type><wp:status>draft</wp:status></item>
+        const xml = `<?xml version="1.0"?><rss xmlns:wp="x"><channel><link>https://azkaban.test</link>
+<item><link>https://azkaban.test/d/</link><wp:post_type>post</wp:post_type><wp:status>draft</wp:status></item>
 </channel></rss>`
         const read = readWxr(xml)
         expect(read.pages).toEqual([])

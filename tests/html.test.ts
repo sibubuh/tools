@@ -104,7 +104,7 @@ describe('parseLivePage', () => {
 
     it('reads a windows-1252 page labelled UTF-8 as windows-1252, with a notice', () => {
         const read = parseLivePage(
-            fixture('hostile/cp1252-declared-utf8.html'),
+            fixture('knockturn/cp1252-declared-utf8.html'),
             'text/html; charset=utf-8',
             REF,
         )

@@ -2,7 +2,7 @@
 // report. The file is user-supplied, so it is the hostile input here: external entities and
 // entity expansion are refused by parseXml, and the size is capped before any parsing.
 
-import type { PageRecord, ScanError } from '../../lib/types'
+import type { PageRecord, ScanError, ScanNotice } from '../../lib/types'
 import { fieldOf, gmt, list, parseXml, pathOf, text } from './common'
 import { bodyOfFragment } from './html'
 
@@ -10,43 +10,46 @@ import { bodyOfFragment } from './html'
 export const MAX_WXR_BYTES = 20 * 1024 * 1024
 const KEPT_TYPES = new Set(['post', 'page'])
 
-export type WxrRead = { pages: PageRecord[]; siteUrl: string | null; errors: ScanError[] }
+export type WxrRead = {
+    pages: PageRecord[]
+    siteUrl: string | null
+    errors: ScanError[]
+    notices: ScanNotice[]
+}
 
 /**
- * Reads the published posts and pages of an export. Drafts, attachments, and menu items are not
- * read: a comparison is of what the public can see. Never throws.
+ * Reads the published posts and pages of an export. Everything else is counted into a notice, so
+ * the report says what the export held and was not read: drafts, attachments, menu items. Never
+ * throws.
  * @since 0.1.0
  */
 export function readWxr(xml: string): WxrRead {
+    const failed = (message: string): WxrRead => ({
+        pages: [],
+        siteUrl: null,
+        errors: [{ url: '(export)', message }],
+        notices: [],
+    })
     const size = new TextEncoder().encode(xml).byteLength
     if (size > MAX_WXR_BYTES) {
-        return {
-            pages: [],
-            siteUrl: null,
-            errors: [
-                {
-                    url: '(export)',
-                    message: `export is ${size} bytes; the cap is ${MAX_WXR_BYTES}`,
-                },
-            ],
-        }
+        return failed(`export is ${size} bytes; the cap is ${MAX_WXR_BYTES}`)
     }
     let root: unknown
     try {
         root = parseXml(xml)
     } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error)
-        return { pages: [], siteUrl: null, errors: [{ url: '(export)', message: reason }] }
+        return failed(error instanceof Error ? error.message : String(error))
     }
     const channel = fieldOf(fieldOf(root, 'rss'), 'channel')
-    if (channel === undefined) {
-        return {
-            pages: [],
-            siteUrl: null,
-            errors: [{ url: '(export)', message: 'not a WordPress export (no rss channel)' }],
-        }
+    if (channel === undefined) return failed('not a WordPress export (no rss channel)')
+
+    const pages: PageRecord[] = []
+    const skipped = new Map<string, number>()
+    for (const item of list(fieldOf(channel, 'item'))) {
+        const read = pageOf(item)
+        if (read.kind === 'page') pages.push(read.page)
+        else skipped.set(read.label, (skipped.get(read.label) ?? 0) + 1)
     }
-    const pages = list(fieldOf(channel, 'item')).flatMap(pageOf)
     return {
         pages,
         siteUrl: text(fieldOf(channel, 'link')) || null,
@@ -54,22 +57,33 @@ export function readWxr(xml: string): WxrRead {
             pages.length === 0
                 ? [{ url: '(export)', message: 'no published posts or pages in the export' }]
                 : [],
+        notices: [...skipped].map(([label, count]) => ({
+            url: '(export)',
+            message: `${count} item(s) not read: ${label}`,
+        })),
     }
 }
 
-function pageOf(item: unknown): PageRecord[] {
+type ItemRead = { kind: 'page'; page: PageRecord } | { kind: 'skip'; label: string }
+
+function pageOf(item: unknown): ItemRead {
     const type = text(fieldOf(item, 'wp:post_type'))
-    if (!KEPT_TYPES.has(type) || text(fieldOf(item, 'wp:status')) !== 'publish') return []
+    const status = text(fieldOf(item, 'wp:status'))
+    if (type === 'attachment') return { kind: 'skip', label: 'attachment (media, not a page)' }
+    if (!KEPT_TYPES.has(type))
+        return { kind: 'skip', label: `${type || 'untyped'} (not a post or page)` }
+    if (status !== 'publish') return { kind: 'skip', label: `${status || 'unstated'} ${type}` }
     const url = text(fieldOf(item, 'link'))
     const path = pathOf(url)
-    if (path === null) return []
-    return [
-        {
+    if (path === null) return { kind: 'skip', label: `${type} without a usable link` }
+    return {
+        kind: 'page',
+        page: {
             url,
             path,
             title: text(fieldOf(item, 'title')),
             modifiedAt: gmt(text(fieldOf(item, 'wp:post_modified_gmt'))),
             body: bodyOfFragment(text(fieldOf(item, 'content:encoded')), url),
         },
-    ]
+    }
 }

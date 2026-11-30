@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T16:30:00+07:00
+updated: 2026-11-30T17:00:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -98,9 +98,11 @@ Phase 3 reads a site through three adapters. Each one reads a different subset o
 
 - **The page types split by what a source can give.** `PageRef` is the inventory's view (url, path, title, modified date). `PageBody` is the visible content. `PageRecord` is a `PageRef` with a body, and it is what a WXR export yields. `LivePage` adds `status` and `head` (`PageHead`), and only a live page has them. A WXR snapshot therefore has no head, and the type says so.
 - **`canonicals` is a list.** Zero and two canonicals are both SEO findings, and a single string would hide the difference. The list is kept as found; the comparison decides what to report.
-- **Errors and notices are separate.** `errors` (`ScanError`) means "could not read": a URL that failed, an inventory that was not available. `notices` (`ScanNotice`) means "read, but worth knowing": a missing `X-WP-TotalPages`, a REST API that fell back to the sitemap, a windows-1252 page labelled UTF-8, a page with no visible text. A live snapshot carries both; a WXR snapshot carries `errors` only, because a notice about an export has no page to point at.
+- **Errors and notices are separate.** `errors` (`ScanError`) means "could not read": a URL that failed, an inventory that was not available. `notices` (`ScanNotice`) means "read, but worth knowing": a missing `X-WP-TotalPages`, a REST API that fell back to the sitemap, a windows-1252 page labelled UTF-8, a page with no visible text. A live snapshot and a WXR snapshot both carry the two. A WXR notice has no page to point at, so its `url` is `(export)`.
 - **Pagination reads the header, and does not trust its absence.** `X-WP-TotalPages` drives the loop when it is a whole number. When it is missing or not a number, the loop reads until a short page (fewer than 100 items), and records a notice. The reader never treats `Number(null)` as a count.
-- **Only published posts and pages are read from a WXR export.** Drafts, attachments, and menu items are dropped without a notice. The comparison is of what the public can see, and a draft is not public.
+- **Only published posts and pages are read from a WXR export, and every item not read is counted in a notice.** Drafts, attachments, menu items, and other types are grouped by reason (for example `2 item(s) not read: draft post`), so the report says what the export held. The comparison is of what the public can see, and a draft is not public.
+- **Author archives are not read.** WordPress generates `/author/` pages from user accounts, and no one wrote them. The users sitemap (`wp-sitemap-users-N.xml`) is never fetched, and a `/author/` URL in the inventory is skipped; each live scan records how many were skipped. Date, tag, and category archives are not excluded: no fixture shows them yet, so the owner decides when one does.
+- **The page cap is reported at the inventory.** The REST reader and the sitemap reader stop at `maxPages`. When the inventory reaches the cap, the snapshot says more pages may exist and were not listed. A WXR export is parsed whole, so its cap reports the exact count of pages beyond it.
 - **The XML parser refuses a document type declaration in the prolog.** An entity declaration is how XXE and entity expansion reach a parser, and no WordPress sitemap or export carries one. The check reads only the prolog, so a `<!DOCTYPE` inside a CDATA code sample of a post is not refused. An export over 20 MiB (measured in UTF-8 bytes) is refused before parsing. A gzipped sitemap is decompressed under a 10 MiB output cap.
 - **Sitemap discovery is bounded.** The three candidate paths are tried in order and the first that parses wins. An index may nest two levels, and a child sitemap on another host is recorded and not read. At most 20 sitemap files are fetched for one site.
 - **Entities are decoded once, and the charset is honoured.** The charset comes from the `Content-Type` header, else a `<meta charset>` sniffed from the first 2 KiB. UTF-8 is decoded strictly; a page that declares UTF-8 and is not is read as windows-1252 with a notice, rather than showing replacement characters.
@@ -116,7 +118,6 @@ Phase 3 reads a site through three adapters. Each one reads a different subset o
 
 - **One page type with optional head fields.** It lets a WXR page carry a head by mistake, and every reader would test for `undefined`. The split keeps the mistake out of the type.
 - **Canonical as one string, the first one found.** It hides the duplicate. A duplicate canonical is a finding the owner asked for.
-- **Notices on a WXR snapshot.** The snapshot has no per-page notice to attach them to, and no adapter produces one yet. Added when an export produces a notice worth showing.
 - **Parsing the export with entity expansion on.** Billion-laughs input expands in memory before any size check runs. The refusal is cheaper and does not depend on the parser's limits.
 
 ## Pending decisions

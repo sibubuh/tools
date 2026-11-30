@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://hogwarts.test/main-sitemap.xsl"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+<url>
+<loc>https://hogwarts.test/author/minerva/</loc>
+<lastmod>2026-11-01T08:12:44+00:00</lastmod>
+</url>
+<url>
+<loc>https://hogwarts.test/author/hedwig/</loc>
+<lastmod>2026-10-20T14:03:09+00:00</lastmod>
+</url>
+</urlset>

@@ -108,7 +108,8 @@ export type LiveSnapshot = {
 }
 
 /**
- * A site read from an uploaded WXR export. No head metadata and no security report.
+ * A site read from an uploaded WXR export. No head metadata and no security report. Its notices
+ * count what the export held and was not read (drafts, attachments, menu items).
  * @since 0.1.0
  */
 export type WxrSnapshot = {
@@ -116,6 +117,7 @@ export type WxrSnapshot = {
     siteUrl: string | null
     pages: PageRecord[]
     errors: ScanError[]
+    notices: ScanNotice[]
 }
 
 /**

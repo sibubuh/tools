@@ -1,6 +1,6 @@
 # Shape
 
-updated: 2026-11-30T16:30:00+07:00
+updated: 2026-11-30T17:00:00+07:00
 
 The repository's shape: the layout, the toolchain, and the commands. Read once; return when a path or a command is needed.
 
@@ -38,7 +38,7 @@ Status is what the tree holds today. A row marked "not built" names the `plan-00
 | `src/components/` | not built (phase 6) | The scan form, the finding list and card, the diff view, the score cards. |
 | `src/routes/scan.$scanId.*` | not built (phase 6) | The scan result layout and its category tabs. |
 | `src/lib/report.ts` | not built (phase 7) | A `Finding[]` as Markdown or JSON for download. |
-| `tests/fixtures/` | built | Real-shaped WordPress output: `hogwarts.test` (REST JSON, core sitemaps, a post page with its head, a WXR export with a draft, an attachment, and a page) and `gringotts.test` (a 401 REST answer, a plugin sitemap index with a gzipped child, a client-rendered empty page). `hostile/` holds an XXE export, a billion-laughs export, and a windows-1252 page labelled UTF-8. |
+| `tests/fixtures/` | built | Real-shaped WordPress output: `hogwarts.test` (REST JSON, core sitemaps, a post page with its head, a WXR export with a draft, an attachment, and a page) and `gringotts.test` (a 401 REST answer, a plugin sitemap index with a gzipped child, a client-rendered empty page). `knockturn.test` holds an XXE export, a billion-laughs export, and a windows-1252 page labelled UTF-8 (the `knockturn/` directory). |
 | `docs/` | not built (phase 7) | Human docs, created by the plan phase that lands its first page. |
 
 Tests and fixtures are added with their modules, one test file per pure module. The app keeps no database: a scan is held in memory and only the report the browser downloads is written (`rules.md`, "The network boundary").

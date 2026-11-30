@@ -3,7 +3,7 @@
 // parses wins. Sitemaps may be gzipped and may index other sitemaps.
 
 import { gunzipSync } from 'node:zlib'
-import type { Fetcher, PageRef, ScanError } from '../../lib/types'
+import type { Fetcher, PageRef, ScanError, ScanNotice } from '../../lib/types'
 import { sameSite } from '../http'
 import { fieldOf, list, parseXml, pathOf, text } from './common'
 
@@ -14,11 +14,13 @@ export const MAX_SITEMAP_FETCHES = 20
 const MAX_DEPTH = 2
 // The decompressed size cap: a small gzip can expand to a very large XML document.
 const MAX_XML_BYTES = 10 * 1024 * 1024
+// WordPress's own user sitemap: one author archive per author. Generated chrome, not pages.
+const AUTHOR_SITEMAP = /\/wp-sitemap-users-\d+\.xml$/
 
 type Sitemap = { kind: 'urlset'; pages: PageRef[] } | { kind: 'index'; children: string[] }
 
 export type SitemapRead =
-    | { ok: true; pages: PageRef[]; errors: ScanError[]; from: string }
+    | { ok: true; pages: PageRef[]; errors: ScanError[]; notices: ScanNotice[]; from: string }
     | { ok: false; reason: string }
 
 /**
@@ -40,14 +42,20 @@ export async function readSitemap(
             tried.push(`${path}: ${root.reason}`)
             continue
         }
-        const walk: Walk = { fetches: 1, pages: [], errors: [] }
+        const walk: Walk = { fetches: 1, pages: [], errors: [], notices: [] }
         await collect(fetcher, origin, root.sitemap, 0, limit, walk)
-        return { ok: true, pages: walk.pages.slice(0, limit), errors: walk.errors, from: path }
+        return {
+            ok: true,
+            pages: walk.pages.slice(0, limit),
+            errors: walk.errors,
+            notices: walk.notices,
+            from: path,
+        }
     }
     return { ok: false, reason: tried.join('; ') }
 }
 
-type Walk = { fetches: number; pages: PageRef[]; errors: ScanError[] }
+type Walk = { fetches: number; pages: PageRef[]; errors: ScanError[]; notices: ScanNotice[] }
 
 async function collect(
     fetcher: Fetcher,
@@ -65,6 +73,10 @@ async function collect(
         if (walk.pages.length >= limit) return
         const childUrl = tryUrl(child)
         if (childUrl === null) continue
+        if (AUTHOR_SITEMAP.test(childUrl.pathname)) {
+            walk.notices.push({ url: child, message: 'author archives; not read' })
+            continue
+        }
         // A sitemap on another host is not read: the network boundary is the scanned site.
         if (!sameSite(new URL(origin), childUrl)) {
             walk.errors.push({ url: child, message: 'outside the site; not read' })
