@@ -10,6 +10,10 @@ The plain-http address of the site does not redirect to https. Every login and f
 
 An address that does not answer at all is not a finding. A site that is https only is correct.
 
+## A site that could not be checked
+
+When the home page of a site cannot be read, the header and disclosure checks have nothing to read. The matrix shows "Not checked" for that site, not "Clear", and a line under the matrix says so. A check that is not marked "Not checked" was run and passed.
+
 ## Missing security headers
 
 The home page is checked for these headers: HSTS, Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, and Permissions-Policy. HSTS and Content-Security-Policy are warnings. The others are information. HSTS is checked only on an https site, because browsers ignore it over plain http.

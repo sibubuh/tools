@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T16:50:25+0700
+updated: 2026-11-30T17:06:25+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -102,7 +102,7 @@ Phase 3 reads a site through three adapters. Each one reads a different subset o
 - **Pagination reads the header, and does not trust its absence.** `X-WP-TotalPages` drives the loop when it is a whole number. When it is missing or not a number, the loop reads until a short page (fewer than 100 items), and records a notice. The reader never treats `Number(null)` as a count.
 - **Only published posts and pages are read from a WXR export, and every item not read is counted in a notice.** Drafts, attachments, menu items, and other types are grouped by reason (for example `2 item(s) not read: draft post`), so the report says what the export held. The comparison is of what the public can see, and a draft is not public.
 - **Archive pages are not read: authors, categories, and tags.** WordPress generates these from user accounts and from lists of recent posts, so no one wrote them. Their text diff reports that the site published something on every scan, and a deleted category is rare and visible by other means. The archive sitemaps (`wp-sitemap-users-N.xml`, `wp-sitemap-taxonomies-category-N.xml`, `wp-sitemap-taxonomies-post_tag-N.xml`) are never fetched, and a `/author/`, `/category/`, or `/tag/` URL in the inventory is skipped with one count notice per site. The path check covers WordPress's default bases only; a site with a custom base is caught by its sitemap alone. Date archives are not excluded: core does not list them in the sitemap. **Reversal trigger:** an owner reports that they need archive pages compared; then this bullet and the sitemap skip change together.
-- **The page cap is reported at the inventory.** The REST reader and the sitemap reader stop at `maxPages`. When the inventory reaches the cap, the snapshot says more pages may exist and were not listed. A WXR export is parsed whole, so its cap reports the exact count of pages beyond it.
+- **The page cap is reported at the inventory.** The REST reader and the sitemap reader stop at `maxPages`. The readers are asked for one entry more than the cap. When that entry exists, the inventory was cut and the snapshot says more pages exist and were not listed; an inventory of exactly the cap says nothing. A WXR export is parsed whole, so its cap reports the exact count of pages beyond it.
 - **The XML parser refuses a document type declaration in the prolog.** An entity declaration is how XXE and entity expansion reach a parser, and no WordPress sitemap or export carries one. The check reads only the prolog, so a `<!DOCTYPE` inside a CDATA code sample of a post is not refused. An export over 20 MiB (measured in UTF-8 bytes) is refused before parsing. A gzipped sitemap is decompressed under a 10 MiB output cap.
 - **Sitemap discovery is bounded.** The three candidate paths are tried in order and the first that parses wins. An index may nest two levels, and a child sitemap on another host is recorded and not read. At most 20 sitemap files are fetched for one site.
 - **Entities are decoded once, and the charset is honoured.** The charset comes from the `Content-Type` header, else a `<meta charset>` sniffed from the first 2 KiB. UTF-8 is decoded strictly; a page that declares UTF-8 and is not is read as windows-1252 with a notice, rather than showing replacement characters.
@@ -146,6 +146,7 @@ Phase 4 adds the security checks: response headers, version disclosure, user enu
 - **Reporting an exposed file by its status alone.** Most WordPress hosts answer 200 to any path with an error page, and each would be reported as exposed. The owner stops reading a report with false positives.
 - **Copying the matched line into the finding.** The line is the secret. The finding names the line number and the kind, and the owner reads the value in the file.
 - **Probing version-specific paths for known vulnerabilities.** It is a check beyond what the site publishes, and the vulnerability question is a pending decision.
+- **A site the checks did not read is "Not checked", never "Clear".** `checkSecurity` reports whether the home page answered (`read`), and the snapshot carries it as `securityRead`. The matrix shows "Clear" only for a checked site. A WXR export has no checks, so both its cells read "Not checked". The silence of a check that never ran is not a pass.
 
 ## Decision: the comparison is five pure rule families over a matched pair (phase 5, confirmed by the owner)
 
@@ -218,7 +219,7 @@ The owner needs the findings outside the tool: in a ticket, a spreadsheet, or a 
 
 - **The report is made on the server, when it is asked for.** `getReport` (`src/server/scan.ts`) reads the held result and returns the file body. The browser saves it through a Blob. Nothing is written to disk, and no new request reaches a scanned site.
 - **`src/lib/report.ts` is pure.** `toMarkdown` and `toJson` take the findings and the labels; the caller supplies the time, so the module reads no clock.
-- **Text outside a block is escaped.** `inline` joins a value onto one line and backslash-escapes Markdown punctuation and HTML delimiters, so a scanned title cannot open a tag or a link.
+- **Text outside a block is escaped.** `inline` joins a value onto one line and backslash-escapes only what opens emphasis, a link, code, or markup in the middle of a line (a backslash, backtick, asterisk, underscore, square brackets, angle brackets, tilde, or ampersand). A dot, a dash, or a parenthesis is not escaped: a line never starts with scanned text, so line-start syntax cannot occur, and `127.0.0.1` stays readable.
 - **Quoted evidence is fenced.** `fenced` uses a fence one backtick longer than the longest run in the quote, so no line of the quote closes it.
 - **A page address is printed as text, never as a link.** A scanned address can be a `javascript:` URL, and a link would make it clickable in the editor that opens the file.
 - **The JSON is data.** It has no markup to escape, and it carries the same findings unchanged.

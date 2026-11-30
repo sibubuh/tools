@@ -9,8 +9,9 @@ export type ReportMeta = { siteA: string; siteB: string; createdAt: string }
 
 const SEVERITY = { critical: 'Critical', warning: 'Warning', info: 'Info' } as const
 
-// Markdown punctuation and HTML delimiters. A backslash before each one keeps it as text.
-const SPECIAL = /[\\`*_{}[\]()#+\-.!|<>~&]/g
+// What opens emphasis, a link, code, or markup in the middle of a line. A line here never starts
+// with scanned text, so line-start syntax (`#`, `-`, `1.`) cannot occur; a dot or a dash is text.
+const SPECIAL = /[\\`*_[\]<>~&]/g
 
 /**
  * Text outside a code block. Scanned words (a title, a page address, a suggestion quoting the site)
@@ -62,7 +63,7 @@ export function toMarkdown(findings: Finding[], meta: ReportMeta): string {
             findings.length === 1 ? 'finding' : 'findings'
         }.`,
     ]
-    return [...head, ...sections.flatMap((section) => ['', section])].join('\n') + '\n'
+    return `${[...head, ...sections.flatMap((section) => ['', section])].join('\n')}\n`
 }
 
 /**

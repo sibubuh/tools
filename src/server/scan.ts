@@ -51,6 +51,8 @@ export type SiteView = {
     kind: 'live' | 'wxr'
     source: 'rest' | 'sitemap' | null
     pageCount: number
+    // false for an export and for a site whose home page could not be read.
+    securityRead: boolean
     errors: ScanError[]
     notices: ScanNotice[]
 }
@@ -183,6 +185,7 @@ async function readSide(
         return {
             ...snapshot,
             security: security.findings,
+            securityRead: security.read,
             errors: [...snapshot.errors, ...security.errors],
         }
     } catch (error) {
@@ -195,6 +198,7 @@ async function readSide(
                   source: null,
                   pages: [],
                   security: [],
+                  securityRead: false,
                   errors,
                   notices: [],
               }
@@ -227,6 +231,7 @@ function siteView(snapshot: SiteSnapshot): SiteView {
               kind: 'live',
               source: snapshot.source,
               pageCount: snapshot.pages.length,
+              securityRead: snapshot.securityRead,
               errors: snapshot.errors,
               notices: snapshot.notices,
           }
@@ -235,6 +240,7 @@ function siteView(snapshot: SiteSnapshot): SiteView {
               kind: 'wxr',
               source: null,
               pageCount: snapshot.pages.length,
+              securityRead: false,
               errors: snapshot.errors,
               notices: snapshot.notices,
           }

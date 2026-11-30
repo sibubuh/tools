@@ -7,7 +7,9 @@
 import { load } from 'cheerio'
 import type { Fetcher, FetchOutcome, Finding, ScanError } from '../lib/types'
 
-export type SecurityRead = { findings: Finding[]; errors: ScanError[] }
+// `read` is false when the home page could not be read: the header and disclosure checks then saw
+// nothing, so their silence is not a pass.
+export type SecurityRead = { findings: Finding[]; errors: ScanError[]; read: boolean }
 type Site = 'a' | 'b'
 type Answer = Extract<FetchOutcome, { kind: 'response' }>
 
@@ -161,7 +163,7 @@ export async function checkSecurity(
     try {
         base = new URL(origin)
     } catch {
-        return { findings, errors: [{ url: origin, message: 'not an absolute URL' }] }
+        return { findings, errors: [{ url: origin, message: 'not an absolute URL' }], read: false }
     }
     const at = (path: string) => new URL(path, base).href
     const plain = `http://${base.host}/`
@@ -302,7 +304,7 @@ export async function checkSecurity(
         findings.push(...secretFindings(body, answer.url, site))
     })
 
-    return { findings, errors }
+    return { findings, errors, read: homeAnswer !== null }
 }
 
 // The answer, or null after recording why there is none.

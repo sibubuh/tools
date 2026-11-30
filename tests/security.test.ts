@@ -49,6 +49,11 @@ describe('checkSecurity', () => {
         expect(fetcher.requests).toHaveLength(11)
     })
 
+    it('says the checks read the site, and that they did not when the home page fails', async () => {
+        expect((await checkSecurity(stubFetcher(siteWith()), HOGWARTS, 'a')).read).toBe(true)
+        expect((await checkSecurity(failingFetcher('timeout'), HOGWARTS, 'a')).read).toBe(false)
+    })
+
     it('reports each missing hardening header, and no missing header is critical', async () => {
         const fetcher = stubFetcher(siteWith({ [`${HOGWARTS}/`]: home({}) }))
         const { findings } = await checkSecurity(fetcher, HOGWARTS, 'a')

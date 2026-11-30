@@ -44,6 +44,7 @@ function liveSnapshot(): SiteSnapshot {
         source: 'rest',
         pages,
         security: [],
+        securityRead: true,
         errors: [],
         notices: [],
     }

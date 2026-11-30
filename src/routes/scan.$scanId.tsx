@@ -96,7 +96,10 @@ function ScanPage() {
                 <h2 id="security-heading" className="text-lg font-semibold text-ink">
                     Security checks
                 </h2>
-                <SecurityMatrix findings={scan.findings} />
+                <SecurityMatrix
+                    findings={scan.findings}
+                    read={{ a: scan.sites.a.securityRead, b: scan.sites.b.securityRead }}
+                />
             </section>
 
             <section aria-labelledby="findings-heading" className="flex flex-col gap-3">

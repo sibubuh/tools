@@ -103,6 +103,8 @@ export type LiveSnapshot = {
     source: 'rest' | 'sitemap' | null
     pages: LivePage[]
     security: Finding[]
+    // false when the security checks never saw the home page; the matrix must not show those rows as clear.
+    securityRead: boolean
     errors: ScanError[]
     notices: ScanNotice[]
 }

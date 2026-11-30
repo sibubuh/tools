@@ -51,11 +51,18 @@ describe('inline', () => {
         const text = inline('<script>alert(1)</script> [go](javascript:alert(1))')
         expect(text).not.toContain('<script>')
         expect(text).toContain('\\<script\\>')
-        expect(text).toContain('\\[go\\]\\(javascript:alert\\(1\\)\\)')
+        // The link cannot form: its `]` is escaped. A parenthesis is not syntax on its own.
+        expect(text).toContain('\\[go\\](javascript:alert(1))')
     })
 
     it('joins a multi-line value onto one line', () => {
-        expect(inline('first\n# second')).toBe('first \\# second')
+        expect(inline('first\n# second')).toBe('first # second')
+    })
+
+    it('leaves ordinary punctuation alone', () => {
+        expect(inline('127.0.0.1 on 2026-11-30, v1.2 (beta)!')).toBe(
+            '127.0.0.1 on 2026-11-30, v1.2 (beta)!',
+        )
     })
 })
 
@@ -89,11 +96,11 @@ describe('toMarkdown', () => {
             meta,
         )
         expect(md.split('\n')[0]).toBe(
-            '# Scan report: https://hogwarts\\.test and https://gringotts\\.test',
+            '# Scan report: https://hogwarts.test and https://gringotts.test',
         )
         expect(md).toContain('2 findings.')
         expect(md).toContain('## Critical: Matched pages say different things')
-        expect(md).toContain('Site: https://gringotts\\.test.')
+        expect(md).toContain('Site: https://gringotts.test.')
         expect(md).toContain('Site: Both sites.')
     })
 

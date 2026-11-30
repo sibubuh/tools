@@ -60,14 +60,15 @@ async function fetchLive(
         return liveResult(given, null, [], [], [{ url: given, message: 'not an absolute URL' }])
     }
     const origin = site.origin
-    const inventory = await inventoryOf(fetcher, origin, maxPages, source)
+    // One entry past the cap tells a cut inventory from one that holds exactly the cap.
+    const inventory = await inventoryOf(fetcher, origin, maxPages + 1, source)
     const notices = [...inventory.notices]
     const errors = [...inventory.errors]
 
     const seen = new Set<string>()
     const inside: PageRef[] = []
     let archives = 0
-    for (const ref of inventory.refs) {
+    for (const ref of inventory.refs.slice(0, maxPages)) {
         if (seen.has(ref.url)) continue
         seen.add(ref.url)
         if (!isOnSite(site, ref.url)) {
@@ -88,11 +89,10 @@ async function fetchLive(
         })
     }
 
-    // The readers stop at the cap, so an inventory that reaches it may have left pages unlisted.
-    if (inventory.refs.length >= maxPages) {
+    if (inventory.refs.length > maxPages) {
         notices.push({
             url: origin,
-            message: `the inventory reached the cap of ${maxPages}; more pages may exist and were not listed`,
+            message: `the inventory was cut at the cap of ${maxPages}; more pages exist and were not listed`,
         })
     }
 
@@ -193,5 +193,14 @@ function liveResult(
     notices: ScanNotice[],
     errors: ScanError[],
 ): SiteSnapshot {
-    return { kind: 'live', origin, source, pages, security: [], errors, notices }
+    return {
+        kind: 'live',
+        origin,
+        source,
+        pages,
+        security: [],
+        securityRead: false,
+        errors,
+        notices,
+    }
 }

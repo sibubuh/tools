@@ -141,8 +141,40 @@ describe('fetchSite', () => {
         ).toHaveLength(1)
         expect(snap.notices).toContainEqual({
             url: HOGWARTS,
-            message: 'the inventory reached the cap of 1; more pages may exist and were not listed',
+            message: 'the inventory was cut at the cap of 1; more pages exist and were not listed',
         })
+    })
+
+    it('says nothing when the inventory holds exactly the cap', async () => {
+        const post = (slug: string) => ({
+            link: `${HOGWARTS}/${slug}/`,
+            title: { rendered: slug },
+            modified_gmt: '2026-11-01T08:12:44',
+        })
+        const routes = restSite({
+            [restPosts]: {
+                body: JSON.stringify([post('a'), post('b')]),
+                contentType: JSON_TYPE,
+                headers: { 'x-wp-totalpages': '1' },
+            },
+            [restPages]: {
+                body: '[]',
+                contentType: JSON_TYPE,
+                headers: { 'x-wp-totalpages': '1' },
+            },
+            [`${HOGWARTS}/a/`]: { body: '<title>A</title><p>Copy</p>', contentType: HTML },
+            [`${HOGWARTS}/b/`]: { body: '<title>B</title><p>Copy</p>', contentType: HTML },
+        })
+        const snap = await fetchSite(
+            stubFetcher(routes),
+            { kind: 'url', origin: HOGWARTS },
+            {
+                maxPages: 2,
+            },
+        )
+        if (snap.kind !== 'live') throw new Error('expected a live snapshot')
+        expect(snap.pages).toHaveLength(2)
+        expect(snap.notices.filter((n) => n.message.includes('cut'))).toEqual([])
     })
 
     it('excludes author archives from the inventory, and says how many', async () => {
