@@ -6,7 +6,7 @@ import { isIP } from 'node:net'
 import type { FailureReason, FetchOutcome, FetchRequest, Fetcher, Redirect } from '../lib/types'
 
 // Declared identity: names the tool and a URL a site owner can follow.
-export const USER_AGENT = 'sibubuh-tools (+https://github.com/riipandi/sibubuh-tools)'
+export const USER_AGENT = 'sibubuh-tools (+https://github.com/sibubuh/tools)'
 
 export const REQUEST_TIMEOUT_MS = 10_000
 export const MAX_CONCURRENCY = 6
@@ -26,11 +26,13 @@ type Attempt =
 /**
  * Creates the one fetcher a scan holds. Its concurrency slots are shared across both sites.
  * `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` lifts the address refusal for the initial target only; a
- * redirect to a private address is refused either way (`architecture.md`, D7).
+ * redirect to a private address is refused either way (`architecture.md`, D7). `timeoutMs` exists
+ * so a test can assert a timeout in milliseconds; a scan takes the default.
  * @since 0.1.0
  */
-export function createFetcher(): Fetcher {
+export function createFetcher(options: { timeoutMs?: number } = {}): Fetcher {
     const allowPrivateInitial = process.env.SIBUBUH_ALLOW_PRIVATE_HOSTS === '1'
+    const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS
     const slot = semaphore(MAX_CONCURRENCY)
     return {
         async send(request: FetchRequest): Promise<FetchOutcome> {
@@ -38,7 +40,7 @@ export function createFetcher(): Fetcher {
                 throw new Error(`refused method ${request.method}: only GET and HEAD are sent`)
             }
             const method = request.method
-            return slot(() => followChain(method, request.url, allowPrivateInitial))
+            return slot(() => followChain(method, request.url, allowPrivateInitial, timeoutMs))
         },
     }
 }
@@ -100,6 +102,7 @@ async function followChain(
     method: string,
     startUrl: string,
     allowPrivateInitial: boolean,
+    timeoutMs: number,
 ): Promise<FetchOutcome> {
     let start: URL
     try {
@@ -118,7 +121,7 @@ async function followChain(
     let current = start
     for (;;) {
         const allowPrivate = redirects.length === 0 && allowPrivateInitial
-        const attempt = await attemptWithRetry(method, current, allowPrivate)
+        const attempt = await attemptWithRetry(method, current, allowPrivate, timeoutMs)
 
         if (attempt.kind === 'failure') {
             return {
@@ -179,24 +182,41 @@ async function followChain(
     }
 }
 
-// The scanned site: the same host and port, and the same scheme or an upgrade from http to https.
-// A downgrade to http, or a move to another host, leaves the site.
+// The scanned site: the same port; the same host, or one `www.` apart (the normal WordPress
+// setup); and the same scheme or an upgrade from http to https. A downgrade to http, or any other
+// host, leaves the site. Registrable-domain matching is not done: it needs a public suffix list
+// (`architecture.md`, D7).
 function sameSite(a: URL, b: URL): boolean {
-    if (a.hostname !== b.hostname || a.port !== b.port) return false
+    if (a.port !== b.port) return false
+    const sameHost =
+        a.hostname === b.hostname ||
+        a.hostname === `www.${b.hostname}` ||
+        b.hostname === `www.${a.hostname}`
+    if (!sameHost) return false
     return a.protocol === b.protocol || (a.protocol === 'http:' && b.protocol === 'https:')
 }
 
-// One retry, and only on a network error. A timeout is not retried: it already cost 10 seconds.
-async function attemptWithRetry(method: string, url: URL, allowPrivate: boolean): Promise<Attempt> {
-    const first = await attemptOnce(method, url, allowPrivate)
+// One retry, and only on a network error. A timeout is not retried: it already cost the timeout.
+async function attemptWithRetry(
+    method: string,
+    url: URL,
+    allowPrivate: boolean,
+    timeoutMs: number,
+): Promise<Attempt> {
+    const first = await attemptOnce(method, url, allowPrivate, timeoutMs)
     if (first.kind === 'failure' && first.reason === 'network') {
-        return attemptOnce(method, url, allowPrivate)
+        return attemptOnce(method, url, allowPrivate, timeoutMs)
     }
     return first
 }
 
-async function attemptOnce(method: string, url: URL, allowPrivate: boolean): Promise<Attempt> {
-    const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+async function attemptOnce(
+    method: string,
+    url: URL,
+    allowPrivate: boolean,
+    timeoutMs: number,
+): Promise<Attempt> {
+    const signal = AbortSignal.timeout(timeoutMs)
     try {
         const refusal = await checkTarget(url, allowPrivate, signal)
         if (refusal !== null) return { kind: 'failure', reason: 'refused', detail: refusal }
@@ -235,7 +255,7 @@ async function attemptOnce(method: string, url: URL, allowPrivate: boolean): Pro
             return {
                 kind: 'failure',
                 reason: 'timeout',
-                detail: `no answer in ${REQUEST_TIMEOUT_MS} ms`,
+                detail: `no answer in ${timeoutMs} ms`,
             }
         return {
             kind: 'failure',
@@ -265,6 +285,8 @@ async function checkTarget(
     }
     // The address check runs on what the name resolves to, not only on a literal: a public name
     // can point at a private address.
+    // shortcut: fetch resolves the name again after this check, so a DNS answer that changes in
+    // between (rebinding) is not caught; upgrade by pinning the connection when R-4 goes public.
     const addresses = isIP(host)
         ? [host]
         : (await resolveWithin(host, signal)).map((a) => a.address)

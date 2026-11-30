@@ -55,7 +55,7 @@ describe('method refusal', () => {
         fetchMock.mockResolvedValueOnce(page())
         await createFetcher().send({ method: 'GET', url: 'http://192.0.2.10/' })
         expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({
-            'user-agent': 'sibubuh-tools (+https://github.com/riipandi/sibubuh-tools)',
+            'user-agent': 'sibubuh-tools (+https://github.com/sibubuh/tools)',
         })
     })
 })
@@ -159,6 +159,65 @@ describe('redirect hops', () => {
             .mockResolvedValueOnce(page())
         const outcome = await createFetcher().send({ method: 'GET', url: 'http://192.0.2.10/' })
         expect(outcome).toMatchObject({ kind: 'response', status: 200, url: 'https://192.0.2.10/' })
+    })
+
+    describe('www is the same site (architecture.md, D7)', () => {
+        beforeEach(() => {
+            lookup.mockResolvedValue([{ address: '203.0.113.10', family: 4 }])
+        })
+
+        it('follows a bare host redirecting to www', async () => {
+            fetchMock
+                .mockResolvedValueOnce(redirect('https://www.hogwarts.test/'))
+                .mockResolvedValueOnce(page())
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://hogwarts.test/',
+            })
+            expect(outcome).toMatchObject({
+                kind: 'response',
+                status: 200,
+                url: 'https://www.hogwarts.test/',
+            })
+            expect(fetchMock).toHaveBeenCalledTimes(2)
+        })
+
+        it('follows a www host redirecting to the bare host', async () => {
+            fetchMock
+                .mockResolvedValueOnce(redirect('https://hogwarts.test/'))
+                .mockResolvedValueOnce(page())
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://www.hogwarts.test/',
+            })
+            expect(outcome).toMatchObject({
+                kind: 'response',
+                status: 200,
+                url: 'https://hogwarts.test/',
+            })
+            expect(fetchMock).toHaveBeenCalledTimes(2)
+        })
+
+        it('records and does not follow a sibling subdomain', async () => {
+            fetchMock.mockResolvedValueOnce(redirect('https://cdn.hogwarts.test/'))
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://hogwarts.test/',
+            })
+            expect(outcome).toMatchObject({
+                kind: 'response',
+                status: 302,
+                bytes: new Uint8Array(),
+            })
+            expect(outcome.redirects).toEqual([
+                {
+                    url: 'https://hogwarts.test/',
+                    status: 302,
+                    location: 'https://cdn.hogwarts.test/',
+                },
+            ])
+            expect(fetchMock).toHaveBeenCalledTimes(1)
+        })
     })
 })
 
@@ -278,12 +337,12 @@ describe('failures are data', () => {
                     init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
                 }),
         )
-        const timedOut = await createFetcher().send({
+        const timedOut = await createFetcher({ timeoutMs: 50 }).send({
             method: 'GET',
             url: 'http://192.0.2.10/slow',
         })
         expect(timedOut).toMatchObject({ kind: 'failure', reason: 'timeout' })
-    }, 15_000)
+    })
 
     it('retries a network error once, then succeeds', async () => {
         fetchMock.mockRejectedValueOnce(new TypeError('fetch failed')).mockResolvedValueOnce(page())

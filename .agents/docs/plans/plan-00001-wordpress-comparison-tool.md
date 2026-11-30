@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T15:42:48+07:00
+updated: 2026-11-30T15:50:00+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
@@ -52,7 +52,8 @@ Each of these is recorded in `architecture.md` with its rejected alternatives; t
 - **D4 (owner, 2026-11-30): both matching modes ship**, chosen on the form: `strict` by path for staging against production, `fuzzy` by title for two different sites.
 - **D5 (owner, 2026-11-30): a scan result lives in memory, keyed by id, with a TTL.** Lost on restart; recorded as a shortcut below.
 - **D6 (2026-11-30): every rule emits the same `Finding` shape** (`typescript.md`, "Findings"), so the UI is one component and the report is one function. `suggestion` is mandatory and never generic.
-- **D7 (owner, 2026-11-30): the fetcher refuses private and loopback addresses by default, with `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` for the initial target only.** A redirect to a private address is refused even with the flag set. Schemes other than `http` and `https`, and URLs with credentials, are refused. The addresses are checked on what each name resolves to. Recorded in `architecture.md` with its rejected alternatives.
+- **D7 (owner, 2026-11-30): the fetcher refuses private and loopback addresses by default, with `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` for the initial target only.** A redirect to a private address is refused even with the flag set. Schemes other than `http` and `https`, and URLs with credentials, are refused. The addresses are checked on what each name resolves to. A redirect is followed only within the same site: the same port, the host with or without `www.`, and the scheme equal or upgraded to https. Recorded in `architecture.md` with its rejected alternatives.
+- **D7 consequences (owner, 2026-11-30): DNS rebinding is accepted.** `undici` is not approved; the attacker needs a DNS answer for a host the owner typed, which is weaker than the metadata attack the guard closes. Trigger to pin the connection: R-4 (`roadmap-00001`) lands as a public deployment with a form strangers can submit.
 
 ## Execution rules
 
@@ -146,4 +147,4 @@ No test reaches the network: the fetcher is injected and the fixtures are the si
 
 - `shortcut: the scan runs synchronously in one server function, no progress streaming; upgrade to SSE or a job queue when the page cap goes above 100.`
 - `shortcut: scan results live in an in-memory Map with a TTL, lost on restart; move to SQLite when a result needs to outlive the process.`
-- `shortcut: the address check resolves a name and fetch resolves it again, so a DNS answer that changes between the two (rebinding) is not caught; pin the connection to the checked address when a dispatcher package is approved.`
+- `shortcut: the address check resolves a name and fetch resolves it again, so a DNS answer that changes between the two (rebinding) is not caught; accepted by D7 for a process its owner runs, pin the connection to the checked address (an approved dispatcher package) when R-4 (`roadmap-00001`) lands as a public deployment with a form strangers can submit.`

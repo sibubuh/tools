@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T15:42:48+07:00
+updated: 2026-11-30T15:50:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -72,19 +72,21 @@ A public hostname can also resolve to a private address, so a check on the liter
 - **Resolution.** A hostname is resolved with `node:dns` (`lookup`, all addresses) and every resolved address is checked. A literal IP is checked directly. An address the parser cannot read is refused.
 - **The development flag.** `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` lifts the address check for the initial target only. The scheme and credential refusals still apply.
 - **Redirects are checked on every hop.** The flag does not reach them. A redirect to a private or loopback address is refused even when the flag is set, because the flag describes where the owner points the tool, not where a third-party site can send it.
-- **The scanned site.** A redirect that leaves the site is recorded and not followed. "The site" is the same host and port as the initial URL, with the scheme equal or upgraded from `http` to `https`. A downgrade to `http` and a move to `www.` or another host both leave the site.
+- **The scanned site.** A redirect that leaves the site is recorded and not followed. "The site" is the same port as the initial URL; the same host, or the host with or without a leading `www.` (`hogwarts.test` and `www.hogwarts.test` are one site, the normal WordPress setup); and the scheme equal or upgraded from `http` to `https`. A downgrade to `http` leaves the site, and so does any other host, a sibling subdomain such as `cdn.` included.
 
 ### Consequences
 
 - One extra DNS lookup per request to a hostname, including each redirect hop. A scan of 50 pages on one host therefore does 50 extra lookups. The cost is a few milliseconds per lookup on a warm resolver, and the lookup runs inside the 10s timeout. A cache is the next step if a live run shows the lookups matter.
-- The address check and the request are two steps. A resolver that answers a public address for the check and a private address for the connection (DNS rebinding) is not caught. Closing that needs the connection pinned to the checked address, which `fetch` does not expose without a dispatcher package; the gap is recorded as a shortcut in `plan-00001`.
+- **DNS rebinding is accepted, not closed (owner, 2026-11-30).** The address check and the request are two steps. A resolver that answers a public address for the check and a private address for the connection is not caught. Closing it needs the connection pinned to the checked address, which `fetch` does not expose without a dispatcher package, and `undici` is not approved. The owner accepts the gap because of who can exploit it. The tool runs as a process its owner starts, pointed at sites that owner chose. Rebinding needs an attacker who already controls the DNS answer for a host the owner typed, which is a worse position than the attack the guard exists to stop: an ordinary scanned site redirecting the fetch at cloud metadata. That attack is closed. **Named trigger:** the trade flips if R-4, the deployment target (`roadmap-00001`), lands as a public deployment with a form strangers can submit. At that point the connection is pinned, through an approved dispatcher package. The gap is recorded as a shortcut in `plan-00001`, with this trigger.
 - The flag is a process environment variable, read once when the fetcher is created. It is not a request parameter, so a caller cannot set it per scan.
 - A dev run with the flag cannot be used to scan a third-party site that redirects to a private address. That is the intended trade.
+- **The `www.` rule covers the setup that exists, and no more.** Registrable-domain (eTLD+1) matching was rejected: it needs a public suffix list, a dependency and a data file to keep current, to buy a case nobody has reported. A site whose canonical host is a different name entirely (a CDN, a second domain) is recorded and not followed; the owner scans that host directly. Trigger to revisit: a reported site whose entry point and canonical host differ by more than `www.`.
 
 ### Rejected alternatives
 
 - **Allow every address, with only a scheme check.** It is simpler and lets a developer scan `localhost` with no flag. It also makes the tool a proxy to the server's own network: any scanned page can redirect the fetch to `169.254.169.254` and read the instance's metadata back through the report. The owner turned it down.
 - **Refuse private addresses with no escape hatch at all.** It closes the same hole with no exception, but it makes the tool unusable for a developer comparing a staging site on `localhost`, the case the owner named. The owner turned it down; the flag scoped to the initial target keeps the protection for every third-party site.
+- **Pinning the connection now, with `undici`.** It closes rebinding, but `undici` is not approved (`rules.md`, "Dependencies"), and the exposure it closes is the one the owner accepted above. Revisit at the trigger named in the Consequences.
 
 ## Pending decisions
 
