@@ -2,7 +2,7 @@ import { describe, expectTypeOf, it } from 'vitest'
 import type { Finding, LiveSnapshot, SiteSnapshot, WxrSnapshot } from '../src/lib/types'
 
 describe('domain types', () => {
-    it('keeps the Finding shape from typescript.md', () => {
+    it('keeps the Finding shape the contract names', () => {
         expectTypeOf<Finding>().toEqualTypeOf<{
             id: string
             category: 'content' | 'url' | 'typo' | 'seo' | 'security'

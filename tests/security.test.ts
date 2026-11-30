@@ -336,6 +336,24 @@ describe('checkSecurity', () => {
         expect(text).not.toContain('sk_live_51HqAbCdEfGhIjKlMnOp')
     })
 
+    it.each([
+        '-----BEGIN CERTIFICATE-----',
+        'Read the PRIVATE KEY section of the manual.',
+        'AKIA123 is a prefix, not a key.',
+        'AKIAIOSFODNN7EXAMPLE1234',
+        'Set DB_PASSWORD in your host panel, never here.',
+        'api_key: short',
+        'Use the API key shown in your account page.',
+    ])('does not report a secret for the line %s', async (line) => {
+        const home: Canned = { body: `<p>${line}</p>`, contentType: HTML, headers: SECURE }
+        const { findings } = await checkSecurity(
+            stubFetcher({ [`${HOGWARTS}/`]: home }),
+            HOGWARTS,
+            'a',
+        )
+        expect(ids(findings).filter((id) => id.startsWith('security.secret.'))).toEqual([])
+    })
+
     it('a database password in an exposed file is reported by location, not by value', async () => {
         const { findings } = await checkSecurity(
             stubFetcher(

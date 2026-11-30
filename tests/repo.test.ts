@@ -17,6 +17,14 @@ function sourceFiles(dir: string): string[] {
 
 const files = sourceFiles(join(ROOT, 'src'))
 
+// The text a citation could hide in: a whole-line comment, a comment after code, or a test name.
+function text(line: string): string {
+    if (/^\s*(\/\*|\*)/.test(line)) return line
+    const comment = /(^|\s)(\/\/|\/\*).*$/.exec(line)?.[0]
+    if (comment !== undefined) return comment
+    return /\b(describe|it|test)(\.each\(.*?\))?\(/.test(line) ? line : ''
+}
+
 describe('the source tree', () => {
     it('reads files', () => {
         expect(files.length).toBeGreaterThan(10)
@@ -29,12 +37,12 @@ describe('the source tree', () => {
         expect(hits.map((file) => relative(ROOT, file))).toEqual([])
     })
 
-    it('cites no doc, plan, roadmap entry, or decision in a comment', () => {
+    it('cites no doc, plan, roadmap entry, or decision in a comment or a test name', () => {
         const citation = /\.md\b|plan-\d|roadmap-|\bD\d+\b|\bR-\d+\b|\(architecture|typescript\.md/
         const hits = [...files, ...sourceFiles(join(ROOT, 'tests'))].flatMap((file) =>
             readFileSync(file, 'utf8')
                 .split('\n')
-                .filter((line) => /^\s*(\/\/|\/\*|\*)/.test(line) && citation.test(line))
+                .filter((line) => citation.test(text(line)))
                 .map((line) => `${relative(ROOT, file)}: ${line.trim()}`),
         )
         expect(hits).toEqual([])
@@ -42,7 +50,7 @@ describe('the source tree', () => {
 
     it('makes a request only in the fetch layer', () => {
         const hits = files
-            .filter((file) => /(^|[^A-Za-z0-9_.])fetch\(/.test(readFileSync(file, 'utf8')))
+            .filter((file) => /\bfetch\s*\(/.test(readFileSync(file, 'utf8')))
             .map((file) => relative(ROOT, file))
         expect(hits).toEqual(['src/server/http.ts'])
     })

@@ -13,7 +13,7 @@ sibubuh-tools' own behaviour is the reference: a change to it is a decision reco
 
 ## The network boundary
 
-The tool fetches sites it does not own. `src/server/http.ts` is the only module that performs a request to a scanned site, and it enforces every rule below; no other module calls `fetch` directly. `tests/http.test.ts` tests each rule.
+The tool fetches sites it does not own. `src/server/http.ts` is the only module that performs a request to a scanned site, and it enforces every rule below; no other module calls `fetch` directly. `tests/http.test.ts` tests each rule `http.ts` enforces; the page cap is tested in `tests/fetchSite.test.ts` and the authorization in `tests/scan.test.ts`, since those modules enforce them.
 
 - **Read-only HTTP.** `GET` and `HEAD` only. A call with any other method is refused before the request is made, not merely avoided by convention. Never submit a form, never log in, never send a credential, never retry a path with a guessed parameter.
 - **Declared identity.** One `User-Agent` that names the tool and its purpose, with a URL a site owner can follow. Never a spoofed browser string.

@@ -153,6 +153,26 @@ describe('redirect hops', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
+    it('records and does not follow a redirect to another port', async () => {
+        fetchMock.mockResolvedValueOnce(redirect('http://192.0.2.10:8080/'))
+        const outcome = await createFetcher().send({ method: 'GET', url: 'http://192.0.2.10/' })
+        expect(outcome).toMatchObject({ kind: 'response', status: 302, bytes: new Uint8Array() })
+        expect(outcome.redirects).toEqual([
+            { url: 'http://192.0.2.10/', status: 302, location: 'http://192.0.2.10:8080/' },
+        ])
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('records and does not follow a downgrade from https to http', async () => {
+        fetchMock.mockResolvedValueOnce(redirect('http://192.0.2.10/', 301))
+        const outcome = await createFetcher().send({ method: 'GET', url: 'https://192.0.2.10/' })
+        expect(outcome).toMatchObject({ kind: 'response', status: 301, bytes: new Uint8Array() })
+        expect(outcome.redirects).toEqual([
+            { url: 'https://192.0.2.10/', status: 301, location: 'http://192.0.2.10/' },
+        ])
+        expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+
     it('follows an http to https upgrade on the same host', async () => {
         fetchMock
             .mockResolvedValueOnce(redirect('https://192.0.2.10/'))
@@ -161,7 +181,7 @@ describe('redirect hops', () => {
         expect(outcome).toMatchObject({ kind: 'response', status: 200, url: 'https://192.0.2.10/' })
     })
 
-    describe('www is the same site (architecture.md, D7)', () => {
+    describe('www is the same site', () => {
         beforeEach(() => {
             lookup.mockResolvedValue([{ address: '203.0.113.10', family: 4 }])
         })
@@ -278,13 +298,21 @@ describe('private and loopback addresses', () => {
         expect(fetchMock).not.toHaveBeenCalled()
     })
 
-    it('refuses a public address redirecting to 127.0.0.1 even with the flag set', async () => {
+    it('records and does not follow a redirect to another origin, even with the flag set', async () => {
         vi.stubEnv('SIBUBUH_ALLOW_PRIVATE_HOSTS', '1')
         fetchMock.mockResolvedValueOnce(redirect('http://127.0.0.1/'))
         const outcome = await createFetcher().send({ method: 'GET', url: 'http://192.0.2.10/' })
         expect(outcome).toMatchObject({ kind: 'response', status: 302 })
         expect(fetchMock).toHaveBeenCalledTimes(1)
         expect(String(fetchMock.mock.calls[0]?.[0])).toBe('http://192.0.2.10/')
+    })
+
+    it('refuses a same-site redirect to a loopback address, even with the flag set', async () => {
+        vi.stubEnv('SIBUBUH_ALLOW_PRIVATE_HOSTS', '1')
+        fetchMock.mockResolvedValueOnce(redirect('http://127.0.0.1/next'))
+        const outcome = await createFetcher().send({ method: 'GET', url: 'http://127.0.0.1/' })
+        expect(outcome).toMatchObject({ kind: 'failure', reason: 'refused' })
+        expect(fetchMock).toHaveBeenCalledTimes(1)
     })
 
     it('refuses a same-site redirect whose name resolves to loopback, with the flag set', async () => {
