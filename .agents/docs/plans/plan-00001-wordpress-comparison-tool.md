@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T16:18:00+07:00
+updated: 2026-11-30T16:31:06+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
@@ -17,10 +17,10 @@ phases:
     status: committed (5e6fe64)
   - id: 5
     title: The comparison rules
-    status: committed
+    status: committed (1c16103)
   - id: 6
     title: The scan function and the screens
-    status: pending
+    status: committed
   - id: 7
     title: The report export, docs sync, and ledger close
     status: pending
@@ -128,11 +128,11 @@ TanStack Start with Vite, Tailwind v4 via `@tailwindcss/vite`, TypeScript strict
 | WXR: external entities off, size cap, missing metadata | `tests/wxr.test.ts` | built |
 | `fetchSite`: REST fallback, a failed URL, off-site links, `maxPages` | `tests/fetchSite.test.ts` | built |
 | Each security check, positive and negative | `tests/security.test.ts` | built |
-| Matching: strict, fuzzy, duplicate titles, zero pages on one side | `tests/match.test.ts` | pending |
-| Each comparison rule, positive and negative | `tests/{content,url,seo,typos}.test.ts` | pending |
-| Indonesian copy produces no typo finding | `tests/typos.test.ts` | pending |
-| A scan without the authorization flag is refused | `tests/scan.test.ts` | pending |
-| E2E in a browser | live run, phase 6 | pending |
+| Matching: strict, fuzzy, duplicate titles, zero pages on one side | `tests/match.test.ts` | built |
+| Each comparison rule, positive and negative | `tests/{content,url,seo,typos}.test.ts` | built |
+| Indonesian copy produces no typo finding | `tests/typos.test.ts` | built |
+| A scan without the authorization flag is refused | `tests/scan.test.ts` | built |
+| E2E in a browser | live run, phase 6 | built (live `pnpm dev` run, phase 6) |
 
 No test reaches the network: the fetcher is injected and the fixtures are the sites.
 

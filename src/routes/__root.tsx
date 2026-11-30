@@ -21,7 +21,7 @@ function RootDocument({ children }: { children: ReactNode }) {
             <head>
                 <HeadContent />
             </head>
-            <body>
+            <body className="min-h-screen bg-page text-ink">
                 {children}
                 <Scripts />
             </body>

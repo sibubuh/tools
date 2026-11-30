@@ -56,15 +56,15 @@ describe('checkSecurity', () => {
             f.id.match(/security\.(hsts|csp|x-frame|x-content|referrer|permissions)/),
         )
         expect(headers.map((f) => f.id)).toEqual([
-            'security.hsts',
-            'security.csp',
-            'security.x-frame-options',
-            'security.x-content-type-options',
-            'security.referrer-policy',
-            'security.permissions-policy',
+            'security.hsts.a',
+            'security.csp.a',
+            'security.x-frame-options.a',
+            'security.x-content-type-options.a',
+            'security.referrer-policy.a',
+            'security.permissions-policy.a',
         ])
         expect(headers.every((f) => f.severity !== 'critical')).toBe(true)
-        expect(headers.find((f) => f.id === 'security.hsts')?.severity).toBe('warning')
+        expect(headers.find((f) => f.id === 'security.hsts.a')?.severity).toBe('warning')
     })
 
     it('reports no header finding when every header is sent', async () => {
@@ -84,7 +84,7 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        const https = plain.findings.find((f) => f.id === 'security.https')
+        const https = plain.findings.find((f) => f.id === 'security.https.a')
         expect(https?.severity).toBe('critical')
 
         const redirected = await checkSecurity(
@@ -100,7 +100,7 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(redirected.findings)).not.toContain('security.https')
+        expect(ids(redirected.findings)).not.toContain('security.https.a')
     })
 
     it('an unreachable plain-http address is no finding and no error', async () => {
@@ -119,7 +119,7 @@ describe('checkSecurity', () => {
                     : base.send(request),
         }
         const { findings, errors } = await checkSecurity(fetcher, HOGWARTS, 'a')
-        expect(ids(findings)).not.toContain('security.https')
+        expect(ids(findings)).not.toContain('security.https.a')
         expect(errors).toEqual([])
     })
 
@@ -138,15 +138,15 @@ describe('checkSecurity', () => {
             'a',
         )
         expect(ids(disclosed.findings)).toEqual(
-            expect.arrayContaining(['security.x-powered-by', 'security.server-version']),
+            expect.arrayContaining(['security.x-powered-by.a', 'security.server-version.a']),
         )
         const quiet = await checkSecurity(
             stubFetcher(siteWith({ [`${HOGWARTS}/`]: home({ ...SECURE, server: 'nginx' }) })),
             HOGWARTS,
             'a',
         )
-        expect(ids(quiet.findings)).not.toContain('security.server-version')
-        expect(ids(quiet.findings)).not.toContain('security.x-powered-by')
+        expect(ids(quiet.findings)).not.toContain('security.server-version.a')
+        expect(ids(quiet.findings)).not.toContain('security.x-powered-by.a')
     })
 
     it('discloses the WordPress version from the generator tag and readme.html', async () => {
@@ -163,9 +163,9 @@ describe('checkSecurity', () => {
             'a',
         )
         expect(ids(findings)).toEqual(
-            expect.arrayContaining(['security.generator', 'security.readme']),
+            expect.arrayContaining(['security.generator.a', 'security.readme.a']),
         )
-        expect(findings.find((f) => f.id === 'security.readme')?.detail).toBe(
+        expect(findings.find((f) => f.id === 'security.readme.a')?.detail).toBe(
             'readme.html says Version 6.5.2.',
         )
         const quiet = await checkSecurity(
@@ -173,8 +173,8 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(quiet.findings)).not.toContain('security.generator')
-        expect(ids(quiet.findings)).not.toContain('security.readme')
+        expect(ids(quiet.findings)).not.toContain('security.generator.a')
+        expect(ids(quiet.findings)).not.toContain('security.readme.a')
     })
 
     it('reports a REST users list, and does not report a 401 one', async () => {
@@ -190,7 +190,7 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        const users = open.findings.find((f) => f.id === 'security.users')
+        const users = open.findings.find((f) => f.id === 'security.users.a')
         expect(users?.severity).toBe('warning')
         expect(users?.detail).toContain('"minerva"')
         const closed = await checkSecurity(
@@ -206,7 +206,7 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(closed.findings)).not.toContain('security.users')
+        expect(ids(closed.findings)).not.toContain('security.users.a')
     })
 
     it('reports ?author=1 when it leads to an author archive, and not when it does not', async () => {
@@ -229,9 +229,9 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(leaks.findings)).toContain('security.author-enumeration')
+        expect(ids(leaks.findings)).toContain('security.author-enumeration.a')
         const { findings } = await checkSecurity(stubFetcher(siteWith()), HOGWARTS, 'a')
-        expect(ids(findings)).not.toContain('security.author-enumeration')
+        expect(ids(findings)).not.toContain('security.author-enumeration.a')
     })
 
     it('reports xmlrpc.php when it answers, and not when it is absent', async () => {
@@ -246,9 +246,9 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(findings)).toContain('security.xmlrpc')
+        expect(ids(findings)).toContain('security.xmlrpc.a')
         const absent = await checkSecurity(stubFetcher(siteWith()), HOGWARTS, 'a')
-        expect(ids(absent.findings)).not.toContain('security.xmlrpc')
+        expect(ids(absent.findings)).not.toContain('security.xmlrpc.a')
     })
 
     it('reports a directory listing on the uploads folder, and not a missing one', async () => {
@@ -263,9 +263,9 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(findings)).toContain('security.uploads-listing')
+        expect(ids(findings)).toContain('security.uploads-listing.a')
         const absent = await checkSecurity(stubFetcher(siteWith()), HOGWARTS, 'a')
-        expect(ids(absent.findings)).not.toContain('security.uploads-listing')
+        expect(ids(absent.findings)).not.toContain('security.uploads-listing.a')
     })
 
     it('reports each exposed file whose body matches its signature', async () => {
@@ -289,13 +289,13 @@ describe('checkSecurity', () => {
         )
         expect(ids(findings)).toEqual(
             expect.arrayContaining([
-                'security.exposed.env',
-                'security.exposed.git-head',
-                'security.exposed.wp-config-php-bak',
-                'security.exposed.wp-content-debug-log',
+                'security.exposed.env.a',
+                'security.exposed.git-head.a',
+                'security.exposed.wp-config-php-bak.a',
+                'security.exposed.wp-content-debug-log.a',
             ]),
         )
-        const env = findings.find((f) => f.id === 'security.exposed.env')
+        const env = findings.find((f) => f.id === 'security.exposed.env.a')
         expect(env?.severity).toBe('critical')
     })
 
@@ -322,8 +322,8 @@ describe('checkSecurity', () => {
         )
         expect(ids(findings)).toEqual(
             expect.arrayContaining([
-                'security.secret.aws-key.home.10',
-                'security.secret.api-key.home.12',
+                'security.secret.aws-key.home.10.a',
+                'security.secret.api-key.home.12.a',
             ]),
         )
         const text = JSON.stringify(findings)
@@ -346,8 +346,8 @@ describe('checkSecurity', () => {
         )
         expect(ids(findings)).toEqual(
             expect.arrayContaining([
-                'security.secret.db-password.env.3',
-                'security.secret.db-password.wp-config-php-bak.5',
+                'security.secret.db-password.env.3.a',
+                'security.secret.db-password.wp-config-php-bak.5.a',
             ]),
         )
         expect(JSON.stringify(findings)).not.toContain('hunter2-hunter2')

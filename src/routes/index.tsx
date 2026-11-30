@@ -1,9 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { ScanForm } from '../components/ScanForm'
 
 export const Route = createFileRoute('/')({
-    component: Home,
+    component: ScanForm,
 })
-
-function Home() {
-    return <main>sibubuh-tools</main>
-}

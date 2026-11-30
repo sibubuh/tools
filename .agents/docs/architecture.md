@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T16:18:00+07:00
+updated: 2026-11-30T16:31:06+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -48,7 +48,7 @@ Rejected: picking the mode automatically from the overlap of the two path sets. 
 
 ## Decision: a scan result lives in memory, keyed by id (owner, 2026-11-30)
 
-`src/server/store.ts` holds results in a `Map` with a TTL. The scan id is in the URL, so a result is linkable for as long as the server lives.
+`src/server/store.ts` holds results in a `Map`. A result lives for one hour (`SCAN_TTL_MS`), and at most 20 are held (`MAX_SCANS`); when a new scan would exceed that, the oldest is evicted. The id is `crypto.randomUUID()`, so it cannot be guessed, and the scan id is in the URL, so a result is linkable for as long as it is held.
 
 Cost: a restart loses every result, and a result cannot be shared across instances. Accepted while the tool runs as one process; the upgrade to SQLite is recorded as a shortcut in `plan-00001`.
 
@@ -138,7 +138,7 @@ Phase 4 adds the security checks: response headers, version disclosure, user enu
 
 ### Consequences
 
-- `checkSecurity` takes the site label (`a` or `b`) from its caller, because a `Finding` names its site and the snapshot does not. `fetchSite` does not call it yet; the scan function that labels the two sites is the first caller (plan-00001, phase 6).
+- `checkSecurity` takes the site label (`a` or `b`) from its caller, because a `Finding` names its site and the snapshot does not. `fetchSite` does not call it; `readSide` in `src/server/scan.ts` calls it after `fetchSite`, with the label of the side it is reading (plan-00001, phase 6).
 - The checks request the home page again, because the page reader does not keep response headers. One extra request per site is the cost.
 
 ### Rejected alternatives
@@ -178,6 +178,35 @@ Phase 5 turns two read snapshots into findings. `PRODUCT.md` ranks a low false-p
 - One finding per page for a site-wide problem. The same duplicate title fifty times is noise, and the id would change with the page count.
 - An ALL-CAPS rule with an allow-list of acronyms. The allow-list is a guess about every client's legal names; the rule waits for a measured hit rate.
 - Chrome detection by the page's DOM region (nav, footer). The snapshot does not carry the region, and the body is read as text. Repetition across pages needs only the links the snapshot already has.
+
+## Decision: the scan is one server function, and the result is held whole (phase 6)
+
+### Context
+
+Phase 6 joins the two sites, the five rule families, and the security checks into one result the screens read. A scan of a large site takes time, and the owner needs to know when a result is ready and what a site that failed did to the rest.
+
+### Decision
+
+- **One function, validated first.** `runScan` (`src/server/scan.ts`) is a `POST` server function. Its input is a zod schema, and the first thing the handler does is the schema. `authorized` is `z.literal(true)`, so a request without the flag is refused by the schema before any fetch, and the refusal is tested by calling the function directly (`tests/scan.test.ts`).
+- **Site label, option A.** `readSide` calls `checkSecurity(fetcher, origin, 'a' | 'b')` after `fetchSite`, and the snapshot's `security` holds the findings for that site. `fetchSite` stays site-agnostic, so the source adapters do not know which side they read.
+- **Both sites read at once, with one fetcher.** `scanSites` creates one fetcher and reads both sides with `Promise.all`. The concurrency cap of 6 (`http.ts`) is shared across the two sites, so a scan never makes more than six requests at a time.
+- **One site failing does not fail the scan.** A thrown read becomes an error on an empty snapshot for that side, and the other side's findings still come back. The card shows the error (`typescript.md`, "Errors").
+- **The whole result is returned at the end.** `runScan` returns a scan id after both sites are read and the comparison has run. `getScan` and `getPairDiff` read the held result. The route shows a pending state while the request runs, and the form says that progress is not shown. A 50-page self-scan on a local site with a 300 ms delay per request took 7 seconds; that is the measured figure, and a real network is not yet measured (owner check).
+- **Ids name the site.** Security ids are `security.<rule>.<a|b>`. Phase 4 built them without the site, so the two sites' findings collided in a list keyed by id. The fix is in this phase (`src/server/security.ts`), and the matrix strips the prefix and suffix to group the rows.
+- **The diff stops at 20,000 words per page, silently.** `capWords` in `src/lib/compare/content.ts` truncates the diff input, so a very long page is compared on its first 20,000 words. The screen does not say so yet. Trigger to act: an owner compares a page longer than that and the diff is wrong (see "Pending decisions").
+- **The screens render text, never markup.** No component uses `dangerouslySetInnerHTML`; a repository test checks it (`tests/repo.test.ts`). The fetch layer is the only file that calls `fetch(`, and the same test checks that too.
+
+### Consequences
+
+- `zod` (4.6.7, pinned exact) is the one dependency added in this phase (`rules.md`, "Dependencies").
+- A scan result is held for an hour, and at most 20 are held, so the in-memory store cannot grow without limit.
+- The comparison's page cap (200 per site) bounds the screen lists: the page table and the security matrix show every row.
+
+### Rejected alternatives
+
+- **Streaming progress.** It needs SSE or a job queue, and the owner has not raised the page cap enough to need it (R-2, `roadmap-00001`).
+- **A side-by-side diff.** The inline diff keeps the reader in one column at every width and needs no second scroll; `DESIGN.md` records the choice.
+- **A virtualization library for the findings list.** A list capped at 50 per batch with "Show more" needs no dependency.
 
 ## Pending decisions
 

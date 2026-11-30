@@ -42,6 +42,25 @@ export function similarity(a: string, b: string): number {
 }
 
 /**
+ * One run of a pair's text in the diff view: text on both sides, only on A (removed), or only on B
+ * (added). Line breaks are kept, so a paragraph that changed still reads as one.
+ * @since 0.1.0
+ */
+export type DiffSegment = { kind: 'same' | 'added' | 'removed'; text: string }
+
+/**
+ * The word diff of a matched pair as segments for the report's diff view. Compares the first
+ * `DIFF_WORD_CAP` words, as `similarity` does.
+ * @since 0.1.0
+ */
+export function diffSegments(a: string, b: string): DiffSegment[] {
+    return diffWords(capWords(a), capWords(b)).map((part) => ({
+        kind: part.added ? 'added' : part.removed ? 'removed' : 'same',
+        text: part.value,
+    }))
+}
+
+/**
  * The finding for a matched pair whose text falls under the floor, or null when it does not. The
  * detail quotes the first difference; the suggestion proposes the wording to copy across.
  * @since 0.1.0
@@ -126,6 +145,14 @@ export function emptySite(site: 'a' | 'b', origin: string): Finding {
 
 function firstWords(text: string): string {
     return text.split(/\s+/).filter(Boolean).slice(0, DIFF_WORD_CAP).join(' ')
+}
+
+// Cuts at the end of the cap-th word, keeping the whitespace before it.
+function capWords(text: string): string {
+    const words = [...text.matchAll(/\S+/g)]
+    const last = words[DIFF_WORD_CAP - 1]
+    if (last === undefined || last.index === undefined) return text
+    return text.slice(0, last.index + last[0].length)
 }
 
 function wordCount(text: string): number {

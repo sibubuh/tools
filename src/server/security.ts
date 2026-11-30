@@ -458,7 +458,7 @@ function found(
     severity: Finding['severity'],
     fields: Pick<Finding, 'title' | 'detail' | 'suggestion' | 'pageUrl'>,
 ): Finding {
-    return { id: `security.${id}`, category: 'security', severity, site, ...fields }
+    return { id: `security.${id}.${site}`, category: 'security', severity, site, ...fields }
 }
 
 function textOf(answer: Answer): string {

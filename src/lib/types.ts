@@ -148,6 +148,8 @@ export type ScanInput = {
     siteA: SiteInput
     siteB: SiteInput
     match: MatchMode
+    // REST first under `auto`; a live site is read through the one named, when not `auto`.
+    source: 'auto' | 'rest' | 'sitemap'
     maxPages: number
     authorized: true
 }

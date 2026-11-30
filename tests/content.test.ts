@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    diffSegments,
     differs,
     emptySite,
     missing,
@@ -93,5 +94,23 @@ describe('emptySite', () => {
             severity: 'critical',
             site: 'b',
         })
+    })
+})
+
+describe('diffSegments', () => {
+    it('marks the word only on one side, and keeps a line break in the text', () => {
+        const segments = diffSegments(
+            'Kami adalah bank.\nBuka hari ini.',
+            'Kami adalah toko.\nBuka hari ini.',
+        )
+        expect(segments.filter((s) => s.kind === 'removed').map((s) => s.text)).toEqual(['bank'])
+        expect(segments.filter((s) => s.kind === 'added').map((s) => s.text)).toEqual(['toko'])
+        expect(segments.map((s) => s.text).join('')).toContain('\nBuka hari ini.')
+    })
+
+    it('reports one same segment for identical text', () => {
+        expect(diffSegments('Owls were late.', 'Owls were late.')).toEqual([
+            { kind: 'same', text: 'Owls were late.' },
+        ])
     })
 })
