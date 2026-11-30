@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T17:30:00+07:00
+updated: 2026-11-30T16:18:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -110,7 +110,7 @@ Phase 3 reads a site through three adapters. Each one reads a different subset o
 
 ### Consequences
 
-- A page's text is split at block boundaries before it is read, so `</h2><p>` does not join two words. Without it a word count would be wrong on most pages.
+- `PageBody.text` keeps block boundaries as newlines, and a rule that matches across a line break is asserting that two separate blocks are one sentence. So `<h2>Tentang Kami</h2><p>Kami adalah ...` reads as two lines, and the repeated-word rule matches only within a line. A source line break inside a paragraph is a space, not a block break. Word count is unaffected: it splits on any whitespace.
 - Link arrays are absolute URLs and are not deduplicated. The header navigation appears in every page's links; the comparison decides what to do with repetition.
 - `LiveSnapshot.source` is `'rest' | 'sitemap' | null`. `null` means neither inventory could be read, and the errors say why.
 
@@ -146,6 +146,38 @@ Phase 4 adds the security checks: response headers, version disclosure, user enu
 - **Reporting an exposed file by its status alone.** Most WordPress hosts answer 200 to any path with an error page, and each would be reported as exposed. The owner stops reading a report with false positives.
 - **Copying the matched line into the finding.** The line is the secret. The finding names the line number and the kind, and the owner reads the value in the file.
 - **Probing version-specific paths for known vulnerabilities.** It is a check beyond what the site publishes, and the vulnerability question is a pending decision.
+
+## Decision: the comparison is five pure rule families over a matched pair (phase 5, pending owner check)
+
+### Context
+
+Phase 5 turns two read snapshots into findings. `PRODUCT.md` ranks a low false-positive rate above coverage, and the deep-audit "Finding quality" table names the failures a user stops trusting: a rule that fires on correct copy, a site-wide problem reported once per page, an id that changes between two scans of the same site. Each rule below was chosen against that table, not against what a checker could find.
+
+### Decision
+
+- **Pairing.** Strict pairs by normalised path: percent-decoded, NFC, lower-case, trailing slash ignored. Fuzzy pairs by title: Dice over title bigrams, a pair at 0.6 or more, greedy best-first with ties broken on the URLs, so the order the inventory arrived in changes nothing. A page pairs at most once; a title with no bigram never pairs by title.
+- **Findings per site-wide problem.** A problem the whole site shares is one finding that names the pages (ten listed, then "and N more"): duplicate paths, duplicate titles or descriptions, a missing title, description or canonical, a missing language. A problem with one page is that page's finding.
+- **Ids.** `<category>.<rule>.<site>` for a site-wide finding, `<category>.<rule>.<site>.<page slug>` for a page's. The slug is built from the raw path, so `/About` and `/about/` get two ids; the duplicate-path finding says they are one page. An id never comes from a counter or an index. Findings are sorted by id.
+- **Thresholds.** Named constants, technical defaults the owner can change: similarity floor 0.9 (word diff, one minus changed words over both pages' words, the first 20,000 words); a thin page is under 50 words; a title over 60 characters; a meta description under 120 or over 160; a repeated page is chrome as set out below.
+- **Link repetition is site chrome.** A link on at least half of a site's pages, and on at least three of them, is chrome: navigation and footer that every page repeats. Chrome is set aside when a page is asked whether it links onward. It is used by one rule only, the dead-end rule. A two-page site has no chrome, because a repeat on two pages proves nothing.
+- **Typo rules fire rarely.** A repeated word needs whitespace between the two words; a hyphen joins reduplication (`anak-anak`, `hati-hati`). `sama sama` is allowed as a correct idiom. Missing space after `,` `;` `!` `?`, or a `.` before a capital, in a token with no digit, no `@`, `/`, ``, or `:`: decimals (`Rp1.500.000`, `3,5`), domains and e-mail addresses never reach the rule. Placeholder copy (`lorem ipsum`, `hello world!`, `sample page`) is a warning. There is no dictionary and no model.
+- **No acronym rule.** The ALL-CAPS rule in `issue-example.md` stays unshipped: its status is "considering" and its trigger (a real scan of more than 20 pages) has not fired. `PT BPJS KETENAGAKERJAAN` produces no finding because no rule reads case.
+- **Empty side.** A site with no pages is one critical finding. The other site's pages are then not reported as missing on it.
+- **Self-scan.** A snapshot compared with itself pairs every page at similarity 1 and produces no pair finding (a difference, or a page missing). Thin pages are per-site facts and are set aside in that check, because the fixtures' own pages are short.
+
+### Consequences
+
+- Coverage is low on purpose. A rule that fires on correct copy is removed or narrowed, not tuned by adding exceptions to a list, except `sama sama`, which is listed in code.
+- The block-boundary question is resolved (phase 5): the fix is in `readBody`, not in a snapshot field, so no rule needs a new input.
+- `src/lib/compare/` depends on `diff` (approved, `rules.md`) for the word diff only.
+- The per-category docs page (`typescript.md` "Findings" names it) does not exist yet; phase 7 writes it.
+
+### Rejected alternatives
+
+- A dictionary spell check. It needs a word list the project does not own, and it would flag every proper name in the sample data.
+- One finding per page for a site-wide problem. The same duplicate title fifty times is noise, and the id would change with the page count.
+- An ALL-CAPS rule with an allow-list of acronyms. The allow-list is a guess about every client's legal names; the rule waits for a measured hit rate.
+- Chrome detection by the page's DOM region (nav, footer). The snapshot does not carry the region, and the body is read as text. Repetition across pages needs only the links the snapshot already has.
 
 ## Pending decisions
 

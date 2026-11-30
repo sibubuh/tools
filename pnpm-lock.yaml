@@ -20,6 +20,9 @@ importers:
       cheerio:
         specifier: 1.2.0
         version: 1.2.0
+      diff:
+        specifier: 9.0.0
+        version: 9.0.0
       fast-xml-parser:
         specifier: 5.12.1
         version: 5.12.1

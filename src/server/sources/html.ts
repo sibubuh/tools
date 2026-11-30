@@ -165,10 +165,20 @@ type Scope = ReturnType<CheerioAPI>
 const BLOCKS =
     'address, article, aside, blockquote, br, dd, div, dl, dt, figcaption, figure, footer, h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, p, pre, section, table, td, th, tr, ul'
 
+// A marker that is not whitespace, so source line breaks and indentation never become block breaks.
+const BLOCK_END = '\u0001'
+
 function readBody($: CheerioAPI, scope: Scope, base: string): PageBody {
-    // Block boundaries are words apart: without a space, "</h2><p>" reads as one word.
-    scope.find(BLOCKS).after(' ')
-    const text = scope.text().replace(/\s+/g, ' ').trim()
+    // Block boundaries become newlines in `text`, so a rule can tell two blocks from one sentence
+    // (`architecture.md`, "PageBody.text keeps block boundaries"). Without the marker, "</h2><p>"
+    // would read as one run of words.
+    scope.find(BLOCKS).after(BLOCK_END)
+    const text = scope
+        .text()
+        .split(BLOCK_END)
+        .map((block) => block.replace(/\s+/g, ' ').trim())
+        .filter((block) => block !== '')
+        .join('\n')
     const headings = scope
         .find('h1, h2, h3, h4, h5, h6')
         .toArray()
@@ -191,7 +201,7 @@ function readBody($: CheerioAPI, scope: Scope, base: string): PageBody {
     }
     return {
         text,
-        wordCount: text === '' ? 0 : text.split(' ').length,
+        wordCount: text.split(/\s+/).filter(Boolean).length,
         headings,
         images: {
             total: images.length,

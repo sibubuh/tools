@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-11-30T16:30:00+07:00
+updated: 2026-11-30T16:16:00+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -63,6 +63,8 @@ A check that would send data to a scanned site, or probe beyond what the site pu
 - `diff`: word-level content diff between a matched pair of pages.
 
 Installed (2026-11-30, phase 3): `cheerio` 1.2.0 and `fast-xml-parser` 5.12.1, pinned exact in `package.json`.
+
+Installed (2026-11-30, phase 5): `diff` 9.0.0, pinned exact. It ships its own types (`libcjs/index.d.ts`); no `@types/diff` is needed.
 
 Nothing else is installed without a new entry here.
 

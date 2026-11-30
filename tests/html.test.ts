@@ -180,9 +180,23 @@ describe('bodyOfFragment and plainText', () => {
             '<p>Owls were late.</p><h2>Why</h2><img src="a.jpg"><script>x()</script>',
             'https://hogwarts.test/post/',
         )
-        expect(body.text).toBe('Owls were late. Why')
+        expect(body.text).toBe('Owls were late.\nWhy')
         expect(body.headings).toEqual([{ level: 2, text: 'Why' }])
         expect(body.images).toEqual({ total: 1, missingAlt: 1 })
+    })
+
+    it('keeps a source line break inside a paragraph as a space, not a block break', () => {
+        const body = bodyOfFragment('<p>Owls were\n    late.</p>', 'https://hogwarts.test/post/')
+        expect(body.text).toBe('Owls were late.')
+    })
+
+    it('keeps a heading and the paragraph after it as two blocks', () => {
+        const body = bodyOfFragment(
+            '<h2>Tentang Kami</h2><p>Kami adalah bank.</p>',
+            'https://hogwarts.test/post/',
+        )
+        expect(body.text).toBe('Tentang Kami\nKami adalah bank.')
+        expect(body.headings).toEqual([{ level: 2, text: 'Tentang Kami' }])
     })
 
     it('decodes a rendered title once', () => {

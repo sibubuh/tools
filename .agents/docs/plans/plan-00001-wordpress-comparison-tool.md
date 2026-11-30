@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T17:30:00+07:00
+updated: 2026-11-30T16:18:00+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
@@ -14,10 +14,10 @@ phases:
     status: committed (8c9961f)
   - id: 4
     title: The passive security checks
-    status: committed
+    status: committed (5e6fe64)
   - id: 5
     title: The comparison rules
-    status: pending
+    status: committed
   - id: 6
     title: The scan function and the screens
     status: pending

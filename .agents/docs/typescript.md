@@ -1,6 +1,6 @@
 # TypeScript
 
-updated: 2026-11-30T15:11:00+07:00
+updated: 2026-11-30T16:18:00+07:00
 
 Code contracts and traps for the TypeScript, React, and TanStack Start code. Cross-area rules: `rules.md`. Decisions: `architecture.md`.
 
@@ -50,6 +50,7 @@ type Finding = {
 - A scanned page is hostile input. Never render its HTML; render its text. Never build a selector or a URL from it by string concatenation; use `URL` with a base.
 - Cheerio parses, it does not execute. Do not reach for a DOM implementation that runs scripts.
 - Decode entities once, at the parse boundary, and keep the decoded text. A double decode turns `&amp;lt;` into a tag.
+- `PageBody.text` keeps block boundaries as newlines. A rule that matches across a line break is asserting that two separate blocks are one sentence, so a rule matches within a line unless it means otherwise.
 - A page that fails to parse is an error entry on the snapshot, never a thrown scan.
 
 ## React and TanStack Start
