@@ -17,27 +17,51 @@ export type Finding = {
 }
 
 /**
- * A page as the inventory sees it, whatever the source. A WXR export has these and nothing more.
+ * A page as an inventory lists it, before its HTML is read. REST and the sitemap give this; for a
+ * sitemap page the title is empty until the page is read.
  * @since 0.1.0
  */
-export type PageRecord = {
+export type PageRef = {
     url: string
     path: string
     title: string
-    text: string
     modifiedAt: string | null
 }
 
 /**
+ * The visible content of a page: its text, its outline, its images, its links. Read from a live
+ * page's rendered HTML, or from a WXR export's content.
+ * @since 0.1.0
+ */
+export type PageBody = {
+    text: string
+    wordCount: number
+    headings: { level: number; text: string }[]
+    images: { total: number; missingAlt: number }
+    links: { internal: string[]; external: string[] }
+}
+
+/**
+ * A page with its body. A WXR export has these and nothing more: no head, no status.
+ * @since 0.1.0
+ */
+export type PageRecord = PageRef & {
+    body: PageBody
+}
+
+/**
  * The `<head>` metadata of a live page. REST carries none of it, so only a live page has it.
+ * `canonicals` is a list, so "none" and "two or more" are told apart; both are SEO findings.
  * @since 0.1.0
  */
 export type PageHead = {
     description: string | null
-    canonical: string | null
+    canonicals: string[]
     robots: string | null
     lang: string | null
     generator: string | null
+    openGraph: Record<string, string>
+    twitter: Record<string, string>
 }
 
 /**
@@ -47,6 +71,16 @@ export type PageHead = {
 export type LivePage = PageRecord & {
     status: number
     head: PageHead
+}
+
+/**
+ * Something read but worth knowing, which is not a failure: a header that was missing, a source
+ * that fell back. `errors` means "could not read"; `notices` means "read, but worth knowing".
+ * @since 0.1.0
+ */
+export type ScanNotice = {
+    url: string
+    message: string
 }
 
 /**
@@ -65,10 +99,12 @@ export type ScanError = {
 export type LiveSnapshot = {
     kind: 'live'
     origin: string
-    source: 'rest' | 'sitemap'
+    // null when neither inventory could be read; the errors say why.
+    source: 'rest' | 'sitemap' | null
     pages: LivePage[]
     security: Finding[]
     errors: ScanError[]
+    notices: ScanNotice[]
 }
 
 /**
@@ -160,6 +196,8 @@ export type FetchOutcome =
           url: string
           status: number
           contentType: string | null
+          // Lower-case names. The security checks and the pagination header read these.
+          headers: Record<string, string>
           bytes: Uint8Array
           redirects: Redirect[]
       }

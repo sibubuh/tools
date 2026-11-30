@@ -19,8 +19,19 @@ export const MAX_BODY_BYTES = 2 * 1024 * 1024
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 type Attempt =
-    | { kind: 'response'; status: number; contentType: string | null; bytes: Uint8Array }
-    | { kind: 'redirect'; status: number; location: string | null }
+    | {
+          kind: 'response'
+          status: number
+          contentType: string | null
+          headers: Record<string, string>
+          bytes: Uint8Array
+      }
+    | {
+          kind: 'redirect'
+          status: number
+          location: string | null
+          headers: Record<string, string>
+      }
     | { kind: 'failure'; reason: FailureReason; detail: string }
 
 /**
@@ -138,6 +149,7 @@ async function followChain(
                 url: current.href,
                 status: attempt.status,
                 contentType: attempt.contentType,
+                headers: attempt.headers,
                 bytes: attempt.bytes,
                 redirects,
             }
@@ -174,6 +186,7 @@ async function followChain(
                 url: current.href,
                 status: attempt.status,
                 contentType: null,
+                headers: attempt.headers,
                 bytes: new Uint8Array(),
                 redirects,
             }
@@ -186,7 +199,7 @@ async function followChain(
 // setup); and the same scheme or an upgrade from http to https. A downgrade to http, or any other
 // host, leaves the site. Registrable-domain matching is not done: it needs a public suffix list
 // (`architecture.md`, D7).
-function sameSite(a: URL, b: URL): boolean {
+export function sameSite(a: URL, b: URL): boolean {
     if (a.port !== b.port) return false
     const sameHost =
         a.hostname === b.hostname ||
@@ -227,12 +240,14 @@ async function attemptOnce(
             headers: { 'user-agent': USER_AGENT },
             signal,
         })
+        const headers = Object.fromEntries(response.headers)
         if (REDIRECT_STATUSES.has(response.status)) {
             await response.body?.cancel()
             return {
                 kind: 'redirect',
                 status: response.status,
                 location: response.headers.get('location'),
+                headers,
             }
         }
 
@@ -248,6 +263,7 @@ async function attemptOnce(
             kind: 'response',
             status: response.status,
             contentType: response.headers.get('content-type'),
+            headers,
             bytes,
         }
     } catch (error) {

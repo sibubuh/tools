@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T15:50:00+07:00
+updated: 2026-11-30T16:30:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -87,6 +87,37 @@ A public hostname can also resolve to a private address, so a check on the liter
 - **Allow every address, with only a scheme check.** It is simpler and lets a developer scan `localhost` with no flag. It also makes the tool a proxy to the server's own network: any scanned page can redirect the fetch to `169.254.169.254` and read the instance's metadata back through the report. The owner turned it down.
 - **Refuse private addresses with no escape hatch at all.** It closes the same hole with no exception, but it makes the tool unusable for a developer comparing a staging site on `localhost`, the case the owner named. The owner turned it down; the flag scoped to the initial target keeps the protection for every third-party site.
 - **Pinning the connection now, with `undici`.** It closes rebinding, but `undici` is not approved (`rules.md`, "Dependencies"), and the exposure it closes is the one the owner accepted above. Revisit at the trigger named in the Consequences.
+
+## Decision: a live page is a body plus a head, and a read reports notices apart from errors (owner, 2026-11-30)
+
+### Context
+
+Phase 3 reads a site through three adapters. Each one reads a different subset of a page: REST gives a title and a date, the sitemap gives a URL, HTML gives a head and a body, and a WXR export gives a body with no head. The domain types had to say which fields exist for which source, and the adapters had to report two kinds of trouble that look alike: a page that could not be read, and a page that was read with something missing.
+
+### Decision
+
+- **The page types split by what a source can give.** `PageRef` is the inventory's view (url, path, title, modified date). `PageBody` is the visible content. `PageRecord` is a `PageRef` with a body, and it is what a WXR export yields. `LivePage` adds `status` and `head` (`PageHead`), and only a live page has them. A WXR snapshot therefore has no head, and the type says so.
+- **`canonicals` is a list.** Zero and two canonicals are both SEO findings, and a single string would hide the difference. The list is kept as found; the comparison decides what to report.
+- **Errors and notices are separate.** `errors` (`ScanError`) means "could not read": a URL that failed, an inventory that was not available. `notices` (`ScanNotice`) means "read, but worth knowing": a missing `X-WP-TotalPages`, a REST API that fell back to the sitemap, a windows-1252 page labelled UTF-8, a page with no visible text. A live snapshot carries both; a WXR snapshot carries `errors` only, because a notice about an export has no page to point at.
+- **Pagination reads the header, and does not trust its absence.** `X-WP-TotalPages` drives the loop when it is a whole number. When it is missing or not a number, the loop reads until a short page (fewer than 100 items), and records a notice. The reader never treats `Number(null)` as a count.
+- **Only published posts and pages are read from a WXR export.** Drafts, attachments, and menu items are dropped without a notice. The comparison is of what the public can see, and a draft is not public.
+- **The XML parser refuses a document type declaration in the prolog.** An entity declaration is how XXE and entity expansion reach a parser, and no WordPress sitemap or export carries one. The check reads only the prolog, so a `<!DOCTYPE` inside a CDATA code sample of a post is not refused. An export over 20 MiB (measured in UTF-8 bytes) is refused before parsing. A gzipped sitemap is decompressed under a 10 MiB output cap.
+- **Sitemap discovery is bounded.** The three candidate paths are tried in order and the first that parses wins. An index may nest two levels, and a child sitemap on another host is recorded and not read. At most 20 sitemap files are fetched for one site.
+- **Entities are decoded once, and the charset is honoured.** The charset comes from the `Content-Type` header, else a `<meta charset>` sniffed from the first 2 KiB. UTF-8 is decoded strictly; a page that declares UTF-8 and is not is read as windows-1252 with a notice, rather than showing replacement characters.
+- **The fetch outcome carries the response headers.** `FetchOutcome` gains `headers` (lower-case names). The pagination header needs them. The security checks of phase 4 will read them too.
+
+### Consequences
+
+- A page's text is split at block boundaries before it is read, so `</h2><p>` does not join two words. Without it a word count would be wrong on most pages.
+- Link arrays are absolute URLs and are not deduplicated. The header navigation appears in every page's links; the comparison decides what to do with repetition.
+- `LiveSnapshot.source` is `'rest' | 'sitemap' | null`. `null` means neither inventory could be read, and the errors say why.
+
+### Rejected alternatives
+
+- **One page type with optional head fields.** It lets a WXR page carry a head by mistake, and every reader would test for `undefined`. The split keeps the mistake out of the type.
+- **Canonical as one string, the first one found.** It hides the duplicate. A duplicate canonical is a finding the owner asked for.
+- **Notices on a WXR snapshot.** The snapshot has no per-page notice to attach them to, and no adapter produces one yet. Added when an export produces a notice worth showing.
+- **Parsing the export with entity expansion on.** Billion-laughs input expands in memory before any size check runs. The refusal is cheaper and does not depend on the parser's limits.
 
 ## Pending decisions
 

@@ -1,17 +1,17 @@
 ---
 status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T15:50:00+07:00
+updated: 2026-11-30T16:30:00+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
     status: committed (35db81c)
   - id: 2
     title: Domain types and the network boundary
-    status: committed
+    status: committed (5c65e48)
   - id: 3
     title: The source adapters
-    status: pending
+    status: committed
   - id: 4
     title: The passive security checks
     status: pending
@@ -122,10 +122,11 @@ TanStack Start with Vite, Tailwind v4 via `@tailwindcss/vite`, TypeScript strict
 | Concurrency, timeout, body cap, retry, redirect hops | `tests/http.test.ts` | built |
 | Addresses, schemes, credentials, the development flag | `tests/http.test.ts` | built |
 | The domain types' shape, WXR variant without security | `tests/types.test.ts` | built |
-| REST pagination, including a missing `X-WP-TotalPages` | `tests/rest.test.ts` | pending |
-| Sitemap: core path, plugin path, nested index, none at all | `tests/sitemap.test.ts` | pending |
-| HTML: entities decoded once, missing canonical, duplicate canonical, non-UTF-8 | `tests/html.test.ts` | pending |
-| WXR: external entities off, size cap, missing metadata | `tests/wxr.test.ts` | pending |
+| REST pagination, including a missing `X-WP-TotalPages` | `tests/rest.test.ts` | built |
+| Sitemap: core path, plugin path, nested index, none at all | `tests/sitemap.test.ts` | built |
+| HTML: entities decoded once, missing canonical, duplicate canonical, non-UTF-8 | `tests/html.test.ts` | built |
+| WXR: external entities off, size cap, missing metadata | `tests/wxr.test.ts` | built |
+| `fetchSite`: REST fallback, a failed URL, off-site links, `maxPages` | `tests/fetchSite.test.ts` | built |
 | Each security check, positive and negative | `tests/security.test.ts` | pending |
 | Matching: strict, fuzzy, duplicate titles, zero pages on one side | `tests/match.test.ts` | pending |
 | Each comparison rule, positive and negative | `tests/{content,url,seo,typos}.test.ts` | pending |

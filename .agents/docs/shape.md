@@ -1,6 +1,6 @@
 # Shape
 
-updated: 2026-11-30T15:42:48+07:00
+updated: 2026-11-30T16:30:00+07:00
 
 The repository's shape: the layout, the toolchain, and the commands. Read once; return when a path or a command is needed.
 
@@ -27,18 +27,18 @@ Status is what the tree holds today. A row marked "not built" names the `plan-00
 | `src/routes/__root.tsx` | built | The root route: the document shell, the head (charset, viewport, title), and the stylesheet link. |
 | `src/routes/index.tsx` | built | The home page at `/`: a placeholder that renders `sibubuh-tools`. The scan form replaces it in phase 6. |
 | `src/styles.css` | built | The Tailwind v4 entry, `@import "tailwindcss";` and nothing else. Design tokens arrive in phase 6, in this file and in `DESIGN.md`. |
-| `tests/` | built | Vitest files, one per module. Today: `tests/home.test.ts`, a smoke test that the index route declares a component; `tests/http.test.ts`, every network-boundary rule against a stubbed `fetch` and DNS; `tests/types.test.ts`, the type-level shape of the domain types. |
+| `tests/` | built | Vitest files, one per module. Today: `tests/home.test.ts`, a smoke test that the index route declares a component; `tests/http.test.ts`, every network-boundary rule against a stubbed `fetch` and DNS; `tests/types.test.ts`, the type-level shape of the domain types; `tests/rest.test.ts`, `sitemap.test.ts`, `html.test.ts`, `wxr.test.ts`, and `fetchSite.test.ts`, each source against a stubbed fetcher; `tests/support/stub.ts`, the stubbed `Fetcher` and the fixture reader the source tests share. |
 | `src/server/http.ts` | built | The only module that requests a scanned site. `createFetcher()` returns the one `Fetcher` a scan holds: `GET` and `HEAD` only, the address and scheme refusals (D7), a 10s timeout, 6 concurrent requests, a 2 MiB streamed body cap, one retry on a network error, and redirects followed by hand up to 5 hops. |
 | `src/lib/types.ts` | built | The domain types, types only: `Finding`, `PageRecord`, `LivePage`, `SiteSnapshot` (a `live` and a `wxr` variant), `ScanInput`, and the `Fetcher` interface the adapters take. |
-| `src/server/sources/` | not built (phase 3) | One adapter per data source: `rest.ts` (the WP REST API), `sitemap.ts` (`wp-sitemap.xml` and its variants), `html.ts` (a page's head and body), `wxr.ts` (an uploaded export). |
-| `src/server/fetchSite.ts` | not built (phase 3) | Builds one `SiteSnapshot`: picks the source, inventories the pages, enriches each with its HTML. |
+| `src/server/sources/` | built | One adapter per data source, each taking an injected `Fetcher`: `rest.ts` (the WP REST API, paginated), `sitemap.ts` (`wp-sitemap.xml`, `sitemap_index.xml`, `sitemap.xml`, gzip and nested indexes), `html.ts` (a page's head and body, charset-aware), `wxr.ts` (an uploaded export, XML hardened), `common.ts` (the XML parser and its refusal of a document type declaration). |
+| `src/server/fetchSite.ts` | built | Builds one `SiteSnapshot`: REST first under `auto` and the sitemap on fallback (with a notice), the same-site filter, the `maxPages` cap, the page reads, and the WXR path. Security checks are added in phase 4. |
 | `src/server/security.ts` | not built (phase 4) | The passive security checks of one site. |
 | `src/lib/compare/` | not built (phase 5) | The comparison rules, pure and I/O-free: `match.ts`, `content.ts`, `url.ts`, `seo.ts`, `typos.ts`, and `index.ts` which runs them all. |
 | `src/server/scan.ts`, `src/server/store.ts` | not built (phase 6) | The `runScan` server function, and the scan results held by id with a TTL. |
 | `src/components/` | not built (phase 6) | The scan form, the finding list and card, the diff view, the score cards. |
 | `src/routes/scan.$scanId.*` | not built (phase 6) | The scan result layout and its category tabs. |
 | `src/lib/report.ts` | not built (phase 7) | A `Finding[]` as Markdown or JSON for download. |
-| `tests/fixtures/` | not built (phase 3) | The HTML, sitemap, and WXR fixtures of `hogwarts.test` and `gringotts.test`. |
+| `tests/fixtures/` | built | Real-shaped WordPress output: `hogwarts.test` (REST JSON, core sitemaps, a post page with its head, a WXR export with a draft, an attachment, and a page) and `gringotts.test` (a 401 REST answer, a plugin sitemap index with a gzipped child, a client-rendered empty page). `hostile/` holds an XXE export, a billion-laughs export, and a windows-1252 page labelled UTF-8. |
 | `docs/` | not built (phase 7) | Human docs, created by the plan phase that lands its first page. |
 
 Tests and fixtures are added with their modules, one test file per pure module. The app keeps no database: a scan is held in memory and only the report the browser downloads is written (`rules.md`, "The network boundary").
