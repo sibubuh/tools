@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-11-30T15:11:00+07:00
+updated: 2026-11-30T15:42:48+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -17,6 +17,7 @@ The tool fetches sites it does not own. `src/server/http.ts` is the only module 
 
 - **Read-only HTTP.** `GET` and `HEAD` only. A call with any other method is refused before the request is made, not merely avoided by convention. Never submit a form, never log in, never send a credential, never retry a path with a guessed parameter.
 - **Declared identity.** One `User-Agent` that names the tool and its purpose, with a URL a site owner can follow. Never a spoofed browser string.
+- **Addresses.** Only `http` and `https`; no credentials in a URL. Loopback, private, and link-local addresses are refused, checked on the address the name resolves to as well as on a literal, and a redirect to one is refused even when the development flag `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` is set. The flag lifts the check for the initial target only (`architecture.md`, D7).
 - **Bounded load.** Concurrency capped at 6 across both sites, 10s per request, a capped response body, and a capped page count per scan (default 50, the form's maximum 200). One retry on a network error, then the URL is recorded as an error and the scan continues. A scan is a survey of a site, never a load test of it.
 - **Authorization is asserted before a scan runs.** The scan form carries a required checkbox stating the owner is authorized to scan both sites, and the assertion is stored with the scan result. A scan request without it is refused by the server function, not only by the form.
 - **Passive security checks only.** Response headers, and paths a WordPress site publishes about itself (`/wp-json/`, `/robots.txt`, `/wp-sitemap.xml`, `/readme.html`, `/xmlrpc.php`, the asset URLs in its own HTML). No payload, no injection attempt, no brute force, no credential list, no directory brute force beyond the fixed list of well-known exposed files the security module names.

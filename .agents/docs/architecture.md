@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T15:11:00+07:00
+updated: 2026-11-30T15:42:48+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -53,6 +53,38 @@ Rejected: picking the mode automatically from the overlap of the two path sets. 
 Cost: a restart loses every result, and a result cannot be shared across instances. Accepted while the tool runs as one process; the upgrade to SQLite is recorded as a shortcut in `plan-00001`.
 
 Rejected: a database (nothing needs to outlive a session yet); the browser's storage (a result can be megabytes of page text, and the server produced it anyway).
+
+## Decision: the fetcher refuses private and loopback addresses by default, with a development flag (owner, 2026-11-30)
+
+### Context
+
+The tool takes a URL from the user and requests it from the server. That is server-side request forgery by design, and the URL is attacker-controlled: a scanned site can redirect the fetch anywhere it can reach. The dangerous targets are the ones a server can reach and the internet cannot: loopback services, private networks, and cloud instance metadata at `169.254.169.254`, which hands out credentials to anything that asks.
+
+A public hostname can also resolve to a private address, so a check on the literal string of the URL is not enough. And a developer legitimately points the tool at a staging site on `http://localhost:8080`, so a refusal with no way out would make the tool useless for the case the owner cares about.
+
+### Decision
+
+`src/server/http.ts` enforces these, each as a refusal in code:
+
+- **Scheme.** Only `http` and `https`. `file:`, `data:`, `ftp:`, and every other scheme are refused before a request.
+- **Credentials.** A URL carrying a username or password is refused.
+- **Addresses.** Loopback (`127.0.0.0/8`, `::1`, the name `localhost`), private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), and link-local (`169.254.0.0/16`, `fe80::/10`) are refused. The fetcher also refuses `0.0.0.0/8` and `::`, which Linux and macOS treat as "this host".
+- **Resolution.** A hostname is resolved with `node:dns` (`lookup`, all addresses) and every resolved address is checked. A literal IP is checked directly. An address the parser cannot read is refused.
+- **The development flag.** `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` lifts the address check for the initial target only. The scheme and credential refusals still apply.
+- **Redirects are checked on every hop.** The flag does not reach them. A redirect to a private or loopback address is refused even when the flag is set, because the flag describes where the owner points the tool, not where a third-party site can send it.
+- **The scanned site.** A redirect that leaves the site is recorded and not followed. "The site" is the same host and port as the initial URL, with the scheme equal or upgraded from `http` to `https`. A downgrade to `http` and a move to `www.` or another host both leave the site.
+
+### Consequences
+
+- One extra DNS lookup per request to a hostname, including each redirect hop. A scan of 50 pages on one host therefore does 50 extra lookups. The cost is a few milliseconds per lookup on a warm resolver, and the lookup runs inside the 10s timeout. A cache is the next step if a live run shows the lookups matter.
+- The address check and the request are two steps. A resolver that answers a public address for the check and a private address for the connection (DNS rebinding) is not caught. Closing that needs the connection pinned to the checked address, which `fetch` does not expose without a dispatcher package; the gap is recorded as a shortcut in `plan-00001`.
+- The flag is a process environment variable, read once when the fetcher is created. It is not a request parameter, so a caller cannot set it per scan.
+- A dev run with the flag cannot be used to scan a third-party site that redirects to a private address. That is the intended trade.
+
+### Rejected alternatives
+
+- **Allow every address, with only a scheme check.** It is simpler and lets a developer scan `localhost` with no flag. It also makes the tool a proxy to the server's own network: any scanned page can redirect the fetch to `169.254.169.254` and read the instance's metadata back through the report. The owner turned it down.
+- **Refuse private addresses with no escape hatch at all.** It closes the same hole with no exception, but it makes the tool unusable for a developer comparing a staging site on `localhost`, the case the owner named. The owner turned it down; the flag scoped to the initial target keeps the protection for every third-party site.
 
 ## Pending decisions
 

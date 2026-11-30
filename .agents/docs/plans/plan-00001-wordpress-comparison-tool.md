@@ -1,14 +1,14 @@
 ---
 status: in-progress
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T15:31:53+07:00
+updated: 2026-11-30T15:42:48+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
-    status: committed
+    status: committed (35db81c)
   - id: 2
     title: Domain types and the network boundary
-    status: pending
+    status: committed
   - id: 3
     title: The source adapters
     status: pending
@@ -34,9 +34,13 @@ Scan two WordPress sites and produce one list of findings across content, URLs, 
 
 ## Current state
 
-- The repository holds the agent system only: `AGENTS.md`, `.agents/docs/`, `.agents/skills/`, `.claude/`, `PRODUCT.md`, `DESIGN.md`, `README.md`.
-- There is no `package.json`, no `src/`, no test setup. `shape.md` carries its "not verified yet" notice; so does `DESIGN.md`.
-- Nothing in the tree has been run. Node v22.23.2 and pnpm 10.34.5 on the owner's machine, checked 2026-11-30.
+As of the start of phase 2 (the scaffold is committed at `35db81c`):
+
+- The agent system: `AGENTS.md`, `.agents/docs/`, `.agents/skills/`, `.claude/`, plus the human docs `PRODUCT.md`, `DESIGN.md`, `README.md`.
+- The app scaffold: `package.json` (version 0.1.0, pinned dependencies), `vite.config.ts`, `tsconfig.json`, `vitest.config.ts`, `biome.json`. One route at `/`, a placeholder, in `src/routes/` with `src/router.tsx` and `src/styles.css`.
+- One smoke test, `tests/home.test.ts`. `pnpm verify` is the gate and is green.
+- No domain code yet: no `src/lib/`, no `src/server/`, no fetch layer. `DESIGN.md` still carries its draft notice, and `typescript.md` its "not verified yet" notice.
+- Node v22.23.2 and pnpm 10.34.5 on the owner's machine, checked 2026-11-30.
 
 ## Decisions
 
@@ -48,6 +52,7 @@ Each of these is recorded in `architecture.md` with its rejected alternatives; t
 - **D4 (owner, 2026-11-30): both matching modes ship**, chosen on the form: `strict` by path for staging against production, `fuzzy` by title for two different sites.
 - **D5 (owner, 2026-11-30): a scan result lives in memory, keyed by id, with a TTL.** Lost on restart; recorded as a shortcut below.
 - **D6 (2026-11-30): every rule emits the same `Finding` shape** (`typescript.md`, "Findings"), so the UI is one component and the report is one function. `suggestion` is mandatory and never generic.
+- **D7 (owner, 2026-11-30): the fetcher refuses private and loopback addresses by default, with `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` for the initial target only.** A redirect to a private address is refused even with the flag set. Schemes other than `http` and `https`, and URLs with credentials, are refused. The addresses are checked on what each name resolves to. Recorded in `architecture.md` with its rejected alternatives.
 
 ## Execution rules
 
@@ -112,8 +117,10 @@ TanStack Start with Vite, Tailwind v4 via `@tailwindcss/vite`, TypeScript strict
 
 | Case | Where | Status |
 | --- | --- | --- |
-| `http.ts` refuses every method but `GET` and `HEAD` | `tests/http.test.ts` | pending |
-| Concurrency, timeout, body cap, retry, redirect hops | `tests/http.test.ts` | pending |
+| `http.ts` refuses every method but `GET` and `HEAD` | `tests/http.test.ts` | built |
+| Concurrency, timeout, body cap, retry, redirect hops | `tests/http.test.ts` | built |
+| Addresses, schemes, credentials, the development flag | `tests/http.test.ts` | built |
+| The domain types' shape, WXR variant without security | `tests/types.test.ts` | built |
 | REST pagination, including a missing `X-WP-TotalPages` | `tests/rest.test.ts` | pending |
 | Sitemap: core path, plugin path, nested index, none at all | `tests/sitemap.test.ts` | pending |
 | HTML: entities decoded once, missing canonical, duplicate canonical, non-UTF-8 | `tests/html.test.ts` | pending |
@@ -139,3 +146,4 @@ No test reaches the network: the fetcher is injected and the fixtures are the si
 
 - `shortcut: the scan runs synchronously in one server function, no progress streaming; upgrade to SSE or a job queue when the page cap goes above 100.`
 - `shortcut: scan results live in an in-memory Map with a TTL, lost on restart; move to SQLite when a result needs to outlive the process.`
+- `shortcut: the address check resolves a name and fetch resolves it again, so a DNS answer that changes between the two (rebinding) is not caught; pin the connection to the checked address when a dispatcher package is approved.`

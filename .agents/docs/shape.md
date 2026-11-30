@@ -1,6 +1,6 @@
 # Shape
 
-updated: 2026-11-30T15:31:53+07:00
+updated: 2026-11-30T15:42:48+07:00
 
 The repository's shape: the layout, the toolchain, and the commands. Read once; return when a path or a command is needed.
 
@@ -27,9 +27,9 @@ Status is what the tree holds today. A row marked "not built" names the `plan-00
 | `src/routes/__root.tsx` | built | The root route: the document shell, the head (charset, viewport, title), and the stylesheet link. |
 | `src/routes/index.tsx` | built | The home page at `/`: a placeholder that renders `sibubuh-tools`. The scan form replaces it in phase 6. |
 | `src/styles.css` | built | The Tailwind v4 entry, `@import "tailwindcss";` and nothing else. Design tokens arrive in phase 6, in this file and in `DESIGN.md`. |
-| `tests/` | built | Vitest files, one per pure module. Today: `tests/home.test.ts`, a smoke test that the index route declares a component. |
-| `src/server/http.ts` | not built (phase 2) | The only module that requests a scanned site. Enforces the network boundary (`rules.md`). |
-| `src/lib/types.ts` | not built (phase 2) | `PageRecord`, `SiteSnapshot`, `Finding`, and the scan input. |
+| `tests/` | built | Vitest files, one per module. Today: `tests/home.test.ts`, a smoke test that the index route declares a component; `tests/http.test.ts`, every network-boundary rule against a stubbed `fetch` and DNS; `tests/types.test.ts`, the type-level shape of the domain types. |
+| `src/server/http.ts` | built | The only module that requests a scanned site. `createFetcher()` returns the one `Fetcher` a scan holds: `GET` and `HEAD` only, the address and scheme refusals (D7), a 10s timeout, 6 concurrent requests, a 2 MiB streamed body cap, one retry on a network error, and redirects followed by hand up to 5 hops. |
+| `src/lib/types.ts` | built | The domain types, types only: `Finding`, `PageRecord`, `LivePage`, `SiteSnapshot` (a `live` and a `wxr` variant), `ScanInput`, and the `Fetcher` interface the adapters take. |
 | `src/server/sources/` | not built (phase 3) | One adapter per data source: `rest.ts` (the WP REST API), `sitemap.ts` (`wp-sitemap.xml` and its variants), `html.ts` (a page's head and body), `wxr.ts` (an uploaded export). |
 | `src/server/fetchSite.ts` | not built (phase 3) | Builds one `SiteSnapshot`: picks the source, inventories the pages, enriches each with its HTML. |
 | `src/server/security.ts` | not built (phase 4) | The passive security checks of one site. |
