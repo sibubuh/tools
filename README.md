@@ -8,13 +8,15 @@ See [PRODUCT.md](PRODUCT.md) for what it is for and what it deliberately is not.
 
 ## Status
 
-Early. The agent documentation and the project's working rules are in place; the application is specified in `.agents/docs/plans/plan-00001-wordpress-comparison-tool.md` and not yet built.
+Early. The tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. What each finding means is in [docs/](docs/index.md).
 
 ## How it reads a site
 
 - The WordPress REST API (`/wp-json/wp/v2/`) for the page inventory, falling back to the sitemap when the API is off.
 - Each page's HTML for the title, the meta description, the headings, the links, and the text.
 - A WordPress export file (WXR) when you want to compare offline.
+
+A scan reads at most 200 pages per site and keeps its result for one hour.
 
 Scanning is read-only: `GET` and `HEAD` only, a capped number of requests, a declared user agent, and nothing that logs in or submits. The security checks read response headers and the paths a WordPress site publishes about itself. Scan only sites you are authorized to scan.
 

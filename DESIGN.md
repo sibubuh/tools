@@ -64,6 +64,7 @@ Each component lives in `src/components/`. Each is a function of its props.
 - **`SecurityMatrix`**: one row per passive check, one column per site. A failed check shows its severity badge; a check a site passes shows "Clear".
 - **`FindingList`**: a count, then the findings. Two rows of filter links set the category and the severity in the URL, so a filtered view is linkable. The list shows 50 findings at a time, with a "Show N more" button for the rest.
 - **`FindingCard`**: the severity badge, the site, the page URL when there is one (a link only for `http` and `https`), the title, the quoted evidence in a sunken monospace block, and the suggestion, labelled "Suggestion:". The evidence is what the site says; the suggestion is what to do.
+- **`ReportDownload`**: two buttons in the scan header, "Download Markdown" and "Download JSON". Each fetches the held result through `getReport` and saves the file. The button reads "Preparing…" while it fetches, and a failure shows a line with `role="alert"`. The files use no colour; severity is written as text.
 
 ## Lists
 

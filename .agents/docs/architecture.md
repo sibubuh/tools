@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T16:46:47+07:00
+updated: 2026-11-30T16:50:25+0700
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -147,7 +147,7 @@ Phase 4 adds the security checks: response headers, version disclosure, user enu
 - **Copying the matched line into the finding.** The line is the secret. The finding names the line number and the kind, and the owner reads the value in the file.
 - **Probing version-specific paths for known vulnerabilities.** It is a check beyond what the site publishes, and the vulnerability question is a pending decision.
 
-## Decision: the comparison is five pure rule families over a matched pair (phase 5, pending owner check)
+## Decision: the comparison is five pure rule families over a matched pair (phase 5, confirmed by the owner)
 
 ### Context
 
@@ -170,7 +170,7 @@ Phase 5 turns two read snapshots into findings. `PRODUCT.md` ranks a low false-p
 - Coverage is low on purpose. A rule that fires on correct copy is removed or narrowed, not tuned by adding exceptions to a list, except `sama sama`, which is listed in code.
 - The block-boundary question is resolved (phase 5): the fix is in `readBody`, not in a snapshot field, so no rule needs a new input.
 - `src/lib/compare/` depends on `diff` (approved, `rules.md`) for the word diff only.
-- The per-category docs page (`typescript.md` "Findings" names it) does not exist yet; phase 7 writes it.
+- One human page per category lives in `docs/` (phase 7), and `rules.md` ("Where a fact lives") says a new category gets its page there.
 
 ### Rejected alternatives
 
@@ -208,8 +208,34 @@ Phase 6 joins the two sites, the five rule families, and the security checks int
 - **A side-by-side diff.** The inline diff keeps the reader in one column at every width and needs no second scroll; `DESIGN.md` records the choice.
 - **A virtualization library for the findings list.** A list capped at 50 per batch with "Show more" needs no dependency.
 
+## Decision: a report is a file made from the held result, and its text is escaped at the boundary (phase 7)
+
+### Context
+
+The owner needs the findings outside the tool: in a ticket, a spreadsheet, or a script. A finding quotes a scanned site, and a Markdown file is read by editors that render it. A quote with a `<script>` tag, a fence, or a `# heading` must stay quoted text in every renderer.
+
+### Decision
+
+- **The report is made on the server, when it is asked for.** `getReport` (`src/server/scan.ts`) reads the held result and returns the file body. The browser saves it through a Blob. Nothing is written to disk, and no new request reaches a scanned site.
+- **`src/lib/report.ts` is pure.** `toMarkdown` and `toJson` take the findings and the labels; the caller supplies the time, so the module reads no clock.
+- **Text outside a block is escaped.** `inline` joins a value onto one line and backslash-escapes Markdown punctuation and HTML delimiters, so a scanned title cannot open a tag or a link.
+- **Quoted evidence is fenced.** `fenced` uses a fence one backtick longer than the longest run in the quote, so no line of the quote closes it.
+- **A page address is printed as text, never as a link.** A scanned address can be a `javascript:` URL, and a link would make it clickable in the editor that opens the file.
+- **The JSON is data.** It has no markup to escape, and it carries the same findings unchanged.
+
+### Consequences
+
+- The Markdown file is safe to open in an editor that renders it. `tests/report.test.ts` checks it by reading the output the way a renderer does: the lines outside a fence must be the report's own.
+- A JSON consumer receives scanned text as strings. It must escape it for its own output.
+
+### Rejected alternatives
+
+- **Escaping the evidence with a backslash.** Inside a block a backslash shows as a backslash. A longer fence keeps the quote exact.
+- **A rendered HTML report.** It would need a sanitizer for scanned text, and the Markdown and JSON files cover the owner's uses.
+- **A stored file on disk.** The result lives in memory for an hour (`store.ts`); a file would outlive it and be written to disk, which the network rules do not allow for scanned content.
+
 ## Pending decisions
 
 - **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.
-- **Scan progress.** The scan is one synchronous server function. Streaming progress (SSE or a job queue) is worth it above roughly 100 pages per site; below that a pending state is honest enough. Trigger: the owner raising the page cap.
+- **Scan progress.** The scan is one synchronous server function. Streaming progress (SSE or a job queue) is worth it above roughly 100 pages per site; below that a pending state is honest enough. Trigger: a page cap above 100 per site (`roadmap-00001`, R-2). The owner accepted the pending state for now (2026-11-30).
 - **Deployment target.** Nothing is decided about where this runs. It affects the Nitro preset, so it is the first question `plan-00002` has to answer.

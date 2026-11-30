@@ -2,6 +2,7 @@ import { Link, createFileRoute, useLoaderData } from '@tanstack/react-router'
 import { z } from 'zod'
 import { FindingList } from '../components/FindingList'
 import { PairDiff } from '../components/PairDiff'
+import { ReportDownload } from '../components/ReportDownload'
 import { PairTable } from '../components/PairTable'
 import { ScoreHeader } from '../components/ScoreHeader'
 import { SecurityMatrix } from '../components/SecurityMatrix'
@@ -66,6 +67,7 @@ function ScanPage() {
                     Paired by {scan.match === 'strict' ? 'path' : 'title'}; up to {scan.maxPages}{' '}
                     pages per site.
                 </p>
+                <ReportDownload scanId={scanId} />
             </header>
 
             <ScoreHeader findings={scan.findings} pairs={scan.pairs} />

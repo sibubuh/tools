@@ -1,6 +1,6 @@
 # TypeScript
 
-updated: 2026-11-30T16:29:23+07:00
+updated: 2026-11-30T16:50:25+0700
 
 Code contracts and traps for the TypeScript, React, and TanStack Start code. Cross-area rules: `rules.md`. Decisions: `architecture.md`.
 
@@ -54,8 +54,8 @@ type Finding = {
 ## React and TanStack Start
 
 - A server function validates its input with a zod schema as its first statement. The client is not a trust boundary.
-- Data loading belongs to a route loader; a component does not fetch in an effect. A submit handler may call a server function to start work (the scan form does), because that is a request the user made, not a read the page needs.
-- State the URL can hold goes in the URL (the scan id, the active category tab, a filter), so a finding is linkable.
+- Data loading belongs to a route loader; a component does not fetch in an effect. A submit handler may call a server function to start work (the scan form does), and a click may call one to fetch a file (the report download does), because each is a request the user made, not a read the page needs.
+- State the URL can hold goes in the URL (the scan id, the matched pair, the category and severity filters), so a finding is linkable.
 - A component is a function of its props. No `useEffect` to derive a value that can be computed during render.
 - Keys come from the data's own identity (a finding's `id`, a pair's two URLs), never an array index. One exception, in `PairDiff`: a diff segment has no identity, so it is keyed by its position. That is safe because the list is built once and never reorders.
 - A long scan is the server's problem, not a spinner's: the server function returns the whole result, and the route shows a pending state while it runs.
@@ -63,7 +63,7 @@ type Finding = {
 ## Tailwind
 
 - Tailwind v4, configured in CSS. The tokens live in `src/styles.css` and are described in `DESIGN.md`; a component uses a token, never a raw hex value.
-- Severity colour is a token set (`critical`, `warning`, `info`), used by the severity badge and the score header. One definition, two consumers. A Markdown report is not built, so it is not a consumer.
+- Severity colour is a token set (`critical`, `warning`, `info`), used by the severity badge and the score header. One definition, two consumers. The Markdown and JSON reports use no colour, so they are not consumers; they carry severity as the label text.
 - No arbitrary values (`w-[137px]`) where a scale step fits.
 
 ## Errors

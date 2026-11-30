@@ -1,6 +1,6 @@
 # Agents Documentation Index
 
-updated: 2026-11-30T15:11:00+07:00
+updated: 2026-11-30T16:50:25+0700
 
 Agent-only documentation. Start at the repo root `AGENTS.md` (workflow rules), then the core documents below. Everything else is reference, history, or contract; navigate from here.
 
@@ -19,7 +19,7 @@ Agent-only documentation. Start at the repo root `AGENTS.md` (workflow rules), t
 ## Terms
 
 - **Agent docs**: `.agents/docs/` (this ledger and the core documents), `AGENTS.md`, and the project skills in `.agents/skills/`. Written for agents, English, with `file:line` evidence.
-- **Human docs**: `README.md`, `PRODUCT.md`, `DESIGN.md`, and `docs/` (the user pages, created by the plan phase that lands the first one).
+- **Human docs**: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CHANGELOG.md`, and `docs/` (the user pages: how to read a report, and one page per category).
 - **fmc**: <https://github.com/riipandi/fmc>, where this agent system comes from (`architecture.md`). It is the origin of the shape, not a standard to match.
 - **A scanned site**: a WordPress site the tool fetches. It is untrusted input and it is not ours (`rules.md`, "The network boundary").
 - **A finding**: one problem on one site, with its evidence and its fix (`typescript.md`, "Findings"). The product's unit of output.
@@ -44,10 +44,10 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 
 | Path | Holds | Now |
 | --- | --- | --- |
-| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00001-wordpress-comparison-tool.md` (awaiting-approval: the whole product, seven phases from the scaffold to the report export). |
+| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00001-wordpress-comparison-tool.md` (done). Its move to `archive/` is pending a grant. |
 | `issues/` | Findings that outlive a turn. | Empty. |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
-| `handover/` | Session compactions. | Empty. |
+| `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move and owner checks are open). |
 | `audit/` | Point-in-time audit reports. | Empty. |
 | `research/` | Point-in-time research. | Empty. |
-| `archive/` | Completed ledger files. | Empty. |
+| `archive/` | Completed ledger files. | Empty. Holds `plan-00001-wordpress-comparison-tool.md` once its move is granted. |

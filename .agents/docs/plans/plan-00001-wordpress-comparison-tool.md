@@ -1,7 +1,7 @@
 ---
-status: in-progress
+status: done
 created: 2026-11-30T15:11:00+07:00
-updated: 2026-11-30T16:31:06+07:00
+updated: 2026-11-30T16:53:04+07:00
 phases:
   - id: 1
     title: Scaffold and the verify gate
@@ -20,10 +20,10 @@ phases:
     status: committed (1c16103)
   - id: 6
     title: The scan function and the screens
-    status: committed
+    status: committed (38cc95d)
   - id: 7
     title: The report export, docs sync, and ledger close
-    status: pending
+    status: committed
 ---
 
 # Plan 00001: the WordPress comparison tool
@@ -134,6 +134,9 @@ TanStack Start with Vite, Tailwind v4 via `@tailwindcss/vite`, TypeScript strict
 | Indonesian copy produces no typo finding | `tests/typos.test.ts` | built |
 | A scan without the authorization flag is refused | `tests/scan.test.ts` | built |
 | E2E in a browser | live run, phase 6 | built (live `pnpm dev` run, phase 6) |
+| The Markdown report escapes scanned text; the JSON is the findings | `tests/report.test.ts` | built |
+| A diff over the 20,000-word cap sets the truncation flag | `tests/content.test.ts` | built |
+| No comment cites a doc, plan, roadmap entry, or decision | `tests/repo.test.ts` | built |
 
 No test reaches the network: the fetcher is injected and the fixtures are the sites.
 
@@ -150,3 +153,9 @@ No test reaches the network: the fetcher is injected and the fixtures are the si
 - `shortcut: the scan runs synchronously in one server function, no progress streaming; upgrade to SSE or a job queue when the page cap goes above 100.`
 - `shortcut: scan results live in an in-memory Map with a TTL, lost on restart; move to SQLite when a result needs to outlive the process.`
 - `shortcut: the address check resolves a name and fetch resolves it again, so a DNS answer that changes between the two (rebinding) is not caught; accepted by D7 for a process its owner runs, pin the connection to the checked address (an approved dispatcher package) when R-4 (`roadmap-00001`) lands as a public deployment with a form strangers can submit.`
+
+## Close
+
+All seven phases are committed, and the closing sweep is in the phase 7 commit. The handover is `handover-00001-close-the-first-plan.md`. It lists the open threads: the archive move of this file, the live checks and the design-hook triage that were taken on trust, and the owner's checks.
+
+Phase 7 note: this file is still in `plans/`. The move to `archive/` needs a grant that was not given in the session, so the index says so.

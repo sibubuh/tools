@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Compare two WordPress sites from a live address or a WordPress export (WXR), with the page inventory from the REST API, the sitemap, or the export.
+- Five categories of findings: content, links, typos, SEO, and security, each with its evidence quoted and a suggested fix.
+- A result page with a score header, the two sites, the matched pages with a word diff, a security matrix, and filters for category and severity.
+- Download a scan's findings as Markdown or JSON.
+- Documentation for each category, in `docs/`.
+
+### Security
+
+- Scans are read-only: `GET` and `HEAD` only, with requests to private and loopback addresses refused.
+- Each scan asks for confirmation that the owner is authorized to scan both sites, and the server refuses a scan without it.

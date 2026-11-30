@@ -8,6 +8,7 @@ import { z } from 'zod'
 import type { PagePair } from '../lib/compare'
 import { compare } from '../lib/compare'
 import { type DiffSegment, diffSegments, isOverDiffCap } from '../lib/compare/content'
+import { toJson, toMarkdown } from '../lib/report'
 import type {
     Fetcher,
     Finding,
@@ -112,6 +113,36 @@ export const getPairDiff = createServerFn({ method: 'GET' })
             return { pair, segments: diffSegments(a.body.text, b.body.text), truncated }
         },
     )
+
+/**
+ * The findings of a held scan as a downloadable file: Markdown or JSON. Null when the scan is unknown.
+ * @since 0.1.0
+ */
+export const getReport = createServerFn({ method: 'GET' })
+    .validator(z.object({ id: z.uuid(), format: z.enum(['md', 'json']) }))
+    .handler(async ({ data }): Promise<{ filename: string; type: string; body: string } | null> => {
+        const held = heldScan(data.id)
+        if (held === null) return null
+        const name = data.id.slice(0, 8)
+        if (data.format === 'json') {
+            return {
+                filename: `sibubuh-report-${name}.json`,
+                type: 'application/json',
+                body: toJson(held.findings),
+            }
+        }
+        const view = viewOf(held)
+        const meta = {
+            siteA: view.sites.a.label,
+            siteB: view.sites.b.label,
+            createdAt: new Date(held.createdAt).toISOString(),
+        }
+        return {
+            filename: `sibubuh-report-${name}.md`,
+            type: 'text/markdown',
+            body: toMarkdown(held.findings, meta),
+        }
+    })
 
 type Scanned = Omit<HeldScan, 'id' | 'createdAt'>
 
