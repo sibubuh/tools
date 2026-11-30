@@ -26,7 +26,7 @@ The report is `src/lib/report.ts`, which is pure. The download is `getReport` in
 
 ## Open threads
 
-- **Archive move.** The `git mv` of the plan into `.agents/docs/archive/`, and the removal of `archive/.gitkeep`, were denied by the permission system during phase 7. The plan is still in `plans/`, and `index.md` says so. Someone with the grant runs the move, then fixes the two `index.md` rows and the plan's Close note.
+- **Archive move — closed.** The `git mv` of the plan into `.agents/docs/archive/` was denied during phase 7 and was carried out by the coordinator immediately afterwards, with the two `index.md` rows and the plan's Close note. `archive/.gitkeep` and `handover/.gitkeep` were dropped from the index in the same commit; both files remain on disk untracked, because `rm` is denied to every agent by `.claude/settings.json`, and their deletion is an owner check.
 - **Phase 6 live checks, taken on trust.** The phase 6 live `pnpm dev` run and the design-hook triage are not re-verified in this closing segment.
 - **Git identity.** The git identity in the repo config is the owner's to fix. The executor did not touch the git config.
 - **`fxp-probe.mjs`.** A scratch file at the repo root, untracked and not committed. The owner deletes it.

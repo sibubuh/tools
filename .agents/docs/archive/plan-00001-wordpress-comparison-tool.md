@@ -158,4 +158,4 @@ No test reaches the network: the fetcher is injected and the fixtures are the si
 
 All seven phases are committed, and the closing sweep is in the phase 7 commit. The handover is `handover-00001-close-the-first-plan.md`. It lists the open threads: the archive move of this file, the live checks and the design-hook triage that were taken on trust, and the owner's checks.
 
-Phase 7 note: this file is still in `plans/`. The move to `archive/` needs a grant that was not given in the session, so the index says so.
+Phase 7 note: the move of this file to `archive/` was blocked by the permission system during phase 7 and was carried out afterwards by the coordinator, in the same commit as this note.
