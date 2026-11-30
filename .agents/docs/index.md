@@ -47,7 +47,7 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 | `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | Empty. No plan is open. |
 | `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures). |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
-| `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move and owner checks are open). |
+| `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
 | `audit/` | Point-in-time audit reports. | Empty. |
 | `research/` | Point-in-time research. | Empty. |
 | `archive/` | Completed ledger files. | `plan-00001-wordpress-comparison-tool.md` (done: the whole tool, phases 1 to 7 in `35db81c`, `5c65e48`, `8c9961f`, `5e6fe64`, `1c16103`, `38cc95d`, and `9008e5c`; closed by `handover-00001-close-the-first-plan.md`). |
