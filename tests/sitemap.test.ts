@@ -36,14 +36,28 @@ describe('readSitemap', () => {
         expect(read.pages[0]?.title).toBe('')
         expect(read.pages[0]?.modifiedAt).toBe('2026-11-01T08:12:44+00:00')
         expect(read.errors).toEqual([])
-        // The author sitemap is listed, and never fetched: author archives are not pages.
+        // Archive sitemaps (authors, categories, tags) are listed, and never fetched.
         expect(read.notices).toEqual([
             {
                 url: 'https://hogwarts.test/wp-sitemap-users-1.xml',
-                message: 'author archives; not read',
+                message: 'archive sitemap; not read',
+            },
+            {
+                url: 'https://hogwarts.test/wp-sitemap-taxonomies-category-1.xml',
+                message: 'archive sitemap; not read',
+            },
+            {
+                url: 'https://hogwarts.test/wp-sitemap-taxonomies-post_tag-1.xml',
+                message: 'archive sitemap; not read',
             },
         ])
-        expect(fetcher.requests).not.toContain('https://hogwarts.test/wp-sitemap-users-1.xml')
+        for (const url of [
+            'https://hogwarts.test/wp-sitemap-users-1.xml',
+            'https://hogwarts.test/wp-sitemap-taxonomies-category-1.xml',
+            'https://hogwarts.test/wp-sitemap-taxonomies-post_tag-1.xml',
+        ]) {
+            expect(fetcher.requests).not.toContain(url)
+        }
     })
 
     it('falls through to a plugin index with a gzipped child', async () => {

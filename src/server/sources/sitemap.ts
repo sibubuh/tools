@@ -14,8 +14,8 @@ export const MAX_SITEMAP_FETCHES = 20
 const MAX_DEPTH = 2
 // The decompressed size cap: a small gzip can expand to a very large XML document.
 const MAX_XML_BYTES = 10 * 1024 * 1024
-// WordPress's own user sitemap: one author archive per author. Generated chrome, not pages.
-const AUTHOR_SITEMAP = /\/wp-sitemap-users-\d+\.xml$/
+// WordPress's archive sitemaps: one page per author, category, or tag. Generated chrome, not pages.
+const ARCHIVE_SITEMAP = /\/wp-sitemap-(users|taxonomies-(category|post_tag))-\d+\.xml$/
 
 type Sitemap = { kind: 'urlset'; pages: PageRef[] } | { kind: 'index'; children: string[] }
 
@@ -73,8 +73,8 @@ async function collect(
         if (walk.pages.length >= limit) return
         const childUrl = tryUrl(child)
         if (childUrl === null) continue
-        if (AUTHOR_SITEMAP.test(childUrl.pathname)) {
-            walk.notices.push({ url: child, message: 'author archives; not read' })
+        if (ARCHIVE_SITEMAP.test(childUrl.pathname)) {
+            walk.notices.push({ url: child, message: 'archive sitemap; not read' })
             continue
         }
         // A sitemap on another host is not read: the network boundary is the scanned site.

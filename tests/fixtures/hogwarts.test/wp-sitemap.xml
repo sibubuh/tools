@@ -13,4 +13,12 @@
 <loc>https://hogwarts.test/wp-sitemap-users-1.xml</loc>
 <lastmod>2026-10-20T14:03:09+00:00</lastmod>
 </sitemap>
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-taxonomies-category-1.xml</loc>
+<lastmod>2026-10-20T14:03:09+00:00</lastmod>
+</sitemap>
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-taxonomies-post_tag-1.xml</loc>
+<lastmod>2026-10-20T14:03:09+00:00</lastmod>
+</sitemap>
 </sitemapindex>

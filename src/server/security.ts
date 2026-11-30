@@ -194,7 +194,7 @@ export async function checkSecurity(
     // A plain-http address that cannot be reached is not a defect: the site may be https only.
     if (plainHome.kind === 'response' && new URL(plainHome.url).protocol === 'http:') {
         findings.push(
-            found(site, 'https', 'warning', {
+            found(site, 'https', 'critical', {
                 title: 'The site is served over plain http',
                 detail: `${plain} answered without a redirect to https (ended at ${plainHome.url}).`,
                 suggestion:

@@ -84,7 +84,8 @@ describe('checkSecurity', () => {
             HOGWARTS,
             'a',
         )
-        expect(ids(plain.findings)).toContain('security.https')
+        const https = plain.findings.find((f) => f.id === 'security.https')
+        expect(https?.severity).toBe('critical')
 
         const redirected = await checkSecurity(
             stubFetcher(
