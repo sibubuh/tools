@@ -1,0 +1,53 @@
+# Agents Documentation Index
+
+updated: 2026-11-30T17:30:00+0700
+
+Agent-only documentation. Start at the repo root `AGENTS.md` (workflow rules), then the core documents below. Everything else is reference, history, or contract; navigate from here.
+
+## Core documents
+
+| Path | Read it for |
+| --- | --- |
+| `/AGENTS.md` | Always-on rules: the network boundary, the ambiguity protocol, workflow, git, the skill map. |
+| `.agents/docs/index.md` | This map. |
+| `.agents/docs/shape.md` | Layout, toolchain, commands and gates. |
+| `.agents/docs/rules.md` | Cross-area rules: the reference, the network boundary in full, where a fact lives, dependencies, sample data, secrets. |
+| `.agents/docs/typescript.md` | TypeScript, React, and TanStack Start contracts and traps; the `Finding` shape; the purity line. |
+| `.agents/docs/architecture.md` | Decision records, approved deviations, and the pending decisions. |
+| `/PRODUCT.md`, `/DESIGN.md`, `/README.md` | Human docs: product purpose and principles; tokens, layout, and components; overview and usage. |
+
+## Terms
+
+- **Agent docs**: `.agents/docs/` (this ledger and the core documents), `AGENTS.md`, and the project skills in `.agents/skills/`. Written for agents, English, with `file:line` evidence.
+- **Human docs**: `README.md`, `PRODUCT.md`, `DESIGN.md`, `CHANGELOG.md`, and `docs/` (the user pages: how to read a report, and one page per category).
+- **fmc**: <https://github.com/riipandi/fmc>, where this agent system comes from (`architecture.md`). It is the origin of the shape, not a standard to match.
+- **A scanned site**: a WordPress site the tool fetches. It is untrusted input and it is not ours (`rules.md`, "The network boundary").
+- **A finding**: one problem on one site, with its evidence and its fix (`typescript.md`, "Findings"). The product's unit of output.
+
+## Docs sync
+
+A behavior change and its documentation land in the same commit; `rules.md` ("Where a fact lives") names the file, and this map gets the matching row.
+
+## Project skills (`.agents/skills/`)
+
+| Skill | Use it for |
+| --- | --- |
+| `agent-docs` | Every ledger or docs change: plans, issues, roadmap, handovers, index, archive. |
+| `deep-audit` | Evidence-based audit of a feature or the whole system; report in `audit/`. |
+| `ship` | Commit, push, open the PR, merge after CI, then decide whether a release is due. |
+
+Global skills used here too: `security-review`, `clarity`, `run`, `rex`.
+
+## Ledger
+
+Each file keeps its name for life; an archived file moves unchanged to `archive/`.
+
+| Path | Holds | Now |
+| --- | --- | --- |
+| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | Empty. No plan is open. |
+| `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures). |
+| `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
+| `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
+| `audit/` | Point-in-time audit reports. | Empty. |
+| `research/` | Point-in-time research. | Empty. |
+| `archive/` | Completed ledger files. | `plan-00001-wordpress-comparison-tool.md` (done: the whole tool, phases 1 to 7 in `35db81c`, `5c65e48`, `8c9961f`, `5e6fe64`, `1c16103`, `38cc95d`, and `9008e5c`; closed by `handover-00001-close-the-first-plan.md`). |

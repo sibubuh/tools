@@ -1,0 +1,6 @@
+<?php
+/** The database settings of the Hogwarts site. */
+define( 'DB_NAME', 'hogwarts_wp' );
+define( 'DB_USER', 'hogwarts_admin' );
+define( 'DB_PASSWORD', 'hunter2-hunter2' );
+define( 'DB_HOST', 'localhost' );

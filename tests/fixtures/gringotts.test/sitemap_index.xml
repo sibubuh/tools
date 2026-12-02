@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://gringotts.test/main-sitemap.xsl"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://gringotts.test/post-sitemap.xml.gz</loc>
+    <lastmod>2026-10-30T09:41:17+00:00</lastmod>
+  </sitemap>
+  <sitemap>
+    <loc>https://gringotts.test/page-sitemap.xml</loc>
+    <lastmod>2026-08-15T12:00:00+00:00</lastmod>
+  </sitemap>
+</sitemapindex>

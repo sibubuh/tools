@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?xml-stylesheet type="text/xsl" href="https://hogwarts.test/main-sitemap.xsl"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-posts-post-1.xml</loc>
+<lastmod>2026-11-01T08:12:44+00:00</lastmod>
+</sitemap>
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-posts-page-1.xml</loc>
+<lastmod>2026-09-02T10:00:00+00:00</lastmod>
+</sitemap>
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-users-1.xml</loc>
+<lastmod>2026-10-20T14:03:09+00:00</lastmod>
+</sitemap>
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-taxonomies-category-1.xml</loc>
+<lastmod>2026-10-20T14:03:09+00:00</lastmod>
+</sitemap>
+<sitemap>
+<loc>https://hogwarts.test/wp-sitemap-taxonomies-post_tag-1.xml</loc>
+<lastmod>2026-10-20T14:03:09+00:00</lastmod>
+</sitemap>
+</sitemapindex>

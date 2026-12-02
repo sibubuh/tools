@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Tokens. Each colour is a light-dark() pair; the theme follows the system. */
+@theme {
+    --color-page: light-dark(#f7f6f3, #15161a);
+    --color-card: light-dark(#ffffff, #1e2026);
+    --color-sunken: light-dark(#eeece7, #101114);
+    --color-ink: light-dark(#1d1f24, #ecebe7);
+    --color-muted: light-dark(#5b5f69, #a3a7b2);
+    --color-rule: light-dark(#cfcdc6, #3a3d46);
+
+    --color-critical: light-dark(#b42318, #ff8a80);
+    --color-critical-surface: light-dark(#fde7e4, #3d1714);
+    --color-warning: light-dark(#8a5a00, #f5c060);
+    --color-warning-surface: light-dark(#fff4da, #3a2a0c);
+    --color-info: light-dark(#2f5d8c, #9cc4ec);
+    --color-info-surface: light-dark(#e6effa, #15263a);
+
+    --color-site-a: light-dark(#2b6e6a, #7fd0c9);
+    --color-site-b: light-dark(#6a4c93, #c3a6e6);
+
+    --color-added: light-dark(#1f6f3f, #8fe0a8);
+    --color-removed: light-dark(#8a2b2b, #f0a0a0);
+
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+:root {
+    color-scheme: light dark;
+}

@@ -1,0 +1,242 @@
+# Architecture
+
+updated: 2026-11-30T17:06:25+07:00
+
+Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
+
+## Decision: the agent system is ported from fmc, not invented (owner, 2026-11-30)
+
+`AGENTS.md`, the `.agents/docs/` ledger, the `.claude/agents/` roster, and the `agent-docs`, `deep-audit`, and `ship` skills come from <https://github.com/riipandi/fmc>, read on 2026-11-30. fmc is a Rust terminal application; every Rust- and terminal-specific rule was replaced rather than copied.
+
+What changed in the port:
+
+- `rust.md` became `typescript.md`; the `rust-verify-harden` skill was dropped, its job split between `shape.md` ("Commands") and the global `security-review` skill.
+- `cargo` gates became `pnpm verify`; the rustfmt hook became a Biome hook.
+- fmc's defining safety contract is **"Writes are bounded"** (it writes to the user's files). This project's is **"The network boundary"** (it reads sites it does not own). Same role in the document, different subject.
+- The `handoff` skill was not ported: `agent-docs` already defines the handover shape, and the skill is glue. Add it when a session needs a compaction.
+- Model ids follow this environment (`claude-opus-5`, `claude-sonnet-5`, `claude-haiku-4-5-20251001`); fmc's frontmatter names a newer scheme that does not resolve here.
+
+Rejected: writing a minimal `CLAUDE.md` instead. It loses the ledger, which is the part that makes a multi-session project reviewable.
+
+## Decision: the tool is fullstack, not a browser-only SPA (owner, 2026-11-30)
+
+Scanning runs on the server. Two reasons, either sufficient: a browser cannot fetch an arbitrary third-party site (CORS), and the security checks need raw response headers, which `fetch` in a browser will not hand over.
+
+Rejected: a client-only SPA (works only against sites that opt into CORS, so most scans fail); an SPA plus a separate proxy service (two deploy targets for no gain, since TanStack Start already runs a server).
+
+## Decision: three data sources, with `auto` preferring the REST API (owner, 2026-11-30)
+
+A site is inventoried from the WP REST API, falling back to its sitemap; each inventoried URL is then fetched as HTML, because the REST API carries no `<head>` metadata and SEO comparison is half the product. A WXR export replaces both for an offline scan.
+
+Cost: a scan is two passes, so it is slower than a REST-only inventory, and the page count is capped to keep it polite.
+
+Rejected: REST only (no SEO data); crawl only (slower, and loses the structured post type and modification date); a headless browser (a scan would need to run JavaScript on an untrusted site, which the network boundary forbids).
+
+## Decision: typo detection is heuristic, with no dictionary and no model (owner, 2026-11-30)
+
+The typo rules look for patterns that are wrong regardless of language: doubled words, doubled punctuation, spacing around punctuation, mojibake, leftover shortcodes, visible entities, and placeholder copy.
+
+Cost: a genuine misspelling of a correctly spaced word is not caught.
+
+Rejected: a Hunspell dictionary (false positives on every brand and product name, in a bilingual Indonesian and English corpus); an LLM pass (accurate, but it needs an API key and a per-scan cost, and it sends a client's content to a third party — which the owner has not authorized).
+
+## Decision: both page-matching modes ship (owner, 2026-11-30)
+
+`strict` matches by normalized pathname, for staging against production. `fuzzy` matches by title similarity, for a site against a competitor. The mode is the owner's choice on the scan form, because the tool cannot tell the two situations apart reliably.
+
+Rejected: picking the mode automatically from the overlap of the two path sets. It guesses wrong exactly when the two sites are a redesign of each other, which is the case the owner cares most about.
+
+## Decision: a scan result lives in memory, keyed by id (owner, 2026-11-30)
+
+`src/server/store.ts` holds results in a `Map`. A result lives for one hour (`SCAN_TTL_MS`), and at most 20 are held (`MAX_SCANS`); when a new scan would exceed that, the oldest is evicted. The id is `crypto.randomUUID()`, so it cannot be guessed, and the scan id is in the URL, so a result is linkable for as long as it is held.
+
+Cost: a restart loses every result, and a result cannot be shared across instances. Accepted while the tool runs as one process; the upgrade to SQLite is recorded as a shortcut in `plan-00001`.
+
+Rejected: a database (nothing needs to outlive a session yet); the browser's storage (a result can be megabytes of page text, and the server produced it anyway).
+
+## Decision: the fetcher refuses private and loopback addresses by default, with a development flag (owner, 2026-11-30)
+
+### Context
+
+The tool takes a URL from the user and requests it from the server. That is server-side request forgery by design, and the URL is attacker-controlled: a scanned site can redirect the fetch anywhere it can reach. The dangerous targets are the ones a server can reach and the internet cannot: loopback services, private networks, and cloud instance metadata at `169.254.169.254`, which hands out credentials to anything that asks.
+
+A public hostname can also resolve to a private address, so a check on the literal string of the URL is not enough. And a developer legitimately points the tool at a staging site on `http://localhost:8080`, so a refusal with no way out would make the tool useless for the case the owner cares about.
+
+### Decision
+
+`src/server/http.ts` enforces these, each as a refusal in code:
+
+- **Scheme.** Only `http` and `https`. `file:`, `data:`, `ftp:`, and every other scheme are refused before a request.
+- **Credentials.** A URL carrying a username or password is refused.
+- **Addresses.** Loopback (`127.0.0.0/8`, `::1`, the name `localhost`), private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), and link-local (`169.254.0.0/16`, `fe80::/10`) are refused. The fetcher also refuses `0.0.0.0/8` and `::`, which Linux and macOS treat as "this host".
+- **Resolution.** A hostname is resolved with `node:dns` (`lookup`, all addresses) and every resolved address is checked. A literal IP is checked directly. An address the parser cannot read is refused.
+- **The development flag.** `SIBUBUH_ALLOW_PRIVATE_HOSTS=1` lifts the address check for the initial target only. The scheme and credential refusals still apply.
+- **Redirects are checked on every hop.** The flag does not reach them. A redirect to a private or loopback address is refused even when the flag is set, because the flag describes where the owner points the tool, not where a third-party site can send it.
+- **The scanned site.** A redirect that leaves the site is recorded and not followed. "The site" is the same port as the initial URL; the same host, or the host with or without a leading `www.` (`hogwarts.test` and `www.hogwarts.test` are one site, the normal WordPress setup); and the scheme equal or upgraded from `http` to `https`. A downgrade to `http` leaves the site, and so does any other host, a sibling subdomain such as `cdn.` included.
+
+### Consequences
+
+- One extra DNS lookup per request to a hostname, including each redirect hop. A scan of 50 pages on one host therefore does 50 extra lookups. The cost is a few milliseconds per lookup on a warm resolver, and the lookup runs inside the 10s timeout. A cache is the next step if a live run shows the lookups matter.
+- **DNS rebinding is accepted, not closed (owner, 2026-11-30).** The address check and the request are two steps. A resolver that answers a public address for the check and a private address for the connection is not caught. Closing it needs the connection pinned to the checked address, which `fetch` does not expose without a dispatcher package, and `undici` is not approved. The owner accepts the gap because of who can exploit it. The tool runs as a process its owner starts, pointed at sites that owner chose. Rebinding needs an attacker who already controls the DNS answer for a host the owner typed, which is a worse position than the attack the guard exists to stop: an ordinary scanned site redirecting the fetch at cloud metadata. That attack is closed. **Named trigger:** the trade flips if R-4, the deployment target (`roadmap-00001`), lands as a public deployment with a form strangers can submit. At that point the connection is pinned, through an approved dispatcher package. The gap is recorded as a shortcut in `plan-00001`, with this trigger.
+- The flag is a process environment variable, read once when the fetcher is created. It is not a request parameter, so a caller cannot set it per scan.
+- A dev run with the flag cannot be used to scan a third-party site that redirects to a private address. That is the intended trade.
+- **The `www.` rule covers the setup that exists, and no more.** Registrable-domain (eTLD+1) matching was rejected: it needs a public suffix list, a dependency and a data file to keep current, to buy a case nobody has reported. A site whose canonical host is a different name entirely (a CDN, a second domain) is recorded and not followed; the owner scans that host directly. Trigger to revisit: a reported site whose entry point and canonical host differ by more than `www.`.
+
+### Rejected alternatives
+
+- **Allow every address, with only a scheme check.** It is simpler and lets a developer scan `localhost` with no flag. It also makes the tool a proxy to the server's own network: any scanned page can redirect the fetch to `169.254.169.254` and read the instance's metadata back through the report. The owner turned it down.
+- **Refuse private addresses with no escape hatch at all.** It closes the same hole with no exception, but it makes the tool unusable for a developer comparing a staging site on `localhost`, the case the owner named. The owner turned it down; the flag scoped to the initial target keeps the protection for every third-party site.
+- **Pinning the connection now, with `undici`.** It closes rebinding, but `undici` is not approved (`rules.md`, "Dependencies"), and the exposure it closes is the one the owner accepted above. Revisit at the trigger named in the Consequences.
+
+## Decision: a live page is a body plus a head, and a read reports notices apart from errors (owner, 2026-11-30)
+
+### Context
+
+Phase 3 reads a site through three adapters. Each one reads a different subset of a page: REST gives a title and a date, the sitemap gives a URL, HTML gives a head and a body, and a WXR export gives a body with no head. The domain types had to say which fields exist for which source, and the adapters had to report two kinds of trouble that look alike: a page that could not be read, and a page that was read with something missing.
+
+### Decision
+
+- **The page types split by what a source can give.** `PageRef` is the inventory's view (url, path, title, modified date). `PageBody` is the visible content. `PageRecord` is a `PageRef` with a body, and it is what a WXR export yields. `LivePage` adds `status` and `head` (`PageHead`), and only a live page has them. A WXR snapshot therefore has no head, and the type says so.
+- **`canonicals` is a list.** Zero and two canonicals are both SEO findings, and a single string would hide the difference. The list is kept as found; the comparison decides what to report.
+- **Errors and notices are separate.** `errors` (`ScanError`) means "could not read": a URL that failed, an inventory that was not available. `notices` (`ScanNotice`) means "read, but worth knowing": a missing `X-WP-TotalPages`, a REST API that fell back to the sitemap, a windows-1252 page labelled UTF-8, a page with no visible text. A live snapshot and a WXR snapshot both carry the two. A WXR notice has no page to point at, so its `url` is `(export)`.
+- **Pagination reads the header, and does not trust its absence.** `X-WP-TotalPages` drives the loop when it is a whole number. When it is missing or not a number, the loop reads until a short page (fewer than 100 items), and records a notice. The reader never treats `Number(null)` as a count.
+- **Only published posts and pages are read from a WXR export, and every item not read is counted in a notice.** Drafts, attachments, menu items, and other types are grouped by reason (for example `2 item(s) not read: draft post`), so the report says what the export held. The comparison is of what the public can see, and a draft is not public.
+- **Archive pages are not read: authors, categories, and tags.** WordPress generates these from user accounts and from lists of recent posts, so no one wrote them. Their text diff reports that the site published something on every scan, and a deleted category is rare and visible by other means. The archive sitemaps (`wp-sitemap-users-N.xml`, `wp-sitemap-taxonomies-category-N.xml`, `wp-sitemap-taxonomies-post_tag-N.xml`) are never fetched, and a `/author/`, `/category/`, or `/tag/` URL in the inventory is skipped with one count notice per site. The path check covers WordPress's default bases only; a site with a custom base is caught by its sitemap alone. Date archives are not excluded: core does not list them in the sitemap. **Reversal trigger:** an owner reports that they need archive pages compared; then this bullet and the sitemap skip change together.
+- **The page cap is reported at the inventory.** The REST reader and the sitemap reader stop at `maxPages`. The readers are asked for one entry more than the cap. When that entry exists, the inventory was cut and the snapshot says more pages exist and were not listed; an inventory of exactly the cap says nothing. A WXR export is parsed whole, so its cap reports the exact count of pages beyond it.
+- **The XML parser refuses a document type declaration in the prolog.** An entity declaration is how XXE and entity expansion reach a parser, and no WordPress sitemap or export carries one. The check reads only the prolog, so a `<!DOCTYPE` inside a CDATA code sample of a post is not refused. An export over 20 MiB (measured in UTF-8 bytes) is refused before parsing. A gzipped sitemap is decompressed under a 10 MiB output cap.
+- **Sitemap discovery is bounded.** The three candidate paths are tried in order and the first that parses wins. An index may nest two levels, and a child sitemap on another host is recorded and not read. At most 20 sitemap files are fetched for one site.
+- **Entities are decoded once, and the charset is honoured.** The charset comes from the `Content-Type` header, else a `<meta charset>` sniffed from the first 2 KiB. UTF-8 is decoded strictly; a page that declares UTF-8 and is not is read as windows-1252 with a notice, rather than showing replacement characters.
+- **The fetch outcome carries the response headers.** `FetchOutcome` gains `headers` (lower-case names). The pagination header needs them. The security checks of phase 4 will read them too.
+
+### Consequences
+
+- `PageBody.text` keeps block boundaries as newlines, and a rule that matches across a line break is asserting that two separate blocks are one sentence. So `<h2>Tentang Kami</h2><p>Kami adalah ...` reads as two lines, and the repeated-word rule matches only within a line. A source line break inside a paragraph is a space, not a block break. Word count is unaffected: it splits on any whitespace.
+- Link arrays are absolute URLs and are not deduplicated. The header navigation appears in every page's links; the comparison decides what to do with repetition.
+- `LiveSnapshot.source` is `'rest' | 'sitemap' | null`. `null` means neither inventory could be read, and the errors say why.
+
+### Rejected alternatives
+
+- **One page type with optional head fields.** It lets a WXR page carry a head by mistake, and every reader would test for `undefined`. The split keeps the mistake out of the type.
+- **Canonical as one string, the first one found.** It hides the duplicate. A duplicate canonical is a finding the owner asked for.
+- **Parsing the export with entity expansion on.** Billion-laughs input expands in memory before any size check runs. The refusal is cheaper and does not depend on the parser's limits.
+
+## Decision: the passive checks ask a fixed list of questions, and report a secret by location (owner, 2026-11-30)
+
+### Context
+
+Phase 4 adds the security checks: response headers, version disclosure, user enumeration, XML-RPC, directory listing, exposed files, and plugin and theme versions. The network boundary allows only what a site publishes about itself and a fixed list of well-known exposed files. The checks must be unable to probe beyond that list, and a secret a site leaks must not be copied into the report.
+
+### Decision
+
+- **The probe list is fixed and counted.** A scan makes 11 requests for security: the home page, its plain-http address, `readme.html`, `/wp-json/wp/v2/users`, `/?author=1`, `/xmlrpc.php`, `/wp-content/uploads/`, and four exposed files (`/.env`, `/.git/HEAD`, `/wp-config.php.bak`, `/wp-content/debug.log`). Every request is a `GET`, and no path is built from site content.
+- **An exposed file counts only when its body matches a signature.** A catch-all page that answers 200 to every path is not a finding. A status alone is not enough evidence.
+- **A missing header is warning or info, never critical.** HSTS and CSP are warning; the other four are info. HSTS is checked only on an https site, since browsers ignore it over http.
+- **An unreachable plain-http address is no finding and no error.** A site that is https only is a correct site. A plain-http answer that does not redirect to https is critical: every login on that site crosses the network in the clear, which is the most important line of the report.
+- **A secret is reported by its line and its kind, never its value.** Secrets are looked for in the home page and in each exposed file that matched. Private keys, AWS key IDs, and database passwords are critical; a generic API key or token is warning. Finding ids name the page and the line, so two scans compare.
+- **Plugin and theme versions are inventory.** They come from the `?ver=` of the home page's own asset URLs. The finding says the version and asks the owner to compare it; it never says a version is vulnerable (see "Pending decisions").
+- **A transport failure is an error entry.** Each probe that cannot be read is recorded on `errors` and the other checks still run.
+
+### Consequences
+
+- `checkSecurity` takes the site label (`a` or `b`) from its caller, because a `Finding` names its site and the snapshot does not. `fetchSite` does not call it; `readSide` in `src/server/scan.ts` calls it after `fetchSite`, with the label of the side it is reading (plan-00001, phase 6).
+- The checks request the home page again, because the page reader does not keep response headers. One extra request per site is the cost.
+
+### Rejected alternatives
+
+- **Reporting an exposed file by its status alone.** Most WordPress hosts answer 200 to any path with an error page, and each would be reported as exposed. The owner stops reading a report with false positives.
+- **Copying the matched line into the finding.** The line is the secret. The finding names the line number and the kind, and the owner reads the value in the file.
+- **Probing version-specific paths for known vulnerabilities.** It is a check beyond what the site publishes, and the vulnerability question is a pending decision.
+- **A site the checks did not read is "Not checked", never "Clear".** `checkSecurity` reports whether the home page answered (`read`), and the snapshot carries it as `securityRead`. The matrix shows "Clear" only for a checked site. A WXR export has no checks, so both its cells read "Not checked". The silence of a check that never ran is not a pass.
+
+## Decision: the comparison is five pure rule families over a matched pair (phase 5, confirmed by the owner)
+
+### Context
+
+Phase 5 turns two read snapshots into findings. `PRODUCT.md` ranks a low false-positive rate above coverage, and the deep-audit "Finding quality" table names the failures a user stops trusting: a rule that fires on correct copy, a site-wide problem reported once per page, an id that changes between two scans of the same site. Each rule below was chosen against that table, not against what a checker could find.
+
+### Decision
+
+- **Pairing.** Strict pairs by normalised path: percent-decoded, NFC, lower-case, trailing slash ignored. Fuzzy pairs by title: Dice over title bigrams, a pair at 0.6 or more, greedy best-first with ties broken on the URLs, so the order the inventory arrived in changes nothing. A page pairs at most once; a title with no bigram never pairs by title.
+- **Findings per site-wide problem.** A problem the whole site shares is one finding that names the pages (ten listed, then "and N more"): duplicate paths, duplicate titles or descriptions, a missing title, description or canonical, a missing language. A problem with one page is that page's finding.
+- **Ids.** `<category>.<rule>.<site>` for a site-wide finding, `<category>.<rule>.<site>.<page slug>` for a page's. The slug is built from the raw path, so `/About` and `/about/` get two ids; the duplicate-path finding says they are one page. An id never comes from a counter or an index. Findings are sorted by id.
+- **Thresholds.** Named constants, technical defaults the owner can change: similarity floor 0.9 (word diff, one minus changed words over both pages' words, the first 20,000 words); a thin page is under 50 words; a title over 60 characters; a meta description under 120 or over 160; a repeated page is chrome as set out below.
+- **Link repetition is site chrome.** A link on at least half of a site's pages, and on at least three of them, is chrome: navigation and footer that every page repeats. Chrome is set aside when a page is asked whether it links onward. It is used by one rule only, the dead-end rule. A two-page site has no chrome, because a repeat on two pages proves nothing.
+- **Typo rules fire rarely.** A repeated word needs whitespace between the two words; a hyphen joins reduplication (`anak-anak`, `hati-hati`). `sama sama` is allowed as a correct idiom. Missing space after `,` `;` `!` `?`, or a `.` before a capital, in a token with no digit, no `@`, `/`, ``, or `:`: decimals (`Rp1.500.000`, `3,5`), domains and e-mail addresses never reach the rule. Placeholder copy (`lorem ipsum`, `hello world!`, `sample page`) is a warning. There is no dictionary and no model.
+- **No acronym rule.** The ALL-CAPS rule in `issue-example.md` stays unshipped: its status is "considering" and its trigger (a real scan of more than 20 pages) has not fired. `PT BPJS KETENAGAKERJAAN` produces no finding because no rule reads case.
+- **Empty side.** A site with no pages is one critical finding. The other site's pages are then not reported as missing on it.
+- **Self-scan.** A snapshot compared with itself pairs every page at similarity 1 and produces no pair finding (a difference, or a page missing). Thin pages are per-site facts and are set aside in that check, because the fixtures' own pages are short.
+
+### Consequences
+
+- Coverage is low on purpose. A rule that fires on correct copy is removed or narrowed, not tuned by adding exceptions to a list, except `sama sama`, which is listed in code.
+- The block-boundary question is resolved (phase 5): the fix is in `readBody`, not in a snapshot field, so no rule needs a new input.
+- `src/lib/compare/` depends on `diff` (approved, `rules.md`) for the word diff only.
+- One human page per category lives in `docs/` (phase 7), and `rules.md` ("Where a fact lives") says a new category gets its page there.
+
+### Rejected alternatives
+
+- A dictionary spell check. It needs a word list the project does not own, and it would flag every proper name in the sample data.
+- One finding per page for a site-wide problem. The same duplicate title fifty times is noise, and the id would change with the page count.
+- An ALL-CAPS rule with an allow-list of acronyms. The allow-list is a guess about every client's legal names; the rule waits for a measured hit rate.
+- Chrome detection by the page's DOM region (nav, footer). The snapshot does not carry the region, and the body is read as text. Repetition across pages needs only the links the snapshot already has.
+
+## Decision: the scan is one server function, and the result is held whole (phase 6)
+
+### Context
+
+Phase 6 joins the two sites, the five rule families, and the security checks into one result the screens read. A scan of a large site takes time, and the owner needs to know when a result is ready and what a site that failed did to the rest.
+
+### Decision
+
+- **One function, validated first.** `runScan` (`src/server/scan.ts`) is a `POST` server function. Its input is a zod schema, and the first thing the handler does is the schema. `authorized` is `z.literal(true)`, so a request without the flag is refused by the schema before any fetch, and the refusal is tested by calling the function directly (`tests/scan.test.ts`).
+- **Site label, option A.** `readSide` calls `checkSecurity(fetcher, origin, 'a' | 'b')` after `fetchSite`, and the snapshot's `security` holds the findings for that site. `fetchSite` stays site-agnostic, so the source adapters do not know which side they read.
+- **Both sites read at once, with one fetcher.** `scanSites` creates one fetcher and reads both sides with `Promise.all`. The concurrency cap of 6 (`http.ts`) is shared across the two sites, so a scan never makes more than six requests at a time.
+- **One site failing does not fail the scan.** A thrown read becomes an error on an empty snapshot for that side, and the other side's findings still come back. The card shows the error (`typescript.md`, "Errors").
+- **The whole result is returned at the end.** `runScan` returns a scan id after both sites are read and the comparison has run. `getScan` and `getPairDiff` read the held result. The route shows a pending state while the request runs, and the form says that progress is not shown. A 50-page self-scan on a local site with a 300 ms delay per request took 7 seconds; that is the measured figure, and a real network is not yet measured (owner check).
+- **Ids name the site.** Security ids are `security.<rule>.<a|b>`. Phase 4 built them without the site, so the two sites' findings collided in a list keyed by id. The fix is in this phase (`src/server/security.ts`), and the matrix strips the prefix and suffix to group the rows.
+- **The diff and the similarity stop at 20,000 words per page, and the screen says so.** `capWords` and `similarity` in `src/lib/compare/content.ts` read only a page's first 20,000 words. `getPairDiff` returns `truncated` when either page is longer (`isOverDiffCap`), and `PairDiff` shows a notice. A reader is told when the rest of a page was not compared; the cap is not raised silently.
+- **The screens render text, never markup.** No component uses `dangerouslySetInnerHTML`; a repository test checks it (`tests/repo.test.ts`). The fetch layer is the only file that calls `fetch(`, and the same test checks that too.
+
+### Consequences
+
+- `zod` (4.6.7, pinned exact) is the one dependency added in this phase (`rules.md`, "Dependencies").
+- A scan result is held for an hour, and at most 20 are held, so the in-memory store cannot grow without limit.
+- The comparison's page cap (200 per site) bounds the screen lists: the page table and the security matrix show every row.
+
+### Rejected alternatives
+
+- **Streaming progress.** It needs SSE or a job queue, and the owner has not raised the page cap enough to need it (R-2, `roadmap-00001`).
+- **A side-by-side diff.** The inline diff keeps the reader in one column at every width and needs no second scroll; `DESIGN.md` records the choice.
+- **A virtualization library for the findings list.** A list capped at 50 per batch with "Show more" needs no dependency.
+
+## Decision: a report is a file made from the held result, and its text is escaped at the boundary (phase 7)
+
+### Context
+
+The owner needs the findings outside the tool: in a ticket, a spreadsheet, or a script. A finding quotes a scanned site, and a Markdown file is read by editors that render it. A quote with a `<script>` tag, a fence, or a `# heading` must stay quoted text in every renderer.
+
+### Decision
+
+- **The report is made on the server, when it is asked for.** `getReport` (`src/server/scan.ts`) reads the held result and returns the file body. The browser saves it through a Blob. Nothing is written to disk, and no new request reaches a scanned site.
+- **`src/lib/report.ts` is pure.** `toMarkdown` and `toJson` take the findings and the labels; the caller supplies the time, so the module reads no clock.
+- **Text outside a block is escaped.** `inline` joins a value onto one line and backslash-escapes only what opens emphasis, a link, code, or markup in the middle of a line (a backslash, backtick, asterisk, underscore, square brackets, angle brackets, tilde, or ampersand). A dot, a dash, or a parenthesis is not escaped: a line never starts with scanned text, so line-start syntax cannot occur, and `127.0.0.1` stays readable.
+- **Quoted evidence is fenced.** `fenced` uses a fence one backtick longer than the longest run in the quote, so no line of the quote closes it.
+- **A page address is printed as text, never as a link.** A scanned address can be a `javascript:` URL, and a link would make it clickable in the editor that opens the file.
+- **The JSON is data.** It has no markup to escape, and it carries the same findings unchanged.
+
+### Consequences
+
+- The Markdown file is safe to open in an editor that renders it. `tests/report.test.ts` checks it by reading the output the way a renderer does: the lines outside a fence must be the report's own.
+- A JSON consumer receives scanned text as strings. It must escape it for its own output.
+
+### Rejected alternatives
+
+- **Escaping the evidence with a backslash.** Inside a block a backslash shows as a backslash. A longer fence keeps the quote exact.
+- **A rendered HTML report.** It would need a sanitizer for scanned text, and the Markdown and JSON files cover the owner's uses.
+- **A stored file on disk.** The result lives in memory for an hour (`store.ts`); a file would outlive it and be written to disk, which the network rules do not allow for scanned content.
+
+## Pending decisions
+
+- **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.
+- **Scan progress.** The scan is one synchronous server function. Streaming progress (SSE or a job queue) is worth it above roughly 100 pages per site; below that a pending state is honest enough. Trigger: a page cap above 100 per site (`roadmap-00001`, R-2). The owner accepted the pending state for now (2026-11-30).
+- **Deployment target.** Nothing is decided about where this runs. It affects the Nitro preset, so it is the first question `plan-00002` has to answer.
