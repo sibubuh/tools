@@ -1,7 +1,7 @@
 ---
 status: approved
 created: 2026-12-02T11:40:00+07:00
-updated: 2026-12-02T10:18:06+07:00
+updated: 2026-12-02T10:43:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -10,16 +10,16 @@ references:
 phases:
   - id: 1
     title: The two tools get an index and their own paths
-    status: committed (6c4fe5d)
+    status: committed (93c8ba0)
   - id: 2
     title: The assets a page references
-    status: pending
+    status: committed (9a519df)
   - id: 3
     title: The delivery rules
-    status: pending
+    status: committed (95216b5)
   - id: 4
     title: The delivery score and its grade
-    status: pending
+    status: committed (0b43ddb)
   - id: 5
     title: Measure one page within the request budget
     status: pending
