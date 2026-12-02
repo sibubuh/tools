@@ -1,6 +1,6 @@
 # Agents Documentation Index
 
-updated: 2026-11-30T17:30:00+0700
+updated: 2026-12-02T11:40:00+0700
 
 Agent-only documentation. Start at the repo root `AGENTS.md` (workflow rules), then the core documents below. Everything else is reference, history, or contract; navigate from here.
 
@@ -44,7 +44,7 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 
 | Path | Holds | Now |
 | --- | --- | --- |
-| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | Empty. No plan is open. |
+| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (approved: the second tool, seven phases, none committed yet). |
 | `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures). |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
 | `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
