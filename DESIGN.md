@@ -37,6 +37,16 @@ Each has a surface variant (`-surface`) for backgrounds. Text in each colour hol
 - **Sites**: site A and site B have one accent each (`--color-site-a`, `--color-site-b`). They are applied to the site headings, the pages table headers, and the security matrix headers. They are identity, not severity: low saturation, and never used for a finding's severity.
 - **Diff**: `added` is underlined and green; `removed` is struck through and red. Both carry meaning without colour: the underline and the strike-through. A removed word is not a critical finding, and the diff uses none of the severity tokens.
 
+### Score
+
+The delivery check's letter grade needs its own token: the severity set above is pinned to severity alone, and a grade is not a severity. `--color-good` and its `-surface` variant, a `light-dark()` pair like every other token, carry a top or near-top grade. The letter is the carrier; colour only reinforces it, the same rule the severity tokens follow.
+
+| Grade | Tone |
+| --- | --- |
+| A, B | `good` |
+| C | `warning` |
+| D, F | `critical` |
+
 ### Theme
 
 The theme follows the system: `:root { color-scheme: light dark; }` and each colour is a `light-dark()` pair. There is no override control. A reader who wants a fixed theme sets it in the operating system.
@@ -47,8 +57,11 @@ The layout is one centred column at every width. Breakpoints only change how a r
 
 | Page | Width | Shape |
 | --- | --- | --- |
-| Scan form | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
-| Result | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
+| Tool index (`/`) | `max-w-xl` | One column: an `<h1>`, a one-line description, then one card per tool, each a link with the tool's name and one sentence on what it does. |
+| Scan form (`/compare`) | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
+| Result (`/compare/$scanId`) | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
+| Speed form (`/speed`) | `max-w-xl` | One column: the page address, the authorization checkbox, the submit button. |
+| Speed report (`/speed/$checkId`) | `max-w-5xl` | One column: header, the delivery score and its aspect bars, the measurement table and its disclosure, the findings list. |
 
 There is no category sidebar and no side-by-side diff at 1280px. Both are not built. The diff is inline at every width.
 
@@ -63,8 +76,12 @@ Each component lives in `src/components/`. Each is a function of its props.
 - **`PairDiff`**: the word diff of one pair, inline, in a sunken monospace block. Line breaks are kept. Segments are text, never markup.
 - **`SecurityMatrix`**: one row per passive check, one column per site. A failed check shows its severity badge; a check a site passes shows "Clear". A site whose home page could not be read shows "Not checked" in every row it has no finding for, so a missing check is never shown as a pass.
 - **`FindingList`**: a count, then the findings. Two rows of filter links set the category and the severity in the URL, so a filtered view is linkable. The list shows 50 findings at a time, with a "Show N more" button for the rest.
-- **`FindingCard`**: the severity badge, the site, the page URL when there is one (a link only for `http` and `https`), the title, the quoted evidence in a sunken monospace block, and the suggestion, labelled "Suggestion:". The evidence is what the site says; the suggestion is what to do.
-- **`ReportDownload`**: two buttons in the scan header, "Download Markdown" and "Download JSON". Each fetches the held result through `getReport` and saves the file. The button reads "Preparing…" while it fetches, and a failure shows a line with `role="alert"`. The files use no colour; severity is written as text.
+- **`FindingCard`**: the severity badge, a label when one is given (the site for the comparison tool, the aspect for the speed check), the page URL when there is one (a link only for `http` and `https`), the title, the quoted evidence in a sunken monospace block, and the suggestion, labelled "Suggestion:". The evidence is what the site says; the suggestion is what to do. Its prop is the structural subset both tools' findings share, so one component serves both.
+- **`ReportDownload`**: two buttons, "Download Markdown" and "Download JSON", in a result page's header. Each fetches a held result by id, through whichever server function the page passes in (`getReport` for a scan, `getCheckReport` for a speed check), and saves the file. The button reads "Preparing…" while it fetches, and a failure shows a line with `role="alert"`. The files use no colour; severity is written as text.
+- **`SpeedForm`**: one page address and the authorization checkbox, styled like `ScanForm`. The header states what the check reads and what it cannot: it never opens the page in a browser, so it cannot report a Core Web Vital. Submitting measures the page and opens its report.
+- **`SpeedScore`**: the delivery score's headline. The total and its letter grade, large, labelled "Delivery score" rather than "Performance score" — a renderer-free check cannot earn the name a renderer's score would. One row per aspect: its name, its subscore, and a bar; an aspect that could not be measured shows "Not scored" and its reason instead of an empty bar. The coverage lines render as a list below. Colour reinforces the grade, it does not carry it alone: a top or near-top grade reads in the `good` token, the middle grade in `warning`, the bottom two in `critical`.
+- **`MeasurementTable`**: the raw numbers behind the score (the final address, status, redirect hops, document time alongside the first, uncached request's time, transferred size, encoding, and how many referenced assets were measured) and the disclosure that keeps the score honest: how the measurement was taken, and what it is a lower bound of. The "this check cannot see" list is printed here, on the page, not only in `docs/`.
+- **`SpeedFindingList`**: the speed check's findings, worst first, with a count line (`aria-live="polite"`) and no filters or paging — the list is short by construction. Empty reads "Nothing to fix on this page."
 
 ## Lists
 
@@ -78,6 +95,10 @@ No virtualization library is used. A long list is capped: the findings list show
 - **An unknown or expired scan**: "This scan is unknown or has expired." Results are kept for an hour.
 - **Loading a result**: "Loading the scan…".
 - **Scan running**: see `ScanForm`. The page shows no progress. The request returns when the whole scan is done, so a large site waits without a bar; the form says so.
+- **An unknown or expired check**: "This check is unknown or has expired." Results are kept for an hour, same wording as the scan.
+- **A page that could not be read**: the document failed outright, so the report shows the address, the message, and a link back to `/speed` — never a grade, never a score, never a failing letter. A page we could not read is not a slow page.
+- **Loading a check**: "Reading the check…".
+- **No findings on a checked page**: "Nothing to fix on this page."
 
 ## Known limits
 

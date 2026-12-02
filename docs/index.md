@@ -1,6 +1,8 @@
-# Reading a comparison
+# Reading a report
 
-sibubuh-tools reads two WordPress sites and lists what differs between them, and what to do about each difference. The list is one set of findings. Every finding names its site, quotes what the site says, and suggests a fix.
+sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing. This page, and the five it links to, describe the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
+
+For the other tool in the suite, see [Reading a delivery check](speed.md), which scores one page.
 
 A scan covers five categories. Each has its own page:
 

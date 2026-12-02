@@ -3,7 +3,13 @@
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import type { Fetcher, FetchOutcome, Redirect } from '../../src/lib/types'
+import type {
+    FailureReason,
+    FetchOutcome,
+    FetchRequest,
+    Fetcher,
+    Redirect,
+} from '../../src/lib/types'
 
 export type Canned = {
     status?: number
@@ -13,9 +19,11 @@ export type Canned = {
     // A redirect chain the answer followed, and the URL the chain ended on (default: the request).
     redirects?: Redirect[]
     finalUrl?: string
+    // A per-URL failure, for a test that needs one route to fail and the rest to answer normally.
+    failure?: FailureReason
 }
 
-export type StubFetcher = Fetcher & { requests: string[] }
+export type StubFetcher = Fetcher & { requests: string[]; sent: FetchRequest[] }
 
 const FIXTURES = fileURLToPath(new URL('../fixtures/', import.meta.url))
 
@@ -33,17 +41,37 @@ export function fixture(path: string): Uint8Array {
  */
 export function stubFetcher(routes: Record<string, Canned>): StubFetcher {
     const requests: string[] = []
+    const sent: FetchRequest[] = []
     return {
         requests,
-        async send({ url }): Promise<FetchOutcome> {
+        sent,
+        async send(request): Promise<FetchOutcome> {
+            const { url } = request
             requests.push(url)
+            sent.push(request)
             const route = routes[url]
+            if (route?.failure !== undefined) {
+                return {
+                    kind: 'failure',
+                    url,
+                    reason: route.failure,
+                    detail: 'stubbed',
+                    redirects: [],
+                }
+            }
             const body = route?.body ?? ''
             return {
                 kind: 'response',
                 url: route?.finalUrl ?? url,
                 status: route ? (route.status ?? 200) : 404,
-                contentType: route ? (route.contentType ?? 'text/html; charset=utf-8') : null,
+                // `??` would read an explicit `contentType: null` as "not given" and fall back to
+                // the default; `Object.hasOwn` lets a route state a real null, for the off-site
+                // redirect stub a scanned site's own answer can produce.
+                contentType: route
+                    ? Object.hasOwn(route, 'contentType')
+                        ? (route.contentType ?? null)
+                        : 'text/html; charset=utf-8'
+                    : null,
                 headers: route?.headers ?? {},
                 bytes: typeof body === 'string' ? new TextEncoder().encode(body) : body,
                 redirects: route?.redirects ?? [],
@@ -58,11 +86,14 @@ export function stubFetcher(routes: Record<string, Canned>): StubFetcher {
  */
 export function failingFetcher(reason: 'timeout' | 'network'): StubFetcher {
     const requests: string[] = []
+    const sent: FetchRequest[] = []
     return {
         requests,
-        async send({ url }): Promise<FetchOutcome> {
-            requests.push(url)
-            return { kind: 'failure', url, reason, detail: 'stubbed', redirects: [] }
+        sent,
+        async send(request): Promise<FetchOutcome> {
+            requests.push(request.url)
+            sent.push(request)
+            return { kind: 'failure', url: request.url, reason, detail: 'stubbed', redirects: [] }
         },
     }
 }

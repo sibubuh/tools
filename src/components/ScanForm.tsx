@@ -47,7 +47,7 @@ export function ScanForm() {
             const { id } = await run({
                 data: { siteA: a, siteB: b, match, source, maxPages, authorized: true },
             })
-            await navigate({ to: '/scan/$scanId', params: { scanId: id } })
+            await navigate({ to: '/compare/$scanId', params: { scanId: id } })
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : String(caught))
         } finally {

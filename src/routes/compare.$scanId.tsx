@@ -7,7 +7,7 @@ import { PairTable } from '../components/PairTable'
 import { ScoreHeader } from '../components/ScoreHeader'
 import { SecurityMatrix } from '../components/SecurityMatrix'
 import { SiteSummary } from '../components/SiteSummary'
-import { getPairDiff, getScan } from '../server/scan'
+import { getPairDiff, getReport, getScan } from '../server/scan'
 
 // The URL holds the scan id (in the path), and the category, severity, and chosen pair (here).
 // A value that does not parse is dropped, not an error.
@@ -17,7 +17,7 @@ const searchSchema = z.object({
     pair: z.number().int().min(0).optional().catch(undefined),
 })
 
-export const Route = createFileRoute('/scan/$scanId')({
+export const Route = createFileRoute('/compare/$scanId')({
     validateSearch: searchSchema,
     loaderDeps: ({ search }) => ({ pair: search.pair }),
     loader: async ({ params, deps }) => {
@@ -36,7 +36,7 @@ export const Route = createFileRoute('/scan/$scanId')({
 function ScanPage() {
     const { scanId } = Route.useParams()
     const { category, severity, pair } = Route.useSearch()
-    const { scan, diff } = useLoaderData({ from: '/scan/$scanId' })
+    const { scan, diff } = useLoaderData({ from: '/compare/$scanId' })
 
     if (scan === null) {
         return (
@@ -47,7 +47,7 @@ function ScanPage() {
                 <p className="text-sm text-muted">
                     Results are kept for an hour. Run the scan again.
                 </p>
-                <Link to="/" className="underline text-ink">
+                <Link to="/compare" className="underline text-ink">
                     Start a new scan
                 </Link>
             </main>
@@ -57,7 +57,7 @@ function ScanPage() {
     return (
         <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
             <header className="flex flex-col gap-1">
-                <Link to="/" className="text-sm text-muted underline">
+                <Link to="/compare" className="text-sm text-muted underline">
                     New scan
                 </Link>
                 <h1 className="text-2xl font-semibold text-ink">
@@ -67,7 +67,7 @@ function ScanPage() {
                     Paired by {scan.match === 'strict' ? 'path' : 'title'}; up to {scan.maxPages}{' '}
                     pages per site.
                 </p>
-                <ReportDownload scanId={scanId} />
+                <ReportDownload id={scanId} fetchReport={getReport} />
             </header>
 
             <ScoreHeader findings={scan.findings} pairs={scan.pairs} />

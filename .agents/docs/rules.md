@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-11-30T16:31:06+07:00
+updated: 2026-12-02T14:30:00+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -23,6 +23,7 @@ The tool fetches sites it does not own. `src/server/http.ts` is the only module 
 - **Passive security checks only.** Response headers, and paths a WordPress site publishes about itself (`/wp-json/`, `/robots.txt`, `/wp-sitemap.xml`, `/readme.html`, `/xmlrpc.php`, the asset URLs in its own HTML). No payload, no injection attempt, no brute force, no credential list, no directory brute force beyond the fixed list of well-known exposed files the security module names.
 - **The only writes are local.** The scan result lives in the server's memory with a TTL; the report is a file the browser downloads. The app writes nothing to a scanned site, and nothing to disk outside its own build output.
 - **A redirect is followed, and recorded.** Up to 5 hops, each hop kept so the URL rules can report a chain. A redirect that leaves the scanned site stops the chain and is reported, never followed. The site is the same port, the same host or one `www.` apart, and the same scheme or an upgrade to `https` (`architecture.md`, D7). Registrable-domain matching is not done.
+- **The speed check's own budget.** At most 27 requests per check (3 to time the document, up to 24 for its budgeted assets), 12 of them `HEAD`. An image is never retried with `GET` when its `HEAD` is refused: that would turn a 12-request budget into 12 unbounded downloads.
 
 A check that would send data to a scanned site, or probe beyond what the site publishes, waits for the owner to open its phase.
 

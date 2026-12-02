@@ -44,7 +44,7 @@ export function PairTable({
                         <td className="break-all py-2 pr-2 font-mono text-xs text-ink">{pair.b}</td>
                         <td className="py-2">
                             <Link
-                                to="/scan/$scanId"
+                                to="/compare/$scanId"
                                 params={{ scanId }}
                                 search={(prev) => ({ ...prev, pair: index })}
                                 aria-current={selected === index ? 'true' : undefined}

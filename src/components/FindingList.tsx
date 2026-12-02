@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { Finding } from '../lib/types'
-import { FindingCard } from './Finding'
+import { FindingCard, siteLabel } from './Finding'
 
 const CATEGORIES: { value: Finding['category']; label: string }[] = [
     { value: 'content', label: 'Content' },
@@ -83,7 +83,17 @@ export function FindingList({
                 {visible.length} {visible.length === 1 ? 'finding' : 'findings'}
             </p>
             {visible.slice(0, shown).map((finding) => (
-                <FindingCard key={finding.id} finding={finding} />
+                <FindingCard
+                    key={finding.id}
+                    finding={{
+                        severity: finding.severity,
+                        label: siteLabel(finding.site),
+                        pageUrl: finding.pageUrl,
+                        title: finding.title,
+                        detail: finding.detail,
+                        suggestion: finding.suggestion,
+                    }}
+                />
             ))}
             {visible.length > shown ? (
                 <button
@@ -114,7 +124,7 @@ function FilterLink({
 }) {
     return (
         <Link
-            to="/scan/$scanId"
+            to="/compare/$scanId"
             params={{ scanId }}
             search={(prev) => ({ ...prev, ...patch })}
             aria-current={active ? 'true' : undefined}

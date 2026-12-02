@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-11-30T17:06:25+07:00
+updated: 2026-12-02T13:00:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -234,6 +234,96 @@ The owner needs the findings outside the tool: in a ticket, a spreadsheet, or a 
 - **Escaping the evidence with a backslash.** Inside a block a backslash shows as a backslash. A longer fence keeps the quote exact.
 - **A rendered HTML report.** It would need a sanitizer for scanned text, and the Markdown and JSON files cover the owner's uses.
 - **A stored file on disk.** The result lives in memory for an hour (`store.ts`); a file would outlive it and be written to disk, which the network rules do not allow for scanned content.
+
+## Decision: sibubuh-tools is a suite of tools, not one tool (owner, 2026-12-02)
+
+### Context
+
+The repository shipped one tool: the two-site comparison, served at `/`. `PRODUCT.md` was written as if that tool were the product — "A tool that scans two WordPress sites", and "**The comparison is the product.** Anyone can run a checklist against one site." The owner then asked for a second, deliberately separate tool: a page delivery check that reads one page and scores it. A single-page checklist is exactly what that principle dismissed.
+
+### Decision
+
+The product is a suite. `/` is an index of the tools; the comparison moves to `/compare` and the delivery check takes `/speed`. Each tool owns its paths and its own domain types, and the principle that the comparison *is* the product is rewritten rather than worked around.
+
+The four principles that are about how the project works, not about what it builds, carry over unchanged to every tool: one finding one fix; a low false-positive rate beats broad coverage; we read, we do not touch; honest about what it did not see.
+
+Sharing is limited to what has no product meaning: the fetch layer, the design tokens, the severity badge, and the finding card. In particular `Finding` in `src/lib/types.ts` is not widened — its `category` union and its `'a' | 'b' | 'both'` site field are comparison concepts.
+
+### Consequences
+
+- `PRODUCT.md`, `README.md`, and `docs/index.md` are rewritten around two tools.
+- Two tools in one deployment, one `pnpm verify`, one release version.
+- A third tool is now cheap to add and expected to follow the same split.
+- The URL of the comparison tool changes. Nothing external links to it yet, so the cost is one line in the docs.
+
+### Rejected alternatives
+
+- **A second repository.** The fetch layer, the network boundary and its tests, the tokens, and the agent ledger would all be duplicated or extracted into a package. The two tools are one product for one audience.
+- **Folding the check into the comparison as a sixth finding category.** The owner asked for a separate tool, and the shapes genuinely differ: one tool compares two sites, the other scores one page. A shared `category` union would force every comparison screen to know about delivery.
+- **Keeping `/` as the comparison and hanging the second tool off a sub-path.** Smaller, but it makes one tool the front page and the other a footnote, which is not what the product is.
+
+## Decision: delivery is measured by this project, passively, with no new dependency (owner, 2026-12-02)
+
+### Context
+
+A performance score can come from three places: a third-party API, a local headless browser, or our own measurement of what a server sends. The project's network boundary already allows exactly the traffic the third option needs, and `rules.md` requires owner approval for any dependency.
+
+### Decision
+
+The delivery check measures what it can see over HTTP, through the existing `createFetcher()`: the document's arrival time (three serial GETs, the lowest of two warm samples after a discarded warm-up), the redirect chain, compression, cache headers, transferred bytes, request count, render-blocking head assets, and image sizes and formats. At most 27 requests per check, twelve of them `HEAD`.
+
+The score is four aspects — server 30, weight 25, delivery 25, images 20 — each a documented linear ramp, combined over the measured aspects only.
+
+Because nothing renders, **no Core Web Vital can be measured**, and the tool says so on the report page rather than in a footnote. The headline is labelled "Delivery score", not "Performance score": a reader who compares a performance score to Lighthouse, finds it disagrees, and concludes the tool is broken has been misled by the name, not by the number.
+
+Three undici behaviours were verified on Node v22.23.2 against a local gzip and brotli origin before the rules were written, because the compression rule and the whole weight aspect depend on them: `accept-encoding` is sent by default as `gzip, deflate` (not `br`, so the header is set explicitly); `content-encoding` is still readable after decompression; and `content-length` is the wire size, not the decoded size. An asset whose size cannot be established is recorded as unmeasured and excluded, never counted as zero.
+
+### Consequences
+
+- No API key, no quota, no per-check cost, and no client address sent to a third party.
+- A check finishes in seconds and runs offline against fixtures in the test suite.
+- The tool cannot report what most readers mean by "performance", and every screen has to say so.
+- Page weight is a lower bound, not a total: at most 24 assets, no fonts, no video, nothing referenced only from CSS.
+
+### Rejected alternatives
+
+- **The Google PageSpeed Insights API.** Real Lighthouse scores and CrUX field data, which is strictly better data. It needs an API key and a daily quota, it sends a client's address to Google on every check, and field data exists only for sites with enough traffic. The owner declined the key and the data transfer.
+- **Lighthouse or Puppeteer locally.** The most accurate option, because it actually renders. A ~300 MB browser dependency, a check measured in minutes, and a far heavier build — refused under `rules.md`, "Dependencies".
+- **Scoring from markup alone, with no requests.** Cheap and useless: nothing about bytes, compression, caching, or time can be known without asking the server.
+
+## Decision: the delivery check carries its own finding type and its own score arithmetic (plan-00002)
+
+`PerfFinding` is separate from `Finding`. `Finding.site` is `'a' | 'b' | 'both'`, which has no meaning for a one-page check, and widening `Finding.category` would edit three working comparison modules for nothing gained. The five field names the two share (`id`, `severity`, `title`, `detail`, `suggestion`) are kept identical, so `SeverityBadge` is reused untouched and a future merge is mechanical.
+
+An aspect that could not be measured is **excluded from the score's denominator** — not 100, which rewards a page for having nothing to measure, and not 0, which punishes a page for being text-only. Below two measured aspects there is no total and no grade, because a grade from one aspect is that aspect in disguise. A document that could not be read produces no score at all: an error page naming what happened, never an F, since an F caused by our own DNS blink is the worst thing this tool could report. This mirrors `SecurityRead.read`, which exists so that silence is never read as a pass.
+
+Rejected: scoring an unmeasured aspect as 100 (the grade silently inflates), and scoring it as 0 (a text-only page is marked down for text it does not have).
+
+## Decision: a held check is a discriminated union, and the store became generic to hold it (plan-00002)
+
+### Context
+
+Phase 6 needed a place to hold a finished speed check, the way `HeldScan` holds a finished scan. A
+check can also fail outright (the document could not be read at all), and that failure has to
+reach the report page without a score, an empty report, or a thrown error standing in for it.
+
+### Decision
+
+- **`HeldCheck` is a discriminated union**, not an optional-field bag: `{ ok: true; report: PerfReport }` or `{ ok: false; message: string }`, each carrying `id`, `createdAt`, and `url`. A reader that checks `ok` first can never read a failed check's absent `report` as an empty one, the trap an optional field invites.
+- **`createStore<T>({ ttlMs, max })` replaces the scan-only `Map`.** The expiry sweep and the eviction loop (oldest-first, using a `Map`'s own insertion order) now exist once. `holdScan`/`heldScan` keep their exact signatures, including the `now` parameter, so `scan.ts` and `tests/scan.test.ts` needed no change.
+- **The built-in `Omit` does not distribute over a union.** `Omit<HeldCheck, 'id' | 'createdAt'>` collapses to the keys common to both branches (`url`, `ok`), silently dropping `report` and `message`. `store.ts` defines a small distributive alias (`T extends unknown ? Omit<T, 'id' | 'createdAt'> : never`) so `hold()`'s parameter keeps both branches; it is a no-op for `HeldScan`, which is not a union.
+- **The check store holds at most 50, the same one-hour TTL as the scan store.** A check holds one measured page, not two 200-page snapshots, so it affords a higher cap at the same memory order of magnitude.
+- **A failed `runCheck` never throws and never invents a score.** `measurePage`'s `{ ok: false, message }` becomes `{ ok: false, message }` in the held check; `getCheck`'s `CheckView` carries it through so the report page (phase 7) renders an error, never a grade of F caused by the check's own failure to reach the site.
+
+### Consequences
+
+- `src/server/perf/check.ts` and `src/server/store.ts` are the only modules that know `HeldCheck`'s shape; `getCheckReport` returns null for a failed check, since there is no report to render.
+- A caller reconstructing `T` inside `createStore` needs one cast through `unknown`, commented at the site: TypeScript cannot see that spreading `HeldValue<T>` plus `id` and `createdAt` reconstructs exactly `T` when `T` is a bare generic parameter.
+
+### Rejected alternatives
+
+- **An optional-field `HeldCheck`** (`report?: PerfReport; message?: string`). It lets a successful check carry a stray `message` and a failed one carry a stray `report`, exactly the shape `typescript.md` asks modules to avoid.
+- **A separate, un-generified `checks` `Map` copy-pasted from `store.ts`'s original scan code.** It works, but the eviction loop and the TTL sweep would then exist twice, and the next tool would make it three.
 
 ## Pending decisions
 

@@ -7,9 +7,14 @@ dist/
 coverage/
 
 *.log
+# A fixture is test input, whatever it is named: the security checks read an exposed debug.log.
+!tests/fixtures/**/*.log
 .DS_Store
 .env
 .env.*
 !.env.example
 
 .llms/
+.claude/worktrees/
+# One developer's own permission answers, written by the tool, not a project setting.
+.claude/settings.local.json
