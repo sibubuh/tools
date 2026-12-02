@@ -114,7 +114,7 @@ function FilterLink({
 }) {
     return (
         <Link
-            to="/scan/$scanId"
+            to="/compare/$scanId"
             params={{ scanId }}
             search={(prev) => ({ ...prev, ...patch })}
             aria-current={active ? 'true' : undefined}

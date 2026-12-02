@@ -1,7 +1,7 @@
 ---
 status: approved
 created: 2026-12-02T11:40:00+07:00
-updated: 2026-12-02T11:40:00+07:00
+updated: 2026-12-02T10:18:06+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -10,7 +10,7 @@ references:
 phases:
   - id: 1
     title: The two tools get an index and their own paths
-    status: pending
+    status: committed (6c4fe5d)
   - id: 2
     title: The assets a page references
     status: pending

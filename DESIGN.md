@@ -47,8 +47,9 @@ The layout is one centred column at every width. Breakpoints only change how a r
 
 | Page | Width | Shape |
 | --- | --- | --- |
-| Scan form | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
-| Result | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
+| Tool index (`/`) | `max-w-xl` | One column: an `<h1>`, a one-line description, then one card per tool, each a link with the tool's name and one sentence on what it does. |
+| Scan form (`/compare`) | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
+| Result (`/compare/$scanId`) | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
 
 There is no category sidebar and no side-by-side diff at 1280px. Both are not built. The diff is inline at every width.
 

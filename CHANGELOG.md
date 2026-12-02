@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ## [Unreleased]
 
+### Changed
+
+- The comparison tool moved from `/` to `/compare`; `/` is now an index of the tools in this suite.
+
 ### Added
 
 - Compare two WordPress sites from a live address or a WordPress export (WXR), with the page inventory from the REST API, the sitemap, or the export.
