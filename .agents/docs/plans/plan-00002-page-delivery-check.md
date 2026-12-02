@@ -1,7 +1,7 @@
 ---
 status: approved
 created: 2026-12-02T11:40:00+07:00
-updated: 2026-12-02T10:43:00+07:00
+updated: 2026-12-02T13:10:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -22,10 +22,10 @@ phases:
     status: committed (0b43ddb)
   - id: 5
     title: Measure one page within the request budget
-    status: pending
+    status: committed (9da490b)
   - id: 6
     title: The check runs behind an authorized server function
-    status: pending
+    status: committed (a1ebea6)
   - id: 7
     title: The speed check has a form and a report page
     status: pending
