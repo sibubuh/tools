@@ -25,14 +25,15 @@ function ToolIndex() {
                 </p>
             </Link>
 
-            {/* The /speed route lands in phase 7; this card becomes a <Link> then. */}
-            <div className="flex flex-col gap-1 rounded border border-rule bg-card p-4 opacity-50">
+            <Link
+                to="/speed"
+                className="flex flex-col gap-1 rounded border border-rule bg-card p-4"
+            >
                 <h2 className="text-lg font-semibold text-ink">Check one page's delivery</h2>
                 <p className="text-sm text-muted">
                     Measure what one page sends and how it is delivered, and score it.
                 </p>
-                <p className="text-sm text-muted">Not built yet</p>
-            </div>
+            </Link>
         </main>
     )
 }

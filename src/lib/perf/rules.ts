@@ -549,7 +549,12 @@ function sample(urls: string[]): { listed: string; extra: string } {
     return { listed, extra: rest > 0 ? `, and ${rest} more` : '' }
 }
 
-function formatBytes(bytes: number): string {
+/**
+ * Bytes as a short human string: "512 B", "12 KB", or "1.4 MB". Exported so the report page shows
+ * the same figure the findings already quote.
+ * @since 0.2.0
+ */
+export function formatBytes(bytes: number): string {
     if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toFixed(1)} MB`
     if (bytes >= 1_000) return `${Math.round(bytes / 1000)} KB`
     return `${bytes} B`

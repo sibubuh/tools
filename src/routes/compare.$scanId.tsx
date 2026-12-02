@@ -7,7 +7,7 @@ import { PairTable } from '../components/PairTable'
 import { ScoreHeader } from '../components/ScoreHeader'
 import { SecurityMatrix } from '../components/SecurityMatrix'
 import { SiteSummary } from '../components/SiteSummary'
-import { getPairDiff, getScan } from '../server/scan'
+import { getPairDiff, getReport, getScan } from '../server/scan'
 
 // The URL holds the scan id (in the path), and the category, severity, and chosen pair (here).
 // A value that does not parse is dropped, not an error.
@@ -67,7 +67,7 @@ function ScanPage() {
                     Paired by {scan.match === 'strict' ? 'path' : 'title'}; up to {scan.maxPages}{' '}
                     pages per site.
                 </p>
-                <ReportDownload scanId={scanId} />
+                <ReportDownload id={scanId} fetchReport={getReport} />
             </header>
 
             <ScoreHeader findings={scan.findings} pairs={scan.pairs} />

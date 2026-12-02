@@ -6,7 +6,7 @@ A suite of tools that read a WordPress site and tell you what is worth fixing.
 
 **Compare two sites** (built). You give it two addresses. It reads what each site publishes, compares them page by page, and produces one list of problems: content that drifted, URLs that will cost you traffic, typos, SEO gaps, and security settings that are missing. Every item on the list says where the problem is, quotes the evidence, and names the fix.
 
-**Check one page's delivery** (planned, `.agents/docs/plans/plan-00002-page-delivery-check.md`). You give it one address. It reads what the server sends for that page and how it is delivered, and reports a score with findings that each name a fix.
+**Check one page's delivery** (built). You give it one address. It reads what the server sends for that page and how it is delivered, and reports a score with findings that each name a fix.
 
 ## Who it is for
 

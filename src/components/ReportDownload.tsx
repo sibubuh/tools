@@ -1,14 +1,23 @@
 import { useState } from 'react'
-import { getReport } from '../server/scan'
 
 type Format = 'md' | 'json'
+type Report = { filename: string; type: string; body: string }
 
 /**
- * Two buttons that save the scan's findings as a file. The file is made on the server at the click,
- * from the held result, and saved through a Blob the browser releases after the download starts.
+ * Two buttons that save a held result as a file. The file is made on the server at the click, from
+ * whatever `fetchReport` still holds for `id`, and saved through a Blob the browser releases after
+ * the download starts. Shared by the comparison tool (`getReport`) and the speed check
+ * (`getCheckReport`): both take the same `{ data: { id, format } }` shape and return the same file
+ * shape or null.
  * @since 0.1.0
  */
-export function ReportDownload({ scanId }: { scanId: string }) {
+export function ReportDownload({
+    id,
+    fetchReport,
+}: {
+    id: string
+    fetchReport: (opts: { data: { id: string; format: Format } }) => Promise<Report | null>
+}) {
     const [pending, setPending] = useState<Format | null>(null)
     const [failed, setFailed] = useState(false)
 
@@ -16,7 +25,7 @@ export function ReportDownload({ scanId }: { scanId: string }) {
         setPending(format)
         setFailed(false)
         try {
-            const report = await getReport({ data: { id: scanId, format } })
+            const report = await fetchReport({ data: { id, format } })
             if (report === null) {
                 setFailed(true)
                 return

@@ -16,6 +16,11 @@
     --color-info: light-dark(#2f5d8c, #9cc4ec);
     --color-info-surface: light-dark(#e6effa, #15263a);
 
+    /* Carries a delivery grade (A-F), never a severity: DESIGN.md pins critical/warning/info to
+       severity alone, so the grade needed its own token rather than borrowing one. */
+    --color-good: light-dark(#116630, #7dd995);
+    --color-good-surface: light-dark(#e3f6e9, #123821);
+
     --color-site-a: light-dark(#2b6e6a, #7fd0c9);
     --color-site-b: light-dark(#6a4c93, #c3a6e6);
 
