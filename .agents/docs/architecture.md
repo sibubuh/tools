@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-02T11:40:00+07:00
+updated: 2026-12-02T13:00:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -298,6 +298,32 @@ Three undici behaviours were verified on Node v22.23.2 against a local gzip and 
 An aspect that could not be measured is **excluded from the score's denominator** — not 100, which rewards a page for having nothing to measure, and not 0, which punishes a page for being text-only. Below two measured aspects there is no total and no grade, because a grade from one aspect is that aspect in disguise. A document that could not be read produces no score at all: an error page naming what happened, never an F, since an F caused by our own DNS blink is the worst thing this tool could report. This mirrors `SecurityRead.read`, which exists so that silence is never read as a pass.
 
 Rejected: scoring an unmeasured aspect as 100 (the grade silently inflates), and scoring it as 0 (a text-only page is marked down for text it does not have).
+
+## Decision: a held check is a discriminated union, and the store became generic to hold it (plan-00002)
+
+### Context
+
+Phase 6 needed a place to hold a finished speed check, the way `HeldScan` holds a finished scan. A
+check can also fail outright (the document could not be read at all), and that failure has to
+reach the report page without a score, an empty report, or a thrown error standing in for it.
+
+### Decision
+
+- **`HeldCheck` is a discriminated union**, not an optional-field bag: `{ ok: true; report: PerfReport }` or `{ ok: false; message: string }`, each carrying `id`, `createdAt`, and `url`. A reader that checks `ok` first can never read a failed check's absent `report` as an empty one, the trap an optional field invites.
+- **`createStore<T>({ ttlMs, max })` replaces the scan-only `Map`.** The expiry sweep and the eviction loop (oldest-first, using a `Map`'s own insertion order) now exist once. `holdScan`/`heldScan` keep their exact signatures, including the `now` parameter, so `scan.ts` and `tests/scan.test.ts` needed no change.
+- **The built-in `Omit` does not distribute over a union.** `Omit<HeldCheck, 'id' | 'createdAt'>` collapses to the keys common to both branches (`url`, `ok`), silently dropping `report` and `message`. `store.ts` defines a small distributive alias (`T extends unknown ? Omit<T, 'id' | 'createdAt'> : never`) so `hold()`'s parameter keeps both branches; it is a no-op for `HeldScan`, which is not a union.
+- **The check store holds at most 50, the same one-hour TTL as the scan store.** A check holds one measured page, not two 200-page snapshots, so it affords a higher cap at the same memory order of magnitude.
+- **A failed `runCheck` never throws and never invents a score.** `measurePage`'s `{ ok: false, message }` becomes `{ ok: false, message }` in the held check; `getCheck`'s `CheckView` carries it through so the report page (phase 7) renders an error, never a grade of F caused by the check's own failure to reach the site.
+
+### Consequences
+
+- `src/server/perf/check.ts` and `src/server/store.ts` are the only modules that know `HeldCheck`'s shape; `getCheckReport` returns null for a failed check, since there is no report to render.
+- A caller reconstructing `T` inside `createStore` needs one cast through `unknown`, commented at the site: TypeScript cannot see that spreading `HeldValue<T>` plus `id` and `createdAt` reconstructs exactly `T` when `T` is a bare generic parameter.
+
+### Rejected alternatives
+
+- **An optional-field `HeldCheck`** (`report?: PerfReport; message?: string`). It lets a successful check carry a stray `message` and a failed one carry a stray `report`, exactly the shape `typescript.md` asks modules to avoid.
+- **A separate, un-generified `checks` `Map` copy-pasted from `store.ts`'s original scan code.** It works, but the eviction loop and the TTL sweep would then exist twice, and the next tool would make it three.
 
 ## Pending decisions
 

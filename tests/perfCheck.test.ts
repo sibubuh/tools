@@ -1,0 +1,125 @@
+// The speed check's server functions, called directly. As tests/scan.test.ts does, `createServerFn`
+// is replaced with a stub that runs the zod validator then the handler, since the TanStack runtime
+// needs a live request context a unit test does not have. The fetcher is stubbed too, so no
+// request leaves the machine.
+
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Fetcher } from '../src/lib/types'
+import { stubFetcher, type StubFetcher } from './support/stub'
+
+const holder = vi.hoisted(() => ({ fetcher: null as Fetcher | null }))
+
+vi.mock('../src/server/http', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../src/server/http')>()),
+    createFetcher: () => {
+        if (holder.fetcher === null) throw new Error('the test set no fetcher')
+        return holder.fetcher
+    },
+}))
+
+vi.mock('@tanstack/react-start', () => ({
+    createServerFn: () => {
+        let parser: { parse(value: unknown): unknown } = { parse: (value) => value }
+        const builder = {
+            validator(schema: { parse(value: unknown): unknown }) {
+                parser = schema
+                return builder
+            },
+            handler(fn: (context: { data: unknown }) => unknown) {
+                return async (options: { data: unknown }) =>
+                    fn({ data: parser.parse(options.data) })
+            },
+        }
+        return builder
+    },
+}))
+
+import { getCheck, getCheckReport, runCheck } from '../src/server/perf/check'
+
+const HOGWARTS = 'https://hogwarts.test/great-hall'
+const PAGE = `<!doctype html><html lang="en"><head><title>Great Hall</title></head>
+<body><h1>Great Hall</h1><p>Four long tables ran the length of it.</p></body></html>`
+
+const authorized = { url: HOGWARTS, authorized: true as const }
+
+describe('runCheck, the authorization and the input', () => {
+    let fetcher: StubFetcher
+    beforeEach(() => {
+        fetcher = stubFetcher({ [HOGWARTS]: { body: PAGE } })
+        holder.fetcher = fetcher
+    })
+
+    it('refuses a request without the authorization, before any request is made', async () => {
+        const { authorized: _, ...unsigned } = authorized
+        // @ts-expect-error the input is deliberately invalid: the flag is missing
+        await expect(runCheck({ data: unsigned })).rejects.toThrow(/authorized/)
+        // @ts-expect-error the input is deliberately invalid: the flag is false
+        await expect(runCheck({ data: { ...authorized, authorized: false } })).rejects.toThrow(
+            /authorized/,
+        )
+        expect(fetcher.sent).toEqual([])
+    })
+
+    it('refuses a scheme other than http or https', async () => {
+        await expect(
+            runCheck({ data: { ...authorized, url: 'ftp://hogwarts.test' } }),
+        ).rejects.toThrow()
+        expect(fetcher.sent).toEqual([])
+    })
+
+    it('refuses a bare host with no scheme', async () => {
+        await expect(runCheck({ data: { ...authorized, url: 'hogwarts.test' } })).rejects.toThrow()
+        expect(fetcher.sent).toEqual([])
+    })
+})
+
+describe('runCheck and getCheck, a measured page', () => {
+    beforeEach(() => {
+        holder.fetcher = stubFetcher({ [HOGWARTS]: { body: PAGE } })
+    })
+
+    it('holds a report by id, readable through getCheck', async () => {
+        const { id } = await runCheck({ data: authorized })
+        expect(id).toMatch(/^[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}$/)
+
+        const view = await getCheck({ data: { id } })
+        expect(view?.ok).toBe(true)
+        if (view?.ok !== true) return
+        expect(view.url).toBe(HOGWARTS)
+        expect(view.report.measurement.requestedUrl).toBe(HOGWARTS)
+        expect(view.report.score).toBeDefined()
+    })
+
+    it('downloads the report as Markdown or JSON', async () => {
+        const { id } = await runCheck({ data: authorized })
+
+        const md = await getCheckReport({ data: { id, format: 'md' } })
+        expect(md?.type).toBe('text/markdown')
+        expect(md?.body).toContain('# Delivery check')
+
+        const json = await getCheckReport({ data: { id, format: 'json' } })
+        expect(json?.type).toBe('application/json')
+        expect(JSON.parse(json?.body ?? '')).toHaveProperty('measurement')
+    })
+})
+
+describe('runCheck, a document that could not be read', () => {
+    it('holds the failure message, with no score, rather than inventing one', async () => {
+        holder.fetcher = stubFetcher({ [HOGWARTS]: { failure: 'timeout' } })
+        const { id } = await runCheck({ data: authorized })
+
+        const view = await getCheck({ data: { id } })
+        expect(view?.ok).toBe(false)
+        if (view?.ok !== false) return
+        expect(view.message).toContain('timeout')
+        expect(await getCheckReport({ data: { id, format: 'md' } })).toBeNull()
+    })
+})
+
+describe('getCheck, an unknown or malformed id', () => {
+    it('returns null for an unknown id, and refuses a malformed one', async () => {
+        const unknown = '00000000-0000-4000-8000-000000000000'
+        expect(await getCheck({ data: { id: unknown } })).toBeNull()
+        await expect(getCheck({ data: { id: 'not-an-id' } })).rejects.toThrow()
+    })
+})
