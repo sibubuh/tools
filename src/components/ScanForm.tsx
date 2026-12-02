@@ -25,12 +25,20 @@ export function ScanForm() {
 
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
-        // The button is disabled until the box is checked; the server refuses the request anyway.
-        if (!authorized) return
-        const a = toInput(siteA)
-        const b = toInput(siteB)
+        const a = toSiteInput(siteA)
+        const b = toSiteInput(siteB)
         if (a === null || b === null) {
-            setError('Give both sites: a URL, or a WordPress export file.')
+            setError('Give both sites: an address, or a WordPress export file.')
+            return
+        }
+        if (!Number.isInteger(maxPages) || maxPages < 1 || maxPages > 200) {
+            setError('Pages per site is a whole number between 1 and 200.')
+            return
+        }
+        if (!authorized) {
+            setError(
+                'Confirm you are authorized to scan both sites. The server refuses without it.',
+            )
             return
         }
         setPending(true)
@@ -48,7 +56,7 @@ export function ScanForm() {
     }
 
     return (
-        <form onSubmit={onSubmit} className="mx-auto flex max-w-xl flex-col gap-6 p-6">
+        <form onSubmit={onSubmit} noValidate className="mx-auto flex max-w-xl flex-col gap-6 p-6">
             <header>
                 <h1 className="text-2xl font-semibold text-ink">Compare two WordPress sites</h1>
                 <p className="mt-1 text-sm text-muted">
@@ -120,7 +128,7 @@ export function ScanForm() {
 
             <button
                 type="submit"
-                disabled={!authorized || pending}
+                disabled={pending}
                 className="rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50"
             >
                 {pending ? 'Reading both sites…' : 'Run the scan'}
@@ -191,9 +199,16 @@ function SiteFieldset({
     )
 }
 
-function toInput(field: SiteField): SiteInput | null {
+/**
+ * One site field as the server takes it, or null when the field is still empty. A typed address
+ * without a scheme is read as `https://`, the scheme the server's schema asks for.
+ * @since 0.1.0
+ */
+export function toSiteInput(field: SiteField): SiteInput | null {
     if (field.mode === 'url') {
-        return field.origin.trim() === '' ? null : { kind: 'url', origin: field.origin.trim() }
+        const typed = field.origin.trim()
+        if (typed === '') return null
+        return { kind: 'url', origin: /^https?:\/\//i.test(typed) ? typed : `https://${typed}` }
     }
     return field.xml === null ? null : { kind: 'wxr', xml: field.xml }
 }
