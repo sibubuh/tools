@@ -238,7 +238,10 @@ async function attemptOnce(
         const response = await fetch(url, {
             method,
             redirect: 'manual',
-            headers: { 'user-agent': USER_AGENT },
+            // Node's fetch sends `gzip, deflate` by default and omits `br`; set it explicitly so a
+            // brotli-only origin is read as compressed, not silently passed through as if it had no
+            // compression configured at all.
+            headers: { 'user-agent': USER_AGENT, 'accept-encoding': 'gzip, deflate, br' },
             signal,
         })
         const headers = Object.fromEntries(response.headers)

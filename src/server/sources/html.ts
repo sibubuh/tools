@@ -82,9 +82,13 @@ export function plainText(html: string): string {
     return load(html, {}, false).text().replace(/\s+/g, ' ').trim()
 }
 
-// Decodes the bytes once. The declared charset wins; a page that declares UTF-8 but is not is read
-// as windows-1252 and says so, rather than showing replacement characters.
-function decodeHtml(
+/**
+ * Decodes the bytes once. The declared charset wins; a page that declares UTF-8 but is not is read
+ * as windows-1252 and says so, rather than showing replacement characters. Exported so the speed
+ * check's own HTML read shares one decode rather than growing a second one.
+ * @since 0.2.0
+ */
+export function decodeHtml(
     bytes: Uint8Array,
     contentType: string | null,
     url: string,

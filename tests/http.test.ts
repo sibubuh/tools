@@ -56,6 +56,7 @@ describe('method refusal', () => {
         await createFetcher().send({ method: 'GET', url: 'http://192.0.2.10/' })
         expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual({
             'user-agent': 'sibubuh-tools (+https://github.com/sibubuh/tools)',
+            'accept-encoding': 'gzip, deflate, br',
         })
     })
 })
