@@ -1,0 +1,8 @@
+[02-Dec-2026 09:14:22 UTC] PHP Warning:  Undefined array key "founder" in /var/www/hogwarts.test/wp-content/themes/hogwarts/functions.php on line 212
+[02-Dec-2026 09:14:22 UTC] PHP Notice:  Trying to access array offset on value of type null in /var/www/hogwarts.test/wp-content/plugins/sorting-hat/sorting-hat.php on line 58
+[02-Dec-2026 09:15:03 UTC] PHP Deprecated:  Creation of dynamic property House::$points is deprecated in /var/www/hogwarts.test/wp-content/themes/hogwarts/class-house.php on line 40
+[02-Dec-2026 09:16:47 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function floo_network() in /var/www/hogwarts.test/wp-content/plugins/floo-network/floo-network.php:17
+Stack trace:
+#0 /var/www/hogwarts.test/wp-content/plugins/floo-network/floo-network.php(9): register_floo_route()
+#1 {main}
+  thrown in /var/www/hogwarts.test/wp-content/plugins/floo-network/floo-network.php on line 17
