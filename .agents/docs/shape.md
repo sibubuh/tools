@@ -17,7 +17,7 @@ Status is what the tree holds today. A row marked "not built" names the `plan-00
 | `.llms/plans/` | built | Claude Code's own plan-mode scratch files. Git-ignored. Not the ledger; the ledger is `.agents/docs/plans/`. |
 | `README.md`, `PRODUCT.md`, `DESIGN.md` | built | Human docs: what the tool is and how to run it; purpose and principles; tokens and layout. `DESIGN.md` describes the screens as built. |
 | `package.json`, `pnpm-lock.yaml` | built | The package `sibubuh-tools`, version 0.1.0, private, ESM. Every dependency is pinned exactly. Approved dependencies are listed in `rules.md` ("Dependencies"). |
-| `vite.config.ts` | built | Vite with the TanStack Start plugin (`tanstackStart()`) and the Tailwind plugin (`tailwindcss()`). |
+| `vite.config.ts` | built | Vite with the Tailwind plugin (`tailwindcss()`), the TanStack Start plugin (`tanstackStart()`), and the React plugin (`viteReact()`), in that order. |
 | `tsconfig.json` | built | TypeScript, strict. Includes `src`, `tests`, and the two config files. Types: `node`, `vite/client`. |
 | `vitest.config.ts` | built | Vitest, node environment, tests discovered under `tests/**/*.test.ts`. |
 | `biome.json` | built | Format and lint. Four-space indent, single quotes, no semicolons, trailing commas. `noExplicitAny` is an error. `routeTree.gen.ts` is excluded. CSS is parsed with Tailwind directives on (`css.parser.tailwindDirectives`), so `@theme` and `@import "tailwindcss"` format. |
@@ -49,7 +49,7 @@ Tests and fixtures are added with their modules, one test file per pure module. 
 
 - Node 22 and pnpm 10. Checked 2026-11-30: Node v22.23.2, pnpm 10.34.5. The `packageManager` field in `package.json` pins pnpm.
 - TypeScript 7.0.2 (`typescript`, the native port). `tsc --noEmit` and the route-tree generation both run on it.
-- TanStack Start 1.170.0 with `@tanstack/react-router` 1.170.46. Start's Vite plugin generates the route tree itself, so `@tanstack/router-plugin` and `@vitejs/plugin-react` are not installed.
+- TanStack Start 1.170.0 with `@tanstack/react-router` 1.170.46. Start's Vite plugin generates the route tree itself, so `@tanstack/router-plugin` is not installed. `@vitejs/plugin-react` 6.3.0 is: `@tanstack/react-start` 1.170.0 pins `@tanstack/start-plugin-core` 1.173.0, whose dev client entry refuses to load unless `/@react-refresh` resolves. Without it `pnpm dev` serves a page that never hydrates, so every form on it is dead while the build and the preview stay green.
 - Vite 8.4.0 (Start's peer range is `>=8.0.0`), React 19.3.1, Tailwind CSS 4.3.5 with `@tailwindcss/vite`.
 - Biome 2.6.9 for formatting and linting, configured in `biome.json`. Vitest 5.1.2 for tests.
 - `@types/node` is pinned to the Node 22 line (22.20.7). `@types/react` and `@types/react-dom` are pinned to the React 19 line.
