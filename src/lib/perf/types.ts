@@ -51,6 +51,9 @@ export type MarkupFacts = {
     // Applying `<link rel=stylesheet>` in `<head>`.
     headStylesheets: number
     blockingHeadScripts: number
+    // Inline `<head>` script blocks large enough to delay parsing; the small ones WordPress emits
+    // in quantity are not counted.
+    heavyInlineHeadScripts: number
     images: { total: number; lazy: number; withDimensions: number; withDataSrc: number }
 }
 

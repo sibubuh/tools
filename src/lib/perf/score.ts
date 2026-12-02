@@ -97,7 +97,9 @@ function cachingComponent(m: PageMeasurement): number | null {
         const maxAge = match?.[1] === undefined ? null : Number(match[1])
         return !(maxAge !== null && maxAge >= THRESHOLDS.cacheMaxAgeSeconds)
     }).length
-    return ramp(uncached, 0, 12)
+    // A share, not a count: a count would score a page well for referencing few assets, which the
+    // weight aspect already measures, and would punish a well-cached page for being large.
+    return (100 * (m.assets.length - uncached)) / m.assets.length
 }
 
 function renderBlockingComponent(m: PageMeasurement): number | null {
@@ -111,7 +113,9 @@ function integrityComponent(m: PageMeasurement): number | null {
     const broken = brokenAssetFindings(
         m.assets.map((a) => ({ url: a.url, status: a.status, failure: a.failure })),
     ).length
-    return ramp(broken, 0, 3)
+    // A share, for the same reason caching is one: one dead asset among twenty is a smaller fault
+    // than one among three, and this component carries the smallest weight of the four.
+    return (100 * (m.assets.length - broken)) / m.assets.length
 }
 
 /**

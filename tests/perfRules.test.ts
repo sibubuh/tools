@@ -526,6 +526,7 @@ describe('perfFindings', () => {
                 referencedCount: 1,
                 headStylesheets: 0,
                 blockingHeadScripts: 0,
+                heavyInlineHeadScripts: 0,
                 images: { total: 1, lazy: 0, withDimensions: 0, withDataSrc: 0 },
             },
             assets: [asset],

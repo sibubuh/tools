@@ -13,6 +13,13 @@ import type { AssetKind, AssetReference, MarkupFacts } from './types'
  */
 export const ASSET_BUDGET = { stylesheets: 6, scripts: 6, images: 12 } as const
 
+/**
+ * The size at which an inline `<head>` script counts as blocking. Below it a block is one of the
+ * many small ones WordPress emits, and counting those would report every site.
+ * @since 0.2.0
+ */
+export const HEAVY_INLINE_SCRIPT_BYTES = 2048
+
 const MODERN_IMAGE_TYPE = /^image\/(webp|avif)$/i
 
 /**
@@ -27,6 +34,7 @@ export function markupFacts(html: string, pageUrl: string): MarkupFacts {
     let referencedCount = 0
     let headStylesheets = 0
     let blockingHeadScripts = 0
+    let heavyInlineHeadScripts = 0
     let imagesTotal = 0
     let imagesLazy = 0
     let imagesWithDimensions = 0
@@ -79,6 +87,13 @@ export function markupFacts(html: string, pageUrl: string): MarkupFacts {
             modernSibling: false,
         })
         referencedCount++
+    })
+
+    // An inline head script blocks parsing like an external one, and it is never requested, so it
+    // is counted here rather than carried as a reference. Small blocks are skipped: WordPress emits
+    // many tiny ones and counting those would report every site.
+    $('head script:not([src])').each((_, el) => {
+        if (($(el).html() ?? '').length >= HEAVY_INLINE_SCRIPT_BYTES) heavyInlineHeadScripts++
     })
 
     $('img').each((_, el) => {
@@ -155,6 +170,7 @@ export function markupFacts(html: string, pageUrl: string): MarkupFacts {
         referencedCount,
         headStylesheets,
         blockingHeadScripts,
+        heavyInlineHeadScripts,
         images: {
             total: imagesTotal,
             lazy: imagesLazy,

@@ -23,6 +23,7 @@ const EMPTY_MARKUP: MarkupFacts = {
     referencedCount: 0,
     headStylesheets: 0,
     blockingHeadScripts: 0,
+    heavyInlineHeadScripts: 0,
     images: { total: 0, lazy: 0, withDimensions: 0, withDataSrc: 0 },
 }
 
@@ -170,6 +171,7 @@ describe('perfScore: perfect and worst case', () => {
                 referencedCount: 2,
                 headStylesheets: 1,
                 blockingHeadScripts: 0,
+                heavyInlineHeadScripts: 0,
                 images: { total: 1, lazy: 0, withDimensions: 1, withDataSrc: 0 },
             },
             assets: [scriptAsset(), imageAsset()],
@@ -218,6 +220,7 @@ describe('perfScore: perfect and worst case', () => {
                 referencedCount: 150,
                 headStylesheets: 10,
                 blockingHeadScripts: 10,
+                heavyInlineHeadScripts: 0,
                 images: { total: 1, lazy: 0, withDimensions: 0, withDataSrc: 0 },
             },
             assets: [...junk, heavyImage],
@@ -259,6 +262,7 @@ describe('perfScore: honest degradation', () => {
                 referencedCount: 1,
                 headStylesheets: 0,
                 blockingHeadScripts: 0,
+                heavyInlineHeadScripts: 0,
                 images: { total: 1, lazy: 0, withDimensions: 0, withDataSrc: 0 },
             },
             assets: [scriptAsset(), refused],
@@ -304,6 +308,7 @@ describe('perfScore: honest degradation', () => {
             ...EMPTY_MARKUP,
             headStylesheets: 10,
             blockingHeadScripts: 10,
+            heavyInlineHeadScripts: 0,
         }
         const withBadRenderBlocking = deliveryScore(
             measurementOf({ markup: busyMarkup, assets: goodAssets }),
@@ -322,6 +327,7 @@ describe('perfScore: the two unscored rules never move the total', () => {
                 referencedCount: 1,
                 headStylesheets: 0,
                 blockingHeadScripts: 0,
+                heavyInlineHeadScripts: 0,
                 images: { total: 1, lazy: 0, withDimensions: 1, withDataSrc: 0 },
             },
             assets: [imageAsset()],
@@ -332,6 +338,7 @@ describe('perfScore: the two unscored rules never move the total', () => {
                 referencedCount: 1,
                 headStylesheets: 0,
                 blockingHeadScripts: 0,
+                heavyInlineHeadScripts: 0,
                 images: { total: 1, lazy: 1, withDimensions: 0, withDataSrc: 1 },
             },
             assets: [

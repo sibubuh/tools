@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ASSET_BUDGET, assetBudget, markupFacts } from '../src/lib/perf/assets'
+import {
+    ASSET_BUDGET,
+    HEAVY_INLINE_SCRIPT_BYTES,
+    assetBudget,
+    markupFacts,
+} from '../src/lib/perf/assets'
 
 const PAGE_URL = 'https://hogwarts.test/great-hall'
 
@@ -15,6 +20,25 @@ describe('markupFacts', () => {
             expect.objectContaining({ url: 'https://hogwarts.test/app.js', blocking: true }),
         ])
         expect(facts.blockingHeadScripts).toBe(1)
+    })
+
+    it('counts a large inline head script but not a small one, and never as a reference', () => {
+        const heavy = `const houses = '${'Gryffindor Hufflepuff Ravenclaw Slytherin '.repeat(60)}'`
+        const html = `<html><head>
+            <script>const founder = 'Helga Hufflepuff'</script>
+            <script>${heavy}</script>
+        </head><body></body></html>`
+        const facts = markupFacts(html, PAGE_URL)
+        expect(heavy.length).toBeGreaterThanOrEqual(HEAVY_INLINE_SCRIPT_BYTES)
+        expect(facts.heavyInlineHeadScripts).toBe(1)
+        expect(facts.references).toEqual([])
+        expect(facts.referencedCount).toBe(0)
+    })
+
+    it('does not count a large inline script outside the head', () => {
+        const heavy = `const spells = '${'Expecto Patronum '.repeat(200)}'`
+        const html = `<html><head></head><body><script>${heavy}</script></body></html>`
+        expect(markupFacts(html, PAGE_URL).heavyInlineHeadScripts).toBe(0)
     })
 
     it('counts an applying head stylesheet but not a print one as blocking', () => {

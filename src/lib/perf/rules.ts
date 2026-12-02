@@ -315,8 +315,9 @@ export function legacyImageFormatFinding(images: ImageFormat[]): PerfFinding | n
 
 /**
  * Head scripts that block rendering: an external `<script src>` with no `async`, `defer`, or
- * `module`, plus heavy inline head script blocks. `heavyInlineBlocks` is supplied by the caller;
- * `MarkupFacts` does not carry inline script sizes, so a caller with no such measurement passes 0.
+ * `module`, plus heavy inline head script blocks. One blocking script is often deliberate and
+ * correct (a consent manager, an anti-flicker snippet), so one or two reads `info`, never a
+ * warning.
  * @since 0.2.0
  */
 export function renderBlockingScriptFinding(
@@ -515,9 +516,10 @@ export function perfFindings(m: PageMeasurement): PerfFinding[] {
         })),
     )
     if (legacy) findings.push(legacy)
-    // `MarkupFacts` carries no inline-script byte count, so the inline-block component of this
-    // rule is always 0 until that measurement exists; only the external head-script count is live.
-    const renderBlocking = renderBlockingScriptFinding(m.markup?.blockingHeadScripts ?? 0, 0)
+    const renderBlocking = renderBlockingScriptFinding(
+        m.markup?.blockingHeadScripts ?? 0,
+        m.markup?.heavyInlineHeadScripts ?? 0,
+    )
     if (renderBlocking) findings.push(renderBlocking)
     const headStylesheets = headStylesheetsFinding(m.markup?.headStylesheets ?? 0)
     if (headStylesheets) findings.push(headStylesheets)
