@@ -165,6 +165,9 @@ export type ScanInput = {
 export type FetchRequest = {
     method: string
     url: string
+    // Sent as the request's `accept` header when present; omitted sends no `accept` header, as
+    // every request did before this field existed.
+    accept?: string
 }
 
 /**

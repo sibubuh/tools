@@ -52,7 +52,9 @@ export function createFetcher(options: { timeoutMs?: number } = {}): Fetcher {
                 throw new Error(`refused method ${request.method}: only GET and HEAD are sent`)
             }
             const method = request.method
-            return slot(() => followChain(method, request.url, allowPrivateInitial, timeoutMs))
+            return slot(() =>
+                followChain(method, request.url, request.accept, allowPrivateInitial, timeoutMs),
+            )
         },
     }
 }
@@ -113,6 +115,7 @@ function hextets(literal: string): number[] | null {
 async function followChain(
     method: string,
     startUrl: string,
+    accept: string | undefined,
     allowPrivateInitial: boolean,
     timeoutMs: number,
 ): Promise<FetchOutcome> {
@@ -133,7 +136,7 @@ async function followChain(
     let current = start
     for (;;) {
         const allowPrivate = redirects.length === 0 && allowPrivateInitial
-        const attempt = await attemptWithRetry(method, current, allowPrivate, timeoutMs)
+        const attempt = await attemptWithRetry(method, current, accept, allowPrivate, timeoutMs)
 
         if (attempt.kind === 'failure') {
             return {
@@ -214,12 +217,13 @@ export function sameSite(a: URL, b: URL): boolean {
 async function attemptWithRetry(
     method: string,
     url: URL,
+    accept: string | undefined,
     allowPrivate: boolean,
     timeoutMs: number,
 ): Promise<Attempt> {
-    const first = await attemptOnce(method, url, allowPrivate, timeoutMs)
+    const first = await attemptOnce(method, url, accept, allowPrivate, timeoutMs)
     if (first.kind === 'failure' && first.reason === 'network') {
-        return attemptOnce(method, url, allowPrivate, timeoutMs)
+        return attemptOnce(method, url, accept, allowPrivate, timeoutMs)
     }
     return first
 }
@@ -227,6 +231,7 @@ async function attemptWithRetry(
 async function attemptOnce(
     method: string,
     url: URL,
+    accept: string | undefined,
     allowPrivate: boolean,
     timeoutMs: number,
 ): Promise<Attempt> {
@@ -241,7 +246,11 @@ async function attemptOnce(
             // Node's fetch sends `gzip, deflate` by default and omits `br`; set it explicitly so a
             // brotli-only origin is read as compressed, not silently passed through as if it had no
             // compression configured at all.
-            headers: { 'user-agent': USER_AGENT, 'accept-encoding': 'gzip, deflate, br' },
+            headers: {
+                'user-agent': USER_AGENT,
+                'accept-encoding': 'gzip, deflate, br',
+                ...(accept === undefined ? {} : { accept }),
+            },
             signal,
         })
         const headers = Object.fromEntries(response.headers)

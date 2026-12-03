@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T11:28:11+07:00
+updated: 2026-12-03T13:10:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -16,7 +16,7 @@ phases:
     status: committed (01baa3c)
   - id: 2
     title: DNS records, a TLS handshake, and a declared accept header
-    status: pending
+    status: committed
   - id: 3
     title: The SEO tab
     status: pending
@@ -283,12 +283,12 @@ touching the rest.
 
 | Case | Where | Status |
 | --- | --- | --- |
-| `fetch(` appears only in `src/server/http.ts` | `tests/repo.test.ts` | pending |
-| `node:tls` appears only in `src/server/tls.ts` | `tests/repo.test.ts` | pending |
-| `node:dns/promises` appears only in `src/server/http.ts` and `src/server/dns.ts` | `tests/repo.test.ts` | pending |
-| `vi.mock('node:dns/promises')` stubs the resolver, as `tests/http.test.ts:5-6` already does | `tests/auditDns.test.ts` | pending |
-| A resolver timeout becomes a gap string, never an empty array | `tests/auditDns.test.ts` | pending |
-| `localhost` is refused before any query | `tests/auditDns.test.ts` | pending |
+| `fetch(` appears only in `src/server/http.ts` | `tests/repo.test.ts` | done |
+| `node:tls` appears only in `src/server/tls.ts` | `tests/repo.test.ts` | done |
+| `node:dns/promises` appears only in `src/server/http.ts` and `src/server/dns.ts` | `tests/repo.test.ts` | done |
+| `vi.mock('node:dns/promises')` stubs the resolver, as `tests/http.test.ts:5-6` already does | `tests/auditDns.test.ts` | done |
+| A resolver timeout becomes a gap string, never an empty array | `tests/auditDns.test.ts` | done |
+| `localhost` is refused before any query | `tests/auditDns.test.ts` | done |
 | A private A record is `critical` | `tests/auditDns.test.ts` | pending |
 | A missing MX record is `info` | `tests/auditDns.test.ts` | pending |
 | A single NS record is `warning` | `tests/auditDns.test.ts` | pending |
@@ -296,7 +296,7 @@ touching the rest.
 | The rules run over a `CertificateFacts` literal; no test opens a socket | `tests/auditTls.test.ts` | pending |
 | Expiry boundaries at 13/14/29/30 days | `tests/auditTls.test.ts` | pending |
 | A SAN mismatch is `critical` | `tests/auditTls.test.ts` | pending |
-| `rejectUnauthorized: false` is asserted by reading the connect options | `tests/auditTls.test.ts` | pending |
+| `rejectUnauthorized: false` is asserted by reading the connect options | `tests/auditTls.test.ts` | done |
 | TLS 1.0/1.1 is `warning` | `tests/auditTls.test.ts` | pending |
 | A self-signed chain is `warning`, not `critical` | `tests/auditTls.test.ts` | pending |
 | The RDAP label walk stops at 2 requests | `tests/auditDomain.test.ts` | pending |
