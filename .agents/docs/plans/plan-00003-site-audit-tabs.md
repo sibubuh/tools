@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T15:30:00+07:00
+updated: 2026-12-03T17:10:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -25,7 +25,7 @@ phases:
     status: committed (eba060a)
   - id: 5
     title: The DNS tab
-    status: pending
+    status: committed
   - id: 6
     title: The SSL tab
     status: pending
@@ -289,10 +289,10 @@ touching the rest.
 | `vi.mock('node:dns/promises')` stubs the resolver, as `tests/http.test.ts:5-6` already does | `tests/auditDns.test.ts` | done |
 | A resolver timeout becomes a gap string, never an empty array | `tests/auditDns.test.ts` | done |
 | `localhost` is refused before any query | `tests/auditDns.test.ts` | done |
-| A private A record is `critical` | `tests/auditDns.test.ts` | pending |
-| A missing MX record is `info` | `tests/auditDns.test.ts` | pending |
-| A single NS record is `warning` | `tests/auditDns.test.ts` | pending |
-| A TXT/SPF record is reported, never judged | `tests/auditDns.test.ts` | pending |
+| A private A record is `critical` | `tests/auditDns.test.ts` | done |
+| A missing MX record is `info` | `tests/auditDns.test.ts` | done |
+| A single NS record is `warning` | `tests/auditDns.test.ts` | done |
+| A TXT/SPF record is reported, never judged | `tests/auditDns.test.ts` | done |
 | The rules run over a `CertificateFacts` literal; no test opens a socket | `tests/auditTls.test.ts` | pending |
 | Expiry boundaries at 13/14/29/30 days | `tests/auditTls.test.ts` | pending |
 | A SAN mismatch is `critical` | `tests/auditTls.test.ts` | pending |

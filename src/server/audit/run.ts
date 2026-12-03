@@ -12,6 +12,7 @@ import type { AuditFinding, AuditReport } from '../../lib/audit/types'
 import { reportOf } from '../../lib/perf'
 import { toPerfJson, toPerfMarkdown } from '../../lib/perf/report'
 import type { Fetcher, LivePage, PageRef } from '../../lib/types'
+import { lookupRecords } from '../dns'
 import { createFetcher } from '../http'
 import { type MeasureOutcome, measurePage } from '../perf/measure'
 import { checkSecurity } from '../security'
@@ -84,12 +85,15 @@ export const getAuditReport = createServerFn({ method: 'GET' })
 
 // One fresh fetcher per audit: an audit is one site, and the measurement, the security probes, and
 // the SEO reads together stay well inside the network boundary, with no other scan or audit to
-// share slots with.
+// share slots with. The DNS records are read first and alone: they go to the resolver, never to
+// the audited site, so they cost nothing against the HTTP budget and can run before any request
+// reaches the site at all.
 async function audit(
     url: string,
 ): Promise<
     { url: string; ok: true; report: AuditReport } | { url: string; ok: false; message: string }
 > {
+    const dns = await lookupRecords(new URL(url).hostname)
     const fetcher = createFetcher()
     const outcome = await measurePage(fetcher, url)
     if (!outcome.ok) return { url, ok: false, message: outcome.message }
@@ -111,6 +115,7 @@ async function audit(
             performance,
             securityFindings,
             seo,
+            dns,
         ),
     }
 }

@@ -4,6 +4,7 @@ import { AspectBreakdown } from '../components/AspectBreakdown'
 import { AuditFindingList } from '../components/AuditFindingList'
 import { AuditScoreHeader } from '../components/AuditScoreHeader'
 import { AuditTabs } from '../components/AuditTabs'
+import { DnsRecordTable } from '../components/DnsRecordTable'
 import { MeasurementTable } from '../components/MeasurementTable'
 import { ReportDownload } from '../components/ReportDownload'
 import { CATEGORY_LABEL } from '../lib/audit/tabs'
@@ -93,6 +94,15 @@ function AuditPage() {
                         <MeasurementTable measurement={report.performance.measurement} />
                     </section>
                 </>
+            ) : null}
+
+            {tab === 'dns' && report.dns !== null ? (
+                <section aria-labelledby="dns-heading" className="flex flex-col gap-3">
+                    <h2 id="dns-heading" className="text-lg font-semibold text-ink">
+                        Records
+                    </h2>
+                    <DnsRecordTable records={report.dns} />
+                </section>
             ) : null}
 
             <section aria-labelledby="findings-heading" className="flex flex-col gap-3">

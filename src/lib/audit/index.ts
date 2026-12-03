@@ -1,7 +1,9 @@
 // Assembles one site's audit report from what each category's own module measured. Pure: no I/O,
 // no clock — `checkedAt` and every measured report are passed in by the caller.
 
+import type { DnsRecords } from '../../server/dns'
 import type { PerfFinding, PerfReport } from '../perf/types'
+import { dnsFindingsOf } from './dns'
 import { CATEGORY_WEIGHTS, auditScore, scoreFromFindings } from './score'
 import type { AuditFinding, AuditReport, CategoryScore } from './types'
 
@@ -13,7 +15,8 @@ const DEDUCTION_WHY =
  * page could not be measured at all, which leaves the audit with no performance category rather
  * than a score of zero. `seoFindings` and `securityFindings` are null the same way: `seoFindings`
  * when the document could not be parsed for its head and body, `securityFindings` when the home
- * page was never read; `dns` and `ssl` are added by later phases.
+ * page was never read; `dns` carries the resolved records, scored from the DNS category's own
+ * rules; `ssl` and `domain` are added by later phases.
  * @since 0.2.0
  */
 export function auditReportOf(
@@ -22,6 +25,7 @@ export function auditReportOf(
     performance: PerfReport | null,
     securityFindings: AuditFinding[] | null,
     seoFindings: AuditFinding[] | null,
+    dns: DnsRecords | null,
 ): AuditReport {
     const categories: CategoryScore[] = []
     const findings: AuditFinding[] = []
@@ -56,7 +60,18 @@ export function auditReportOf(
         findings.push(...seoFindings)
     }
 
-    return { url, checkedAt, findings, score: auditScore(categories), performance }
+    if (dns !== null) {
+        const dnsFindings = dnsFindingsOf(dns)
+        categories.push({
+            category: 'dns',
+            score: scoreFromFindings(dnsFindings),
+            weight: CATEGORY_WEIGHTS.dns,
+            why: DEDUCTION_WHY,
+        })
+        findings.push(...dnsFindings)
+    }
+
+    return { url, checkedAt, findings, score: auditScore(categories), performance, dns }
 }
 
 function performanceFindingOf(finding: PerfFinding): AuditFinding {

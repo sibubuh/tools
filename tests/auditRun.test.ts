@@ -1,13 +1,31 @@
 // The site audit's server functions, called directly. As tests/scan.test.ts does, `createServerFn`
 // is replaced with a stub that runs the zod validator then the handler, since the TanStack runtime
-// needs a live request context a unit test does not have. The fetcher is stubbed too, so no
-// request leaves the machine.
+// needs a live request context a unit test does not have. The fetcher and the DNS resolver are
+// both stubbed, so no request and no query leaves the machine.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Fetcher } from '../src/lib/types'
 import { stubFetcher, type StubFetcher } from './support/stub'
 
 const holder = vi.hoisted(() => ({ fetcher: null as Fetcher | null }))
+
+// Every field answers with a gap, the same shape a name with no DNS records at all would produce;
+// the audit's own DNS findings are covered by tests/auditDns.test.ts, not here.
+const dnsResolver = vi.hoisted(() => ({
+    resolve4: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+    resolve6: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+    resolveCname: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+    resolveMx: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+    resolveNs: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+    resolveTxt: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+    resolveSoa: vi.fn().mockRejectedValue(new Error('stubbed: no resolver in this test')),
+}))
+vi.mock('node:dns/promises', () => ({
+    // A plain function, not an arrow: `new Resolver(...)` needs a constructor.
+    Resolver: vi.fn(function Resolver() {
+        return dnsResolver
+    }),
+}))
 
 vi.mock('../src/server/http', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../src/server/http')>()),

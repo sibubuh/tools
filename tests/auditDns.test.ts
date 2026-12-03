@@ -18,6 +18,8 @@ vi.mock('node:dns/promises', () => ({
     }),
 }))
 
+import { dnsFindingsOf } from '../src/lib/audit/dns'
+import type { DnsRecords } from '../src/server/dns'
 import { lookupRecords } from '../src/server/dns'
 
 afterEach(() => {
@@ -101,5 +103,75 @@ describe('lookupRecords', () => {
 
         expect(records.a.ok).toBe(false)
         for (const mock of Object.values(resolver)) expect(mock).not.toHaveBeenCalled()
+    })
+})
+
+// Every field holds a real-shaped answer for gringotts.test: nothing in it should raise a finding
+// on its own, so each test below changes exactly the one field its rule reads.
+const CLEAN_RECORDS: DnsRecords = {
+    a: { ok: true, records: ['203.0.113.10'] },
+    aaaa: { ok: true, records: ['2001:db8::10'] },
+    cname: { ok: true, records: [] },
+    mx: { ok: true, records: [{ priority: 10, exchange: 'mail.gringotts.test' }] },
+    ns: { ok: true, records: ['ns1.gringotts.test', 'ns2.gringotts.test'] },
+    txt: { ok: true, records: ['v=spf1 include:_spf.gringotts.test ~all'] },
+    soa: {
+        ok: true,
+        records: [
+            {
+                nsname: 'ns1.gringotts.test',
+                hostmaster: 'hostmaster.gringotts.test',
+                serial: 2026120301,
+                refresh: 3600,
+                retry: 600,
+                expire: 1209600,
+                minttl: 300,
+            },
+        ],
+    },
+}
+
+describe('dnsFindingsOf', () => {
+    it('reports a clean set of records with no findings, including the TXT/SPF record it never judges', () => {
+        expect(dnsFindingsOf(CLEAN_RECORDS)).toEqual([])
+    })
+
+    it('scores a private A record as critical', () => {
+        const findings = dnsFindingsOf({
+            ...CLEAN_RECORDS,
+            a: { ok: true, records: ['127.0.0.1'] },
+        })
+
+        expect(findings).toContainEqual(
+            expect.objectContaining({ id: 'dns.a-private-address', severity: 'critical' }),
+        )
+    })
+
+    it('scores a missing MX record as info', () => {
+        const findings = dnsFindingsOf({ ...CLEAN_RECORDS, mx: { ok: true, records: [] } })
+
+        expect(findings).toContainEqual(
+            expect.objectContaining({ id: 'dns.mx-missing', severity: 'info' }),
+        )
+    })
+
+    it('never scores an MX resolver gap as a missing MX', () => {
+        const findings = dnsFindingsOf({
+            ...CLEAN_RECORDS,
+            mx: { ok: false, gap: 'queryMx ETIMEOUT gringotts.test' },
+        })
+
+        expect(findings.some((finding) => finding.id === 'dns.mx-missing')).toBe(false)
+    })
+
+    it('scores a single NS record as warning', () => {
+        const findings = dnsFindingsOf({
+            ...CLEAN_RECORDS,
+            ns: { ok: true, records: ['ns1.gringotts.test'] },
+        })
+
+        expect(findings).toContainEqual(
+            expect.objectContaining({ id: 'dns.ns-single', severity: 'warning' }),
+        )
     })
 })
