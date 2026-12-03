@@ -25,7 +25,7 @@ phases:
     status: committed (eba060a)
   - id: 5
     title: The DNS tab
-    status: committed
+    status: committed (3e7b0e5)
   - id: 6
     title: The SSL tab
     status: pending
