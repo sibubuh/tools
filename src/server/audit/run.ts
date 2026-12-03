@@ -6,6 +6,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { auditReportOf } from '../../lib/audit'
+import { securityFindingsOf } from '../../lib/audit/security'
 import { seoFindingsOf } from '../../lib/audit/seo'
 import type { AuditFinding, AuditReport } from '../../lib/audit/types'
 import { reportOf } from '../../lib/perf'
@@ -13,6 +14,7 @@ import { toPerfJson, toPerfMarkdown } from '../../lib/perf/report'
 import type { Fetcher, LivePage, PageRef } from '../../lib/types'
 import { createFetcher } from '../http'
 import { type MeasureOutcome, measurePage } from '../perf/measure'
+import { checkSecurity } from '../security'
 import { parseLivePage } from '../sources/html'
 import { type HeldAudit, heldAudit, holdAudit } from '../store'
 
@@ -80,8 +82,9 @@ export const getAuditReport = createServerFn({ method: 'GET' })
               }
     })
 
-// One fresh fetcher per audit: an audit is one site, and the measurement and SEO reads together
-// stay well inside the network boundary, with no other scan or audit to share slots with.
+// One fresh fetcher per audit: an audit is one site, and the measurement, the security probes, and
+// the SEO reads together stay well inside the network boundary, with no other scan or audit to
+// share slots with.
 async function audit(
     url: string,
 ): Promise<
@@ -91,11 +94,24 @@ async function audit(
     const outcome = await measurePage(fetcher, url)
     if (!outcome.ok) return { url, ok: false, message: outcome.message }
     const performance = reportOf(outcome.measurement)
-    const seo = await seoFindingsOrNull(fetcher, url, outcome)
+    const origin = new URL(url).origin
+    const [security, seo] = await Promise.all([
+        checkSecurity(fetcher, origin, null),
+        seoFindingsOrNull(fetcher, url, outcome),
+    ])
+    // A home page the checks never read is not a clean pass: it is absent, the way an unmeasured
+    // performance aspect is absent rather than scored zero or full marks.
+    const securityFindings = security.read ? securityFindingsOf(security.findings) : null
     return {
         url,
         ok: true,
-        report: auditReportOf(url, outcome.measurement.measuredAt, performance, seo),
+        report: auditReportOf(
+            url,
+            outcome.measurement.measuredAt,
+            performance,
+            securityFindings,
+            seo,
+        ),
     }
 }
 

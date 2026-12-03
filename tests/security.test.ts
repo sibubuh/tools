@@ -400,4 +400,16 @@ describe('checkSecurity', () => {
         expect(findings.length).toBeGreaterThan(0)
         expect(findings.every((f) => f.site === 'b' && f.category === 'security')).toBe(true)
     })
+
+    it('runs for a one-page audit with site: null, and its findings carry no site suffix', async () => {
+        const { findings } = await checkSecurity(
+            stubFetcher(siteWith({ [`${HOGWARTS}/`]: home({}) })),
+            HOGWARTS,
+            null,
+        )
+        expect(findings.length).toBeGreaterThan(0)
+        expect(findings.every((f) => f.site === 'both' && f.category === 'security')).toBe(true)
+        expect(ids(findings)).toContain('security.hsts')
+        expect(ids(findings).some((id) => /\.(a|b)$/.test(id))).toBe(false)
+    })
 })

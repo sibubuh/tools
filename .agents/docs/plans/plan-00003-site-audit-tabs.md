@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T15:08:36+07:00
+updated: 2026-12-03T15:30:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -22,7 +22,7 @@ phases:
     status: committed (80a8e1f)
   - id: 4
     title: The security tab
-    status: pending
+    status: committed
   - id: 5
     title: The DNS tab
     status: pending
@@ -323,8 +323,8 @@ touching the rest.
 | No component is rendered in the test — the suite runs in `node`, with no jsdom | `tests/auditTabs.test.ts` | pending |
 | Every new single-page SEO rule is `info` | `tests/auditSeo.test.ts` | done |
 | The two duplicate "missing" SEO rules never fire twice on a page of one | `tests/auditSeo.test.ts` | done |
-| A `null`-site security finding id has no site suffix and `site: 'both'` | `tests/security.test.ts` | pending |
-| The comparison tool's existing security call sites are unaffected by the widened parameter | `tests/security.test.ts` | pending |
+| A `null`-site security finding id has no site suffix and `site: 'both'` | `tests/security.test.ts` | done |
+| The comparison tool's existing security call sites are unaffected by the widened parameter | `tests/security.test.ts` | done |
 
 ## Out of scope
 

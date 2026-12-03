@@ -5,17 +5,22 @@ import type { PerfFinding, PerfReport } from '../perf/types'
 import { CATEGORY_WEIGHTS, auditScore, scoreFromFindings } from './score'
 import type { AuditFinding, AuditReport, CategoryScore } from './types'
 
+const DEDUCTION_WHY =
+    'Scored from its findings: 25 per critical, 10 per warning, 3 per info, floored at 0.'
+
 /**
  * One site's full audit, assembled from each category's own report. `performance` is null when the
  * page could not be measured at all, which leaves the audit with no performance category rather
- * than a score of zero. `seoFindings` is null the same way, when the document could not be parsed
- * for its head and body; `security`, `dns`, and `ssl` are added by later phases.
+ * than a score of zero. `seoFindings` and `securityFindings` are null the same way: `seoFindings`
+ * when the document could not be parsed for its head and body, `securityFindings` when the home
+ * page was never read; `dns` and `ssl` are added by later phases.
  * @since 0.2.0
  */
 export function auditReportOf(
     url: string,
     checkedAt: string,
     performance: PerfReport | null,
+    securityFindings: AuditFinding[] | null,
     seoFindings: AuditFinding[] | null,
 ): AuditReport {
     const categories: CategoryScore[] = []
@@ -31,12 +36,22 @@ export function auditReportOf(
         findings.push(...performance.findings.map(performanceFindingOf))
     }
 
+    if (securityFindings !== null) {
+        categories.push({
+            category: 'security',
+            score: scoreFromFindings(securityFindings),
+            weight: CATEGORY_WEIGHTS.security,
+            why: DEDUCTION_WHY,
+        })
+        findings.push(...securityFindings)
+    }
+
     if (seoFindings !== null) {
         categories.push({
             category: 'seo',
             score: scoreFromFindings(seoFindings),
             weight: CATEGORY_WEIGHTS.seo,
-            why: 'Scored from its findings: 25 per critical, 10 per warning, 3 per info, floored at 0.',
+            why: DEDUCTION_WHY,
         })
         findings.push(...seoFindings)
     }

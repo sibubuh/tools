@@ -10,7 +10,9 @@ import type { Fetcher, FetchOutcome, Finding, ScanError } from '../lib/types'
 // `read` is false when the home page could not be read: the header and disclosure checks then saw
 // nothing, so their silence is not a pass.
 export type SecurityRead = { findings: Finding[]; errors: ScanError[]; read: boolean }
-type Site = 'a' | 'b'
+// `null` is the site audit's one-page call: no label to tell two sides apart, so `found()` emits
+// an id with no site suffix and `site: 'both'`.
+type Site = 'a' | 'b' | null
 type Answer = Extract<FetchOutcome, { kind: 'response' }>
 
 // A file is exposed only when its body matches the signature. A catch-all page that answers 200 to
@@ -148,8 +150,10 @@ const SECRETS: {
 ]
 
 /**
- * Runs the passive checks against one live site. Findings carry the site label the caller gives.
- * A transport failure is an error entry and the other checks still run. Never throws.
+ * Runs the passive checks against one live site. Findings carry the site label the caller gives,
+ * `'a'` or `'b'`; `null` is a one-page audit, with no side to label, and its findings carry no site
+ * suffix and `site: 'both'`. A transport failure is an error entry and the other checks still run.
+ * Never throws.
  * @since 0.1.0
  */
 export async function checkSecurity(
@@ -460,7 +464,9 @@ function found(
     severity: Finding['severity'],
     fields: Pick<Finding, 'title' | 'detail' | 'suggestion' | 'pageUrl'>,
 ): Finding {
-    return { id: `security.${id}.${site}`, category: 'security', severity, site, ...fields }
+    return site === null
+        ? { id: `security.${id}`, category: 'security', severity, site: 'both', ...fields }
+        : { id: `security.${id}.${site}`, category: 'security', severity, site, ...fields }
 }
 
 function textOf(answer: Answer): string {
