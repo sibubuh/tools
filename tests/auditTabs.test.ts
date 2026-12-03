@@ -24,6 +24,7 @@ function reportOf(categories: CategoryScore[], findings: AuditFinding[] = []): A
         score: { total: null, grade: null, categories },
         performance: null,
         dns: null,
+        ssl: null,
     }
 }
 

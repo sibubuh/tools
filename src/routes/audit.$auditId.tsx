@@ -4,6 +4,7 @@ import { AspectBreakdown } from '../components/AspectBreakdown'
 import { AuditFindingList } from '../components/AuditFindingList'
 import { AuditScoreHeader } from '../components/AuditScoreHeader'
 import { AuditTabs } from '../components/AuditTabs'
+import { CertificatePanel } from '../components/CertificatePanel'
 import { DnsRecordTable } from '../components/DnsRecordTable'
 import { MeasurementTable } from '../components/MeasurementTable'
 import { ReportDownload } from '../components/ReportDownload'
@@ -102,6 +103,15 @@ function AuditPage() {
                         Records
                     </h2>
                     <DnsRecordTable records={report.dns} />
+                </section>
+            ) : null}
+
+            {tab === 'ssl' && report.ssl !== null ? (
+                <section aria-labelledby="ssl-heading" className="flex flex-col gap-3">
+                    <h2 id="ssl-heading" className="text-lg font-semibold text-ink">
+                        Certificate
+                    </h2>
+                    <CertificatePanel facts={report.ssl} />
                 </section>
             ) : null}
 

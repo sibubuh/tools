@@ -2,9 +2,11 @@
 // no clock — `checkedAt` and every measured report are passed in by the caller.
 
 import type { DnsRecords } from '../../server/dns'
+import type { CertificateFacts } from '../../server/tls'
 import type { PerfFinding, PerfReport } from '../perf/types'
 import { dnsFindingsOf } from './dns'
 import { CATEGORY_WEIGHTS, auditScore, scoreFromFindings } from './score'
+import { tlsFindingsOf } from './tls'
 import type { AuditFinding, AuditReport, CategoryScore } from './types'
 
 const DEDUCTION_WHY =
@@ -16,7 +18,9 @@ const DEDUCTION_WHY =
  * than a score of zero. `seoFindings` and `securityFindings` are null the same way: `seoFindings`
  * when the document could not be parsed for its head and body, `securityFindings` when the home
  * page was never read; `dns` carries the resolved records, scored from the DNS category's own
- * rules; `ssl` and `domain` are added by later phases.
+ * rules; `certificateFacts` is null when the target was not `https`, or the handshake itself did
+ * not happen, which leaves the audit with no SSL category rather than a score of zero; `domain` is
+ * added by a later phase.
  * @since 0.2.0
  */
 export function auditReportOf(
@@ -26,6 +30,7 @@ export function auditReportOf(
     securityFindings: AuditFinding[] | null,
     seoFindings: AuditFinding[] | null,
     dns: DnsRecords | null,
+    certificateFacts: CertificateFacts | null,
 ): AuditReport {
     const categories: CategoryScore[] = []
     const findings: AuditFinding[] = []
@@ -71,7 +76,26 @@ export function auditReportOf(
         findings.push(...dnsFindings)
     }
 
-    return { url, checkedAt, findings, score: auditScore(categories), performance, dns }
+    if (certificateFacts !== null) {
+        const tlsFindings = tlsFindingsOf(certificateFacts, new Date(checkedAt))
+        categories.push({
+            category: 'ssl',
+            score: scoreFromFindings(tlsFindings),
+            weight: CATEGORY_WEIGHTS.ssl,
+            why: DEDUCTION_WHY,
+        })
+        findings.push(...tlsFindings)
+    }
+
+    return {
+        url,
+        checkedAt,
+        findings,
+        score: auditScore(categories),
+        performance,
+        dns,
+        ssl: certificateFacts,
+    }
 }
 
 function performanceFindingOf(finding: PerfFinding): AuditFinding {

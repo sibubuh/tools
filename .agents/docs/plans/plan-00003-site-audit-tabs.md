@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T17:10:00+07:00
+updated: 2026-12-03T18:00:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -28,7 +28,7 @@ phases:
     status: committed (3e7b0e5)
   - id: 6
     title: The SSL tab
-    status: pending
+    status: committed
   - id: 7
     title: The domain expiration tab
     status: pending
@@ -293,12 +293,12 @@ touching the rest.
 | A missing MX record is `info` | `tests/auditDns.test.ts` | done |
 | A single NS record is `warning` | `tests/auditDns.test.ts` | done |
 | A TXT/SPF record is reported, never judged | `tests/auditDns.test.ts` | done |
-| The rules run over a `CertificateFacts` literal; no test opens a socket | `tests/auditTls.test.ts` | pending |
-| Expiry boundaries at 13/14/29/30 days | `tests/auditTls.test.ts` | pending |
-| A SAN mismatch is `critical` | `tests/auditTls.test.ts` | pending |
+| The rules run over a `CertificateFacts` literal; no test opens a socket | `tests/auditTls.test.ts` | done |
+| Expiry boundaries at 13/14/29/30 days | `tests/auditTls.test.ts` | done |
+| A SAN mismatch is `critical` | `tests/auditTls.test.ts` | done |
 | `rejectUnauthorized: false` is asserted by reading the connect options | `tests/auditTls.test.ts` | done |
-| TLS 1.0/1.1 is `warning` | `tests/auditTls.test.ts` | pending |
-| A self-signed chain is `warning`, not `critical` | `tests/auditTls.test.ts` | pending |
+| TLS 1.0/1.1 is `warning` | `tests/auditTls.test.ts` | done |
+| A self-signed chain is `warning`, not `critical` | `tests/auditTls.test.ts` | done |
 | The RDAP label walk stops at 2 requests | `tests/auditDomain.test.ts` | pending |
 | A 404 on both RDAP requests yields a gap | `tests/auditDomain.test.ts` | pending |
 | A malformed RDAP JSON body yields a gap, not a throw | `tests/auditDomain.test.ts` | pending |

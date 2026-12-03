@@ -3,6 +3,7 @@
 // carries no runtime code.
 
 import type { DnsRecords } from '../../server/dns'
+import type { CertificateFacts } from '../../server/tls'
 import type { PerfReport } from '../perf/types'
 
 /**
@@ -54,9 +55,8 @@ export type AuditScore = { total: number | null; grade: Grade | null; categories
 
 /**
  * One site's full audit: every finding across its categories, the overall score, and each
- * category's own report where one exists. `performance` and `dns` carry their category's raw
- * measurement, for the panels that show the evidence behind the score; `ssl` and `domain` are
- * added by later phases.
+ * category's own report where one exists. `performance`, `dns`, and `ssl` carry their category's
+ * raw evidence, for the panels that show it behind the score; `domain` is added by a later phase.
  * @since 0.2.0
  */
 export type AuditReport = {
@@ -66,4 +66,5 @@ export type AuditReport = {
     score: AuditScore
     performance: PerfReport | null
     dns: DnsRecords | null
+    ssl: CertificateFacts | null
 }

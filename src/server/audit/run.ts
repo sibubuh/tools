@@ -12,12 +12,13 @@ import type { AuditFinding, AuditReport } from '../../lib/audit/types'
 import { reportOf } from '../../lib/perf'
 import { toPerfJson, toPerfMarkdown } from '../../lib/perf/report'
 import type { Fetcher, LivePage, PageRef } from '../../lib/types'
-import { lookupRecords } from '../dns'
+import { type DnsRecords, lookupRecords } from '../dns'
 import { createFetcher } from '../http'
 import { type MeasureOutcome, measurePage } from '../perf/measure'
 import { checkSecurity } from '../security'
 import { parseLivePage } from '../sources/html'
 import { type HeldAudit, heldAudit, holdAudit } from '../store'
+import { type CertificateFacts, certificateFactsOf, inspectCertificate } from '../tls'
 
 const auditInput = z.object({
     url: z.url({ protocol: /^https?$/ }),
@@ -93,15 +94,17 @@ async function audit(
 ): Promise<
     { url: string; ok: true; report: AuditReport } | { url: string; ok: false; message: string }
 > {
-    const dns = await lookupRecords(new URL(url).hostname)
+    const hostname = new URL(url).hostname
+    const dns = await lookupRecords(hostname)
     const fetcher = createFetcher()
     const outcome = await measurePage(fetcher, url)
     if (!outcome.ok) return { url, ok: false, message: outcome.message }
     const performance = reportOf(outcome.measurement)
     const origin = new URL(url).origin
-    const [security, seo] = await Promise.all([
+    const [security, seo, certificateFacts] = await Promise.all([
         checkSecurity(fetcher, origin, null),
         seoFindingsOrNull(fetcher, url, outcome),
+        tlsFactsOrNull(url, hostname, dns),
     ])
     // A home page the checks never read is not a clean pass: it is absent, the way an unmeasured
     // performance aspect is absent rather than scored zero or full marks.
@@ -116,8 +119,27 @@ async function audit(
             securityFindings,
             seo,
             dns,
+            certificateFacts,
         ),
     }
+}
+
+// An `http` target has no handshake to make, and never gets one: this adds zero HTTP requests and
+// zero TLS connections to the budget for that case, leaving the SSL category absent rather than
+// scored. An `https` target rides its one handshake in the same `Promise.all` as the security and
+// SEO reads, to the address the DNS stage already resolved above — never a second resolution. No
+// resolved address (a resolver gap, or a name with no A or AAAA record) is the same kind of gap: a
+// category the audit could not check, never a pass and never an F.
+async function tlsFactsOrNull(
+    url: string,
+    hostname: string,
+    dns: DnsRecords,
+): Promise<CertificateFacts | null> {
+    if (new URL(url).protocol !== 'https:') return null
+    const address = dns.a.ok ? dns.a.records[0] : undefined
+    const resolved = address ?? (dns.aaaa.ok ? dns.aaaa.records[0] : undefined)
+    if (resolved === undefined) return null
+    return certificateFactsOf(hostname, await inspectCertificate(hostname, resolved))
 }
 
 // Reads the page a second time only in form, not in cost: the document's bytes are already in hand

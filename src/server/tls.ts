@@ -22,6 +22,46 @@ export type CertificateInspection =
     | { ok: false; gap: string }
 
 /**
+ * The plain facts the SSL category's rules judge, read off one handshake's own certificate. A
+ * server-side type like `DnsRecords`: the SSL rules take this shape, never `CertificateInspection`
+ * itself, so they stay free of any `node:tls` type.
+ * @since 0.2.0
+ */
+export type CertificateFacts = {
+    hostname: string
+    notBefore: Date
+    notAfter: Date
+    subjectAltNames: string[]
+    protocol: string | null
+    selfSigned: boolean
+}
+
+/**
+ * Turns one handshake's result into the facts its rules judge. Null when the handshake did not
+ * happen at all (`inspection.ok` is false) — a gap is never turned into facts a rule could score.
+ * @since 0.2.0
+ */
+export function certificateFactsOf(
+    hostname: string,
+    inspection: CertificateInspection,
+): CertificateFacts | null {
+    if (!inspection.ok) return null
+    const subjectAltNames = (inspection.certificate.subjectaltname ?? '')
+        .split(', ')
+        .filter((entry) => entry.startsWith('DNS:'))
+        .map((entry) => entry.slice('DNS:'.length).toLowerCase())
+    return {
+        hostname,
+        notBefore: new Date(inspection.certificate.valid_from),
+        notAfter: new Date(inspection.certificate.valid_to),
+        subjectAltNames,
+        protocol: inspection.protocol,
+        selfSigned:
+            !inspection.authorized && /SELF_SIGNED/i.test(inspection.authorizationError ?? ''),
+    }
+}
+
+/**
  * Opens one TLS connection to `address` (SNI set to `hostname`), reads the peer certificate, the
  * negotiated protocol and cipher, and the authorization outcome, then destroys the socket. Not one
  * byte is sent after the handshake, and no further probe is made over the connection.
