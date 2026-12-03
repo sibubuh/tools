@@ -19,7 +19,7 @@ phases:
     status: committed (05b419b)
   - id: 3
     title: The SEO tab
-    status: committed
+    status: committed (80a8e1f)
   - id: 4
     title: The security tab
     status: pending
