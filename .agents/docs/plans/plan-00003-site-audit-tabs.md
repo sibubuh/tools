@@ -10,7 +10,7 @@ references:
 phases:
   - id: 0
     title: The plan, the decision records, and the widened boundary
-    status: committed (fbf7d11)
+    status: committed (995bbd5)
   - id: 1
     title: The delivery check becomes a tabbed site audit
     status: pending
