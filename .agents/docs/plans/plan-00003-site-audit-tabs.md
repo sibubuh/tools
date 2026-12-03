@@ -22,7 +22,7 @@ phases:
     status: committed (80a8e1f)
   - id: 4
     title: The security tab
-    status: committed
+    status: committed (eba060a)
   - id: 5
     title: The DNS tab
     status: pending
