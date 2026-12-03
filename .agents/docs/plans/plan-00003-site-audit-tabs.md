@@ -13,7 +13,7 @@ phases:
     status: committed (995bbd5)
   - id: 1
     title: The delivery check becomes a tabbed site audit
-    status: committed
+    status: committed (01baa3c)
   - id: 2
     title: DNS records, a TLS handshake, and a declared accept header
     status: pending
