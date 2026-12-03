@@ -16,7 +16,7 @@ phases:
     status: committed (01baa3c)
   - id: 2
     title: DNS records, a TLS handshake, and a declared accept header
-    status: committed
+    status: committed (05b419b)
   - id: 3
     title: The SEO tab
     status: pending
