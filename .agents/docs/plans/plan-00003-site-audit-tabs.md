@@ -28,7 +28,7 @@ phases:
     status: committed (3e7b0e5)
   - id: 6
     title: The SSL tab
-    status: committed
+    status: committed (3fe2542)
   - id: 7
     title: The domain expiration tab
     status: pending
