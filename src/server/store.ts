@@ -1,9 +1,9 @@
 // Results held in server memory, by id, for a bounded time. The id is random, so one person cannot
 // read another's result by guessing it. Nothing is written to disk. `createStore` carries the
 // expiry sweep and the eviction loop once, for every tool that needs one; `holdScan`/`heldScan` and
-// `holdCheck`/`heldCheck` are two-line wrappers over their own store.
+// `holdAudit`/`heldAudit` are two-line wrappers over their own store.
 
-import type { PerfReport } from '../lib/perf/types'
+import type { AuditReport } from '../lib/audit/types'
 import type { Finding, MatchMode, SiteSnapshot } from '../lib/types'
 import type { PagePair } from '../lib/compare'
 
@@ -25,25 +25,25 @@ export type HeldScan = {
 }
 
 /**
- * One finished speed check: the page it measured and the report it earned, or the message naming
- * why the document could not be read at all. A discriminated union, so a failed check can never be
- * read as a report with no findings.
+ * One finished audit: the page it audited and the report it earned, or the message naming why the
+ * document could not be read at all. A discriminated union, so a failed audit can never be read as
+ * a report with no findings.
  * @since 0.2.0
  */
-export type HeldCheck =
-    | { id: string; createdAt: number; url: string; ok: true; report: PerfReport }
+export type HeldAudit =
+    | { id: string; createdAt: number; url: string; ok: true; report: AuditReport }
     | { id: string; createdAt: number; url: string; ok: false; message: string }
 
 export const SCAN_TTL_MS = 60 * 60 * 1000
-export const CHECK_TTL_MS = 60 * 60 * 1000
+export const AUDIT_TTL_MS = 60 * 60 * 1000
 
 // shortcut: whole scans are held, up to 200 pages a side each; this cap bounds memory at about twenty
 // scans. Raise it only with a memory budget, or hold the report instead of the snapshots.
 const MAX_SCANS = 20
-// A check holds one page rather than two 200-page snapshots, so it can afford a higher cap.
-const MAX_CHECKS = 50
+// An audit holds one page rather than two 200-page snapshots, so it can afford a higher cap.
+const MAX_AUDITS = 50
 
-// The built-in `Omit` is not distributive: over a union such as `HeldCheck` it keeps only the keys
+// The built-in `Omit` is not distributive: over a union such as `HeldAudit` it keeps only the keys
 // common to every member, which silently drops `report` and `message` both. Distributing over each
 // member first keeps the discriminated shape `createStore` is meant to hold.
 type HeldValue<T> = T extends unknown ? Omit<T, 'id' | 'createdAt'> : never
@@ -93,7 +93,7 @@ export function createStore<T extends { id: string; createdAt: number }>(limits:
 }
 
 const scanStore = createStore<HeldScan>({ ttlMs: SCAN_TTL_MS, max: MAX_SCANS })
-const checkStore = createStore<HeldCheck>({ ttlMs: CHECK_TTL_MS, max: MAX_CHECKS })
+const auditStore = createStore<HeldAudit>({ ttlMs: AUDIT_TTL_MS, max: MAX_AUDITS })
 
 /**
  * Holds a finished scan and returns its id. Expired scans are dropped first, then the oldest when
@@ -116,18 +116,18 @@ export function heldScan(id: string, now: number = Date.now()): HeldScan | null 
 }
 
 /**
- * Holds a finished speed check and returns its id. Expired checks are dropped first, then the
- * oldest when the cap is reached.
+ * Holds a finished audit and returns its id. Expired audits are dropped first, then the oldest
+ * when the cap is reached.
  * @since 0.2.0
  */
-export function holdCheck(check: HeldValue<HeldCheck>, now: number = Date.now()): string {
-    return checkStore.hold(check, now)
+export function holdAudit(audit: HeldValue<HeldAudit>, now: number = Date.now()): string {
+    return auditStore.hold(audit, now)
 }
 
 /**
- * The held speed check with this id, or null when it is unknown or has expired.
+ * The held audit with this id, or null when it is unknown or has expired.
  * @since 0.2.0
  */
-export function heldCheck(id: string, now: number = Date.now()): HeldCheck | null {
-    return checkStore.held(id, now)
+export function heldAudit(id: string, now: number = Date.now()): HeldAudit | null {
+    return auditStore.held(id, now)
 }

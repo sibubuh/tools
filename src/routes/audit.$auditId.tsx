@@ -1,0 +1,92 @@
+import { Link, createFileRoute, useLoaderData } from '@tanstack/react-router'
+import { z } from 'zod'
+import { AuditFindingList } from '../components/AuditFindingList'
+import { AuditScoreHeader } from '../components/AuditScoreHeader'
+import { AuditTabs } from '../components/AuditTabs'
+import { MeasurementTable } from '../components/MeasurementTable'
+import { ReportDownload } from '../components/ReportDownload'
+import { getAudit, getAuditReport } from '../server/audit/run'
+
+// The URL holds the audit id (in the path) and the active tab (here). An unknown `?tab=` value
+// falls back to Performance rather than erroring, since only its category is audited so far.
+const searchSchema = z.object({
+    tab: z.enum(['security', 'performance', 'seo', 'dns', 'ssl', 'domain']).catch('performance'),
+})
+
+export const Route = createFileRoute('/audit/$auditId')({
+    validateSearch: searchSchema,
+    loader: async ({ params }) => getAudit({ data: { id: params.auditId } }),
+    pendingComponent: () => <p className="p-6 text-sm text-muted">Reading the audit…</p>,
+    component: AuditPage,
+})
+
+function AuditPage() {
+    const { auditId } = Route.useParams()
+    const { tab } = Route.useSearch()
+    const audit = useLoaderData({ from: '/audit/$auditId' })
+
+    if (audit === null) {
+        return (
+            <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
+                <h1 className="text-xl font-semibold text-ink">
+                    This audit is unknown or has expired.
+                </h1>
+                <p className="text-sm text-muted">
+                    Results are kept for an hour. Run the audit again.
+                </p>
+                <Link to="/audit" className="underline text-ink">
+                    Audit another page
+                </Link>
+            </main>
+        )
+    }
+
+    // A page we could not read is not a failing page: never a grade, never a score, never an F.
+    if (!audit.ok) {
+        return (
+            <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
+                <h1 className="text-xl font-semibold text-ink">The page could not be read</h1>
+                <p className="break-all font-mono text-sm text-ink">{audit.url}</p>
+                <p className="text-sm text-muted">{audit.message}</p>
+                <Link to="/audit" className="underline text-ink">
+                    Audit another page
+                </Link>
+            </main>
+        )
+    }
+
+    const { report } = audit
+    const findings = report.findings.filter((finding) => finding.category === tab)
+
+    return (
+        <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
+            <header className="flex flex-col gap-1">
+                <Link to="/audit" className="text-sm text-muted underline">
+                    New audit
+                </Link>
+                <h1 className="break-all text-2xl font-semibold text-ink">{report.url}</h1>
+                <ReportDownload id={auditId} fetchReport={getAuditReport} />
+            </header>
+
+            <AuditScoreHeader score={report.score} />
+
+            <AuditTabs auditId={auditId} report={report} active={tab} />
+
+            {tab === 'performance' && report.performance !== null ? (
+                <section aria-labelledby="measurement-heading" className="flex flex-col gap-3">
+                    <h2 id="measurement-heading" className="text-lg font-semibold text-ink">
+                        Measurement
+                    </h2>
+                    <MeasurementTable measurement={report.performance.measurement} />
+                </section>
+            ) : null}
+
+            <section aria-labelledby="findings-heading" className="flex flex-col gap-3">
+                <h2 id="findings-heading" className="text-lg font-semibold text-ink">
+                    Findings
+                </h2>
+                <AuditFindingList findings={findings} />
+            </section>
+        </main>
+    )
+}

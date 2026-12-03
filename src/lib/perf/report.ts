@@ -23,7 +23,7 @@ export function toPerfMarkdown(report: PerfReport): string {
     lines.push(
         score.total === null
             ? 'No score: fewer than two aspects of this page could be measured.'
-            : `Delivery score: ${score.total}/100 (${score.grade}).`,
+            : `Delivery score: ${score.total}/100.`,
         '',
     )
 

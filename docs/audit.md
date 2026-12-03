@@ -1,6 +1,6 @@
-# Reading a delivery check
+# Reading a site audit: performance
 
-sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing. This page describes the delivery check's report: one page, one score, and a list of findings that each name a fix.
+sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing. The site audit (`/audit`) reads one page and scores it across six categories; this page describes the performance category's report: one page, one score, and a list of findings that each name a fix. The audit's other categories — security, SEO, DNS lookup, SSL, and domain expiration — are documented as they ship.
 
 ## Document time
 
@@ -54,13 +54,11 @@ Images past the first three with no sign of lazy loading are reported, once ther
 
 Several images with neither a width nor a height set are reported. The suggestion is to add both, matching each image's real proportions, so the browser can reserve its space before it loads.
 
-## How the score works
+## How the performance score works
 
-Four aspects make up the total: server response (weight 30), page weight (weight 25), delivery (weight 25), and images (weight 20). Each is scored 0 to 100 and combined into a weighted total, rounded once.
+Four aspects make up this category's own 0-100 score: server response (weight 30), page weight (weight 25), delivery (weight 25), and images (weight 20). Each is scored 0 to 100 and combined into a weighted total, rounded once. The site audit's overall letter grade is computed from the weighted total of every category it could score, uniformly for all six; performance's own number feeds that total but carries no letter grade of its own.
 
-The total earns a letter grade: A for 90 to 100, B for 80 to 89, C for 70 to 79, D for 60 to 69, and F for anything under 60.
-
-An aspect this check could not measure is left out of the score altogether — not counted as a perfect result, and not counted as a failing one. Below two measured aspects there is no total and no grade at all: too little was seen to say anything.
+An aspect this check could not measure is left out of the score altogether — not counted as a perfect result, and not counted as a failing one. Below two measured aspects this category has no score at all: too little was seen to say anything.
 
 Image weight is counted twice — once inside page weight, once inside images — because burying a page's heaviest, most fixable problem inside one combined number would hide it. Images is given a smaller share of the total to balance that.
 

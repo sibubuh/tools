@@ -15,9 +15,9 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A result page with a score header, the two sites, the matched pages with a word diff, a security matrix, and filters for category and severity.
 - Download a scan's findings as Markdown or JSON.
 - Documentation for each category, in `docs/`.
-- A delivery check (`/speed`) for one page: measures its server response time, weight, delivery, and images within a fixed request budget, and reports findings for each.
-- A delivery score, 0 to 100 with a letter grade, broken down into four weighted aspects; an aspect that could not be measured is left out of the total rather than scored as zero or full marks.
-- Download a delivery check's findings as Markdown or JSON.
+- A site audit (`/audit`) for one page, scored across six categories (security, performance, SEO, DNS lookup, SSL, and domain expiration); the performance category measures server response time, weight, delivery, and images within a fixed request budget, and reports findings for each.
+- An overall audit score, 0 to 100 with a letter grade, weighted across the categories that could be measured; an unmeasured category is left out of the total rather than scored as zero or full marks.
+- Download a site audit's findings as Markdown or JSON.
 
 ### Security
 

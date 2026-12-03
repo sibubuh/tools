@@ -1,8 +1,8 @@
 // The held-result stores: the generic cap-and-TTL behaviour that `createStore` carries once, and
-// that the scan store and the check store do not interfere with each other.
+// that the scan store and the audit store do not interfere with each other.
 
 import { describe, expect, it } from 'vitest'
-import { createStore, heldCheck, heldScan, holdCheck, holdScan } from '../src/server/store'
+import { createStore, heldAudit, heldScan, holdAudit, holdScan } from '../src/server/store'
 
 describe('createStore', () => {
     it('evicts the oldest held value once the cap is reached', () => {
@@ -48,20 +48,20 @@ describe('the scan store and the check store', () => {
         pairs: [],
     }
 
-    it('keeps a held scan untouched while 60 checks churn past the check store cap', () => {
+    it('keeps a held scan untouched while 60 audits churn past the audit store cap', () => {
         const scanId = holdScan(scan, 0)
 
-        // The check store caps at 50; 60 checks push 10 past it, so the oldest ten are evicted
-        // from the check store alone.
-        const checkIds = Array.from({ length: 60 }, (_, i) =>
-            holdCheck({ url: `https://hogwarts.test/page-${i}`, ok: false, message: 'timeout' }, i),
+        // The audit store caps at 50; 60 audits push 10 past it, so the oldest ten are evicted
+        // from the audit store alone.
+        const auditIds = Array.from({ length: 60 }, (_, i) =>
+            holdAudit({ url: `https://hogwarts.test/page-${i}`, ok: false, message: 'timeout' }, i),
         )
 
         expect(heldScan(scanId, 60)?.match).toBe('strict')
-        expect(heldCheck(checkIds[0] ?? '', 60)).toBeNull()
-        expect(heldCheck(checkIds[59] ?? '', 60)?.url).toBe('https://hogwarts.test/page-59')
-        // A lookup by the scan's id against the check store misses: the two stores hold separate
+        expect(heldAudit(auditIds[0] ?? '', 60)).toBeNull()
+        expect(heldAudit(auditIds[59] ?? '', 60)?.url).toBe('https://hogwarts.test/page-59')
+        // A lookup by the scan's id against the audit store misses: the two stores hold separate
         // maps, not one keyed by an id a caller could confuse between tools.
-        expect(heldCheck(scanId, 60)).toBeNull()
+        expect(heldAudit(scanId, 60)).toBeNull()
     })
 })

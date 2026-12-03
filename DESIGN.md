@@ -60,8 +60,8 @@ The layout is one centred column at every width. Breakpoints only change how a r
 | Tool index (`/`) | `max-w-xl` | One column: an `<h1>`, a one-line description, then one card per tool, each a link with the tool's name and one sentence on what it does. |
 | Scan form (`/compare`) | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
 | Result (`/compare/$scanId`) | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
-| Speed form (`/speed`) | `max-w-xl` | One column: the page address, the authorization checkbox, the submit button. |
-| Speed report (`/speed/$checkId`) | `max-w-5xl` | One column: header, the delivery score and its aspect bars, the measurement table and its disclosure, the findings list. |
+| Site audit form (`/audit`) | `max-w-xl` | One column: the page address, the authorization checkbox, the submit button. |
+| Site audit report (`/audit/$auditId`) | `max-w-5xl` | One column: header, the site audit score, the category tabs, the active category's panel (the measurement table for Performance), the findings list. |
 
 There is no category sidebar and no side-by-side diff at 1280px. Both are not built. The diff is inline at every width.
 
@@ -76,12 +76,13 @@ Each component lives in `src/components/`. Each is a function of its props.
 - **`PairDiff`**: the word diff of one pair, inline, in a sunken monospace block. Line breaks are kept. Segments are text, never markup.
 - **`SecurityMatrix`**: one row per passive check, one column per site. A failed check shows its severity badge; a check a site passes shows "Clear". A site whose home page could not be read shows "Not checked" in every row it has no finding for, so a missing check is never shown as a pass.
 - **`FindingList`**: a count, then the findings. Two rows of filter links set the category and the severity in the URL, so a filtered view is linkable. The list shows 50 findings at a time, with a "Show N more" button for the rest.
-- **`FindingCard`**: the severity badge, a label when one is given (the site for the comparison tool, the aspect for the speed check), the page URL when there is one (a link only for `http` and `https`), the title, the quoted evidence in a sunken monospace block, and the suggestion, labelled "Suggestion:". The evidence is what the site says; the suggestion is what to do. Its prop is the structural subset both tools' findings share, so one component serves both.
-- **`ReportDownload`**: two buttons, "Download Markdown" and "Download JSON", in a result page's header. Each fetches a held result by id, through whichever server function the page passes in (`getReport` for a scan, `getCheckReport` for a speed check), and saves the file. The button reads "Preparing…" while it fetches, and a failure shows a line with `role="alert"`. The files use no colour; severity is written as text.
-- **`SpeedForm`**: one page address and the authorization checkbox, styled like `ScanForm`. The header states what the check reads and what it cannot: it never opens the page in a browser, so it cannot report a Core Web Vital. Submitting measures the page and opens its report.
-- **`SpeedScore`**: the delivery score's headline. The total and its letter grade, large, labelled "Delivery score" rather than "Performance score" — a renderer-free check cannot earn the name a renderer's score would. One row per aspect: its name, its subscore, and a bar; an aspect that could not be measured shows "Not scored" and its reason instead of an empty bar. The coverage lines render as a list below. Colour reinforces the grade, it does not carry it alone: a top or near-top grade reads in the `good` token, the middle grade in `warning`, the bottom two in `critical`.
-- **`MeasurementTable`**: the raw numbers behind the score (the final address, status, redirect hops, document time alongside the first, uncached request's time, transferred size, encoding, and how many referenced assets were measured) and the disclosure that keeps the score honest: how the measurement was taken, and what it is a lower bound of. The "this check cannot see" list is printed here, on the page, not only in `docs/`.
-- **`SpeedFindingList`**: the speed check's findings, worst first, with a count line (`aria-live="polite"`) and no filters or paging — the list is short by construction. Empty reads "Nothing to fix on this page."
+- **`FindingCard`**: the severity badge, a label when one is given (the site for the comparison tool, the category for the site audit), the page URL when there is one (a link only for `http` and `https`), the title, the quoted evidence in a sunken monospace block, and the suggestion, labelled "Suggestion:". The evidence is what the site says; the suggestion is what to do. Its prop is the structural subset both tools' findings share, so one component serves both.
+- **`ReportDownload`**: two buttons, "Download Markdown" and "Download JSON", in a result page's header. Each fetches a held result by id, through whichever server function the page passes in (`getReport` for a scan, `getAuditReport` for a site audit), and saves the file. The button reads "Preparing…" while it fetches, and a failure shows a line with `role="alert"`. The files use no colour; severity is written as text.
+- **`AuditForm`**: one page address and the authorization checkbox, styled like `ScanForm`. The header states the audit reads one page across six categories, and what it cannot do: it never opens the page in a browser, so it cannot report a Core Web Vital. Submitting audits the page and opens its report.
+- **`AuditScoreHeader`**: the site audit's score headline. The overall total and its letter grade, large. One row per category: its name, its own 0-100 score, and a bar; a category with no score yet shows "Not scored" and why instead of an empty bar. Colour reinforces the grade, it does not carry it alone: a top or near-top grade reads in the `good` token, the middle grade in `warning`, the bottom two in `critical`.
+- **`AuditTabs`**: the audit's category row, one link per category the report actually scored, in the fixed order security, performance, seo, dns, ssl, domain. Each link writes `?tab=<category>` and carries a finding count; the active one carries `aria-current="true"`, styled with the same `aria-[current=true]:bg-ink aria-[current=true]:text-page` rule `FindingList`'s filter links already use. Links that set the URL, not a stateful tablist: no `role="tab"`, no keyboard handler, no client state.
+- **`MeasurementTable`**: the raw numbers behind the performance category's score (the final address, status, redirect hops, document time alongside the first, uncached request's time, transferred size, encoding, and how many referenced assets were measured) and the disclosure that keeps the score honest: how the measurement was taken, and what it is a lower bound of. The "this check cannot see" list is printed here, on the page, not only in `docs/`. Renders inside the Performance tab's panel.
+- **`AuditFindingList`**: one category's findings, worst first, already filtered to the active tab by the caller, with a count line (`aria-live="polite"`) and no filters or paging — a one-page, one-category list is short by construction. Empty reads "Nothing to fix on this page."
 
 ## Lists
 
@@ -95,10 +96,10 @@ No virtualization library is used. A long list is capped: the findings list show
 - **An unknown or expired scan**: "This scan is unknown or has expired." Results are kept for an hour.
 - **Loading a result**: "Loading the scan…".
 - **Scan running**: see `ScanForm`. The page shows no progress. The request returns when the whole scan is done, so a large site waits without a bar; the form says so.
-- **An unknown or expired check**: "This check is unknown or has expired." Results are kept for an hour, same wording as the scan.
-- **A page that could not be read**: the document failed outright, so the report shows the address, the message, and a link back to `/speed` — never a grade, never a score, never a failing letter. A page we could not read is not a slow page.
-- **Loading a check**: "Reading the check…".
-- **No findings on a checked page**: "Nothing to fix on this page."
+- **An unknown or expired audit**: "This audit is unknown or has expired." Results are kept for an hour, same wording as the scan.
+- **A page that could not be read**: the document failed outright, so the report shows the address, the message, and a link back to `/audit` — never a grade, never a score, never a failing letter. A page we could not read is not a failing page.
+- **Loading an audit**: "Reading the audit…".
+- **No findings in a category**: "Nothing to fix on this page."
 
 ## Known limits
 

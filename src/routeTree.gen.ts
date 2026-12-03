@@ -10,14 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuditIndexRouteImport } from './routes/audit.index'
+import { Route as AuditAuditIdRouteImport } from './routes/audit.$auditId'
 import { Route as CompareIndexRouteImport } from './routes/compare.index'
 import { Route as CompareScanIdRouteImport } from './routes/compare.$scanId'
-import { Route as SpeedIndexRouteImport } from './routes/speed.index'
-import { Route as SpeedCheckIdRouteImport } from './routes/speed.$checkId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuditIndexRoute = AuditIndexRouteImport.update({
+  id: '/audit/',
+  path: '/audit/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuditAuditIdRoute = AuditAuditIdRouteImport.update({
+  id: '/audit/$auditId',
+  path: '/audit/$auditId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompareIndexRoute = CompareIndexRouteImport.update({
@@ -30,60 +40,50 @@ const CompareScanIdRoute = CompareScanIdRouteImport.update({
   path: '/compare/$scanId',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SpeedIndexRoute = SpeedIndexRouteImport.update({
-  id: '/speed/',
-  path: '/speed/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const SpeedCheckIdRoute = SpeedCheckIdRouteImport.update({
-  id: '/speed/$checkId',
-  path: '/speed/$checkId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
-  '/speed/$checkId': typeof SpeedCheckIdRoute
+  '/audit/': typeof AuditIndexRoute
   '/compare/': typeof CompareIndexRoute
-  '/speed/': typeof SpeedIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
-  '/speed/$checkId': typeof SpeedCheckIdRoute
+  '/audit': typeof AuditIndexRoute
   '/compare': typeof CompareIndexRoute
-  '/speed': typeof SpeedIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
-  '/speed/$checkId': typeof SpeedCheckIdRoute
+  '/audit/': typeof AuditIndexRoute
   '/compare/': typeof CompareIndexRoute
-  '/speed/': typeof SpeedIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/compare/$scanId' | '/speed/$checkId' | '/compare/' | '/speed/'
+    '/' | '/audit/$auditId' | '/compare/$scanId' | '/audit/' | '/compare/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/compare/$scanId' | '/speed/$checkId' | '/compare' | '/speed'
+  to: '/' | '/audit/$auditId' | '/compare/$scanId' | '/audit' | '/compare'
   id:
     | '__root__'
     | '/'
+    | '/audit/$auditId'
     | '/compare/$scanId'
-    | '/speed/$checkId'
+    | '/audit/'
     | '/compare/'
-    | '/speed/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuditAuditIdRoute: typeof AuditAuditIdRoute
   CompareScanIdRoute: typeof CompareScanIdRoute
-  SpeedCheckIdRoute: typeof SpeedCheckIdRoute
+  AuditIndexRoute: typeof AuditIndexRoute
   CompareIndexRoute: typeof CompareIndexRoute
-  SpeedIndexRoute: typeof SpeedIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -93,6 +93,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audit/': {
+      id: '/audit/'
+      path: '/audit'
+      fullPath: '/audit/'
+      preLoaderRoute: typeof AuditIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/audit/$auditId': {
+      id: '/audit/$auditId'
+      path: '/audit/$auditId'
+      fullPath: '/audit/$auditId'
+      preLoaderRoute: typeof AuditAuditIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/compare/': {
@@ -109,29 +123,15 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CompareScanIdRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/speed/': {
-      id: '/speed/'
-      path: '/speed'
-      fullPath: '/speed/'
-      preLoaderRoute: typeof SpeedIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/speed/$checkId': {
-      id: '/speed/$checkId'
-      path: '/speed/$checkId'
-      fullPath: '/speed/$checkId'
-      preLoaderRoute: typeof SpeedCheckIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuditAuditIdRoute: AuditAuditIdRoute,
   CompareScanIdRoute: CompareScanIdRoute,
-  SpeedCheckIdRoute: SpeedCheckIdRoute,
+  AuditIndexRoute: AuditIndexRoute,
   CompareIndexRoute: CompareIndexRoute,
-  SpeedIndexRoute: SpeedIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

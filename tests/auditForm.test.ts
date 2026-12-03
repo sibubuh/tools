@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toCheckUrl } from '../src/components/SpeedForm'
+import { toCheckUrl } from '../src/components/AuditForm'
 
 describe('toCheckUrl', () => {
     it('keeps the scheme the owner typed', () => {

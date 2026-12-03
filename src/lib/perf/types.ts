@@ -17,12 +17,6 @@ export type AssetKind = 'stylesheet' | 'script' | 'image'
 export type PerfAspect = 'server' | 'weight' | 'delivery' | 'images'
 
 /**
- * The letter grade a delivery score carries.
- * @since 0.2.0
- */
-export type PerfGrade = 'A' | 'B' | 'C' | 'D' | 'F'
-
-/**
  * One subresource a page's markup references, with the markup facts a rule needs to judge it.
  * @since 0.2.0
  */
@@ -147,13 +141,14 @@ export type PerfFinding = {
 export type AspectScore = { aspect: PerfAspect; score: number | null; weight: number; why: string }
 
 /**
- * The delivery score: a total and a grade over the aspects that could be measured, or both null
- * when fewer than two aspects were. `coverage` names, in sentences, what was and was not scored.
+ * The delivery score: a total over the aspects that could be measured, or null when fewer than two
+ * aspects were. The audit this check feeds grades the total uniformly (`src/lib/audit/score.ts`),
+ * so this score carries no letter grade of its own. `coverage` names, in sentences, what was and
+ * was not scored.
  * @since 0.2.0
  */
 export type PerfScore = {
     total: number | null
-    grade: PerfGrade | null
     aspects: AspectScore[]
     coverage: string[]
 }

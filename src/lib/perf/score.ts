@@ -3,7 +3,7 @@
 // measurement scores the same twice.
 
 import { THRESHOLDS, brokenAssetFindings } from './rules'
-import type { AspectScore, PageMeasurement, PerfGrade, PerfScore } from './types'
+import type { AspectScore, PageMeasurement, PerfScore } from './types'
 
 /**
  * How much each aspect contributes to the total, before an unmeasured aspect is excluded and the
@@ -147,18 +147,6 @@ export function imagesScore(m: PageMeasurement): number | null {
     )
 }
 
-/**
- * The letter band a rounded total falls into: A 90-100, B 80-89, C 70-79, D 60-69, F 0-59.
- * @since 0.2.0
- */
-export function gradeOf(total: number): PerfGrade {
-    if (total >= 90) return 'A'
-    if (total >= 80) return 'B'
-    if (total >= 70) return 'C'
-    if (total >= 60) return 'D'
-    return 'F'
-}
-
 // Weight is usually measurable even from a nearly empty page (a 0-byte, 0-request page is a valid,
 // if unlikely, 100), so it is excluded only when there is truly no byte count anywhere to weigh.
 function hasAnyByteCount(m: PageMeasurement): boolean {
@@ -166,9 +154,9 @@ function hasAnyByteCount(m: PageMeasurement): boolean {
 }
 
 /**
- * The delivery score: a total and a grade over the aspects that could be measured, deterministic
- * and clock-free. An aspect that could not be measured is excluded from the total's denominator,
- * never counted as 0 or 100; fewer than two measured aspects leaves both `total` and `grade` null.
+ * The delivery score: a total over the aspects that could be measured, deterministic and
+ * clock-free. An aspect that could not be measured is excluded from the total's denominator, never
+ * counted as 0 or 100; fewer than two measured aspects leaves `total` null.
  * @since 0.2.0
  */
 export function perfScore(m: PageMeasurement): PerfScore {
@@ -221,12 +209,12 @@ export function perfScore(m: PageMeasurement): PerfScore {
     const coverage = aspects.map((a) => a.why)
     const measured = aspects.filter((a): a is AspectScore & { score: number } => a.score !== null)
     if (measured.length < 2) {
-        return { total: null, grade: null, aspects, coverage }
+        return { total: null, aspects, coverage }
     }
     const totalWeight = measured.reduce((sum, a) => sum + a.weight, 0)
     const weightedSum = measured.reduce((sum, a) => sum + a.score * a.weight, 0)
     const total = Math.round(weightedSum / totalWeight)
-    return { total, grade: gradeOf(total), aspects, coverage }
+    return { total, aspects, coverage }
 }
 
 function imagesWhy(m: PageMeasurement, images: number | null): string {

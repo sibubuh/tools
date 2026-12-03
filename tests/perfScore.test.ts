@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
     ASPECT_WEIGHTS,
     deliveryScore,
-    gradeOf,
     imagesScore,
     perfScore,
     ramp,
@@ -139,20 +138,6 @@ describe('ramp', () => {
     })
 })
 
-describe('gradeOf', () => {
-    it('bands every edge', () => {
-        expect(gradeOf(59)).toBe('F')
-        expect(gradeOf(60)).toBe('D')
-        expect(gradeOf(69)).toBe('D')
-        expect(gradeOf(70)).toBe('C')
-        expect(gradeOf(79)).toBe('C')
-        expect(gradeOf(80)).toBe('B')
-        expect(gradeOf(89)).toBe('B')
-        expect(gradeOf(90)).toBe('A')
-        expect(gradeOf(100)).toBe('A')
-    })
-})
-
 describe('serverScore and weightScore', () => {
     it('serverScore is 100 for a fast document with no redirect', () => {
         expect(serverScore(400, 0)).toBe(100)
@@ -178,10 +163,9 @@ describe('perfScore: perfect and worst case', () => {
         })
         const score = perfScore(m)
         expect(score.total).toBe(100)
-        expect(score.grade).toBe('A')
     })
 
-    it('scores 0 and grade F for a slow, heavy, uncached, broken page, never negative', () => {
+    it('scores 0 for a slow, heavy, uncached, broken page, never negative', () => {
         const junk = Array.from({ length: 12 }, (_, i) =>
             scriptAsset({
                 url: `https://hogwarts.test/junk-${i}.js`,
@@ -227,7 +211,6 @@ describe('perfScore: perfect and worst case', () => {
         })
         const score = perfScore(m)
         expect(score.total).toBe(0)
-        expect(score.grade).toBe('F')
         for (const aspect of score.aspects) {
             if (aspect.score !== null) expect(aspect.score).toBeGreaterThanOrEqual(0)
         }
@@ -274,7 +257,7 @@ describe('perfScore: honest degradation', () => {
         expect(score.coverage).not.toContain('No images on this page.')
     })
 
-    it('leaves total and grade null with only one aspect measurable', () => {
+    it('leaves total null with only one aspect measurable', () => {
         const m = measurementOf({
             document: { transferBytes: null, decodedBytes: null, encoding: null },
             markup: null,
@@ -285,7 +268,6 @@ describe('perfScore: honest degradation', () => {
         expect(measured).toHaveLength(1)
         expect(measured[0]?.aspect).toBe('server')
         expect(score.total).toBeNull()
-        expect(score.grade).toBeNull()
     })
 
     it('re-normalises delivery when one component is dropped', () => {

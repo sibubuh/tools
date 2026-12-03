@@ -1,4 +1,4 @@
-// The speed check's server functions, called directly. As tests/scan.test.ts does, `createServerFn`
+// The site audit's server functions, called directly. As tests/scan.test.ts does, `createServerFn`
 // is replaced with a stub that runs the zod validator then the handler, since the TanStack runtime
 // needs a live request context a unit test does not have. The fetcher is stubbed too, so no
 // request leaves the machine.
@@ -34,7 +34,7 @@ vi.mock('@tanstack/react-start', () => ({
     },
 }))
 
-import { getCheck, getCheckReport, runCheck } from '../src/server/perf/check'
+import { getAudit, getAuditReport, runAudit } from '../src/server/audit/run'
 
 const HOGWARTS = 'https://hogwarts.test/great-hall'
 const PAGE = `<!doctype html><html lang="en"><head><title>Great Hall</title></head>
@@ -42,7 +42,7 @@ const PAGE = `<!doctype html><html lang="en"><head><title>Great Hall</title></he
 
 const authorized = { url: HOGWARTS, authorized: true as const }
 
-describe('runCheck, the authorization and the input', () => {
+describe('runAudit, the authorization and the input', () => {
     let fetcher: StubFetcher
     beforeEach(() => {
         fetcher = stubFetcher({ [HOGWARTS]: { body: PAGE } })
@@ -52,9 +52,9 @@ describe('runCheck, the authorization and the input', () => {
     it('refuses a request without the authorization, before any request is made', async () => {
         const { authorized: _, ...unsigned } = authorized
         // @ts-expect-error the input is deliberately invalid: the flag is missing
-        await expect(runCheck({ data: unsigned })).rejects.toThrow(/authorized/)
+        await expect(runAudit({ data: unsigned })).rejects.toThrow(/authorized/)
         // @ts-expect-error the input is deliberately invalid: the flag is false
-        await expect(runCheck({ data: { ...authorized, authorized: false } })).rejects.toThrow(
+        await expect(runAudit({ data: { ...authorized, authorized: false } })).rejects.toThrow(
             /authorized/,
         )
         expect(fetcher.sent).toEqual([])
@@ -62,64 +62,64 @@ describe('runCheck, the authorization and the input', () => {
 
     it('refuses a scheme other than http or https', async () => {
         await expect(
-            runCheck({ data: { ...authorized, url: 'ftp://hogwarts.test' } }),
+            runAudit({ data: { ...authorized, url: 'ftp://hogwarts.test' } }),
         ).rejects.toThrow()
         expect(fetcher.sent).toEqual([])
     })
 
     it('refuses a bare host with no scheme', async () => {
-        await expect(runCheck({ data: { ...authorized, url: 'hogwarts.test' } })).rejects.toThrow()
+        await expect(runAudit({ data: { ...authorized, url: 'hogwarts.test' } })).rejects.toThrow()
         expect(fetcher.sent).toEqual([])
     })
 })
 
-describe('runCheck and getCheck, a measured page', () => {
+describe('runAudit and getAudit, a measured page', () => {
     beforeEach(() => {
         holder.fetcher = stubFetcher({ [HOGWARTS]: { body: PAGE } })
     })
 
-    it('holds a report by id, readable through getCheck', async () => {
-        const { id } = await runCheck({ data: authorized })
+    it('holds a report by id, readable through getAudit', async () => {
+        const { id } = await runAudit({ data: authorized })
         expect(id).toMatch(/^[0-9a-f-]{8}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{4}-[0-9a-f-]{12}$/)
 
-        const view = await getCheck({ data: { id } })
+        const view = await getAudit({ data: { id } })
         expect(view?.ok).toBe(true)
         if (view?.ok !== true) return
         expect(view.url).toBe(HOGWARTS)
-        expect(view.report.measurement.requestedUrl).toBe(HOGWARTS)
+        expect(view.report.performance?.measurement.requestedUrl).toBe(HOGWARTS)
         expect(view.report.score).toBeDefined()
     })
 
     it('downloads the report as Markdown or JSON', async () => {
-        const { id } = await runCheck({ data: authorized })
+        const { id } = await runAudit({ data: authorized })
 
-        const md = await getCheckReport({ data: { id, format: 'md' } })
+        const md = await getAuditReport({ data: { id, format: 'md' } })
         expect(md?.type).toBe('text/markdown')
         expect(md?.body).toContain('# Delivery check')
 
-        const json = await getCheckReport({ data: { id, format: 'json' } })
+        const json = await getAuditReport({ data: { id, format: 'json' } })
         expect(json?.type).toBe('application/json')
         expect(JSON.parse(json?.body ?? '')).toHaveProperty('measurement')
     })
 })
 
-describe('runCheck, a document that could not be read', () => {
+describe('runAudit, a document that could not be read', () => {
     it('holds the failure message, with no score, rather than inventing one', async () => {
         holder.fetcher = stubFetcher({ [HOGWARTS]: { failure: 'timeout' } })
-        const { id } = await runCheck({ data: authorized })
+        const { id } = await runAudit({ data: authorized })
 
-        const view = await getCheck({ data: { id } })
+        const view = await getAudit({ data: { id } })
         expect(view?.ok).toBe(false)
         if (view?.ok !== false) return
         expect(view.message).toContain('timeout')
-        expect(await getCheckReport({ data: { id, format: 'md' } })).toBeNull()
+        expect(await getAuditReport({ data: { id, format: 'md' } })).toBeNull()
     })
 })
 
-describe('getCheck, an unknown or malformed id', () => {
+describe('getAudit, an unknown or malformed id', () => {
     it('returns null for an unknown id, and refuses a malformed one', async () => {
         const unknown = '00000000-0000-4000-8000-000000000000'
-        expect(await getCheck({ data: { id: unknown } })).toBeNull()
-        await expect(getCheck({ data: { id: 'not-an-id' } })).rejects.toThrow()
+        expect(await getAudit({ data: { id: unknown } })).toBeNull()
+        await expect(getAudit({ data: { id: 'not-an-id' } })).rejects.toThrow()
     })
 })

@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T10:04:22+07:00
+updated: 2026-12-03T11:28:11+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -13,7 +13,7 @@ phases:
     status: committed (995bbd5)
   - id: 1
     title: The delivery check becomes a tabbed site audit
-    status: pending
+    status: committed
   - id: 2
     title: DNS records, a TLS handshake, and a declared accept header
     status: pending
