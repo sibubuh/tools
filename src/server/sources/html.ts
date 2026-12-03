@@ -147,6 +147,7 @@ function readHead($: CheerioAPI, base: string): PageHead {
         robots: attr('meta[name="robots"]', 'content'),
         lang: attr('html', 'lang'),
         generator: attr('meta[name="generator"]', 'content'),
+        viewport: attr('meta[name="viewport"]', 'content'),
         openGraph: tags($, 'meta[property^="og:"]', 'property'),
         twitter: tags($, 'meta[name^="twitter:"], meta[property^="twitter:"]', 'name'),
     }

@@ -2,20 +2,21 @@
 // no clock — `checkedAt` and every measured report are passed in by the caller.
 
 import type { PerfFinding, PerfReport } from '../perf/types'
-import { CATEGORY_WEIGHTS, auditScore } from './score'
+import { CATEGORY_WEIGHTS, auditScore, scoreFromFindings } from './score'
 import type { AuditFinding, AuditReport, CategoryScore } from './types'
 
 /**
- * One site's full audit, assembled from each category's own report. Only `performance` exists so
- * far; `dns`, `ssl`, and `domain` are added by later phases. `performance` is null when the page
- * could not be measured at all, which leaves the audit with no performance category rather than a
- * score of zero.
+ * One site's full audit, assembled from each category's own report. `performance` is null when the
+ * page could not be measured at all, which leaves the audit with no performance category rather
+ * than a score of zero. `seoFindings` is null the same way, when the document could not be parsed
+ * for its head and body; `security`, `dns`, and `ssl` are added by later phases.
  * @since 0.2.0
  */
 export function auditReportOf(
     url: string,
     checkedAt: string,
     performance: PerfReport | null,
+    seoFindings: AuditFinding[] | null,
 ): AuditReport {
     const categories: CategoryScore[] = []
     const findings: AuditFinding[] = []
@@ -28,6 +29,16 @@ export function auditReportOf(
             why: performance.score.coverage.join(' '),
         })
         findings.push(...performance.findings.map(performanceFindingOf))
+    }
+
+    if (seoFindings !== null) {
+        categories.push({
+            category: 'seo',
+            score: scoreFromFindings(seoFindings),
+            weight: CATEGORY_WEIGHTS.seo,
+            why: 'Scored from its findings: 25 per critical, 10 per warning, 3 per info, floored at 0.',
+        })
+        findings.push(...seoFindings)
     }
 
     return { url, checkedAt, findings, score: auditScore(categories), performance }

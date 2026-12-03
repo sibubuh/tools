@@ -60,6 +60,7 @@ export type PageHead = {
     robots: string | null
     lang: string | null
     generator: string | null
+    viewport: string | null
     openGraph: Record<string, string>
     twitter: Record<string, string>
 }

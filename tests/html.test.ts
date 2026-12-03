@@ -42,6 +42,7 @@ describe('parseLivePage', () => {
             robots: 'index, follow',
             lang: 'en-US',
             generator: 'WordPress 6.8.2',
+            viewport: 'width=device-width, initial-scale=1',
             openGraph: { 'og:title': 'Owl Post & the Delays', 'og:type': 'article' },
             twitter: { 'twitter:card': 'summary_large_image' },
         })

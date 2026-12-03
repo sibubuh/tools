@@ -6,11 +6,14 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { auditReportOf } from '../../lib/audit'
-import type { AuditReport } from '../../lib/audit/types'
+import { seoFindingsOf } from '../../lib/audit/seo'
+import type { AuditFinding, AuditReport } from '../../lib/audit/types'
 import { reportOf } from '../../lib/perf'
 import { toPerfJson, toPerfMarkdown } from '../../lib/perf/report'
+import type { Fetcher, LivePage, PageRef } from '../../lib/types'
 import { createFetcher } from '../http'
-import { measurePage } from '../perf/measure'
+import { type MeasureOutcome, measurePage } from '../perf/measure'
+import { parseLivePage } from '../sources/html'
 import { type HeldAudit, heldAudit, holdAudit } from '../store'
 
 const auditInput = z.object({
@@ -77,21 +80,59 @@ export const getAuditReport = createServerFn({ method: 'GET' })
               }
     })
 
-// One fresh fetcher per audit: an audit is one site, and today's budget (the performance
-// measurement alone) is well inside the network boundary on its own, with no other scan or audit
-// to share slots with.
+// One fresh fetcher per audit: an audit is one site, and the measurement and SEO reads together
+// stay well inside the network boundary, with no other scan or audit to share slots with.
 async function audit(
     url: string,
 ): Promise<
     { url: string; ok: true; report: AuditReport } | { url: string; ok: false; message: string }
 > {
-    const outcome = await measurePage(createFetcher(), url)
+    const fetcher = createFetcher()
+    const outcome = await measurePage(fetcher, url)
     if (!outcome.ok) return { url, ok: false, message: outcome.message }
     const performance = reportOf(outcome.measurement)
+    const seo = await seoFindingsOrNull(fetcher, url, outcome)
     return {
         url,
         ok: true,
-        report: auditReportOf(url, outcome.measurement.measuredAt, performance),
+        report: auditReportOf(url, outcome.measurement.measuredAt, performance, seo),
+    }
+}
+
+// Reads the page a second time only in form, not in cost: the document's bytes are already in hand
+// from the performance measurement's first request (`rawDocument`), so parsing them for SEO sends
+// no request of its own. Only robots.txt and the sitemap are new, one GET each, inside the audit's
+// own budget. A document that is not HTML, or that fails to parse, leaves the SEO category absent
+// rather than scored from nothing.
+async function seoFindingsOrNull(
+    fetcher: Fetcher,
+    url: string,
+    outcome: Extract<MeasureOutcome, { ok: true }>,
+): Promise<AuditFinding[] | null> {
+    const contentType = outcome.rawDocument?.contentType ?? null
+    if (outcome.rawDocument === null || !/text\/html|application\/xhtml/i.test(contentType ?? '')) {
+        return null
+    }
+    const page = parsedPage(outcome.rawDocument.bytes, contentType, url)
+    if (page === null) return null
+
+    const origin = new URL(url).origin
+    const [robots, sitemap] = await Promise.all([
+        fetcher.send({ method: 'GET', url: `${origin}/robots.txt` }),
+        fetcher.send({ method: 'GET', url: `${origin}/wp-sitemap.xml` }),
+    ])
+    return seoFindingsOf(page, {
+        robotsTxtFound: robots.kind === 'response' && robots.status === 200,
+        sitemapFound: sitemap.kind === 'response' && sitemap.status === 200,
+    })
+}
+
+function parsedPage(bytes: Uint8Array, contentType: string | null, url: string): LivePage | null {
+    const ref: PageRef = { url, path: new URL(url).pathname, title: '', modifiedAt: null }
+    try {
+        return parseLivePage(bytes, contentType, ref).page
+    } catch {
+        return null
     }
 }
 

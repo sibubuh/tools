@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T13:10:00+07:00
+updated: 2026-12-03T15:08:36+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -19,7 +19,7 @@ phases:
     status: committed (05b419b)
   - id: 3
     title: The SEO tab
-    status: pending
+    status: committed
   - id: 4
     title: The security tab
     status: pending
@@ -321,8 +321,8 @@ touching the rest.
 | `authorized` absent or `false` is refused with zero recorded requests | `tests/auditRun.test.ts` | pending |
 | The pure helper turning a report into the tab list is exported and tested with values | `tests/auditTabs.test.ts` | pending |
 | No component is rendered in the test — the suite runs in `node`, with no jsdom | `tests/auditTabs.test.ts` | pending |
-| Every new single-page SEO rule is `info` | `tests/auditSeo.test.ts` | pending |
-| The two duplicate "missing" SEO rules never fire twice on a page of one | `tests/auditSeo.test.ts` | pending |
+| Every new single-page SEO rule is `info` | `tests/auditSeo.test.ts` | done |
+| The two duplicate "missing" SEO rules never fire twice on a page of one | `tests/auditSeo.test.ts` | done |
 | A `null`-site security finding id has no site suffix and `site: 'both'` | `tests/security.test.ts` | pending |
 | The comparison tool's existing security call sites are unaffected by the widened parameter | `tests/security.test.ts` | pending |
 
