@@ -45,7 +45,7 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 | Path | Holds | Now |
 | --- | --- | --- |
 | `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (done: the second tool, all seven phases committed; awaiting the owner's click-through before it archives); `plan-00003-site-audit-tabs.md` (in-progress: the six-tab site audit; phase 0 committed, phases 1–8 pending). |
-| `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures); `issue-00002-ignored-log-fixture.md` (open: a blanket `*.log` ignore rule drops a required security test fixture). |
+| `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures); `issue-00002-ignored-log-fixture.md` (open: a blanket `*.log` ignore rule drops a required security test fixture); `issue-00003-all-gap-dns-lookup-scores-as-clean-pass.md` (open: a DNS lookup with all fields failed produces zero findings and scores 100, breaking the gap rule). |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
 | `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
 | `audit/` | Point-in-time audit reports. | Empty. |
