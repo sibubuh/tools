@@ -7,7 +7,12 @@ import type { AuditCategory, AuditReport, Grade } from './types'
 
 const ORDER: AuditCategory[] = ['security', 'performance', 'seo', 'dns', 'ssl', 'domain']
 
-const LABEL: Record<AuditCategory, string> = {
+/**
+ * What each category is called wherever a reader sees it: the tab row, the score header, a
+ * finding's label. One map, so the six names cannot drift apart.
+ * @since 0.2.0
+ */
+export const CATEGORY_LABEL: Record<AuditCategory, string> = {
     security: 'Security',
     performance: 'Performance',
     seo: 'SEO',
@@ -40,7 +45,7 @@ export function auditTabs(report: AuditReport): AuditTab[] {
         return [
             {
                 category,
-                label: LABEL[category],
+                label: CATEGORY_LABEL[category],
                 score: categoryScore.score,
                 grade: categoryScore.score === null ? null : gradeOf(categoryScore.score),
                 findings: report.findings.filter((finding) => finding.category === category).length,

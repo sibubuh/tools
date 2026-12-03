@@ -1,14 +1,6 @@
-import type { AuditCategory, AuditFinding } from '../lib/audit/types'
+import { CATEGORY_LABEL } from '../lib/audit/tabs'
+import type { AuditFinding } from '../lib/audit/types'
 import { FindingCard } from './Finding'
-
-const CATEGORY_LABEL: Record<AuditCategory, string> = {
-    security: 'Security',
-    performance: 'Performance',
-    seo: 'SEO',
-    dns: 'DNS Lookup',
-    ssl: 'SSL Scanner',
-    domain: 'Domain expiration',
-}
 
 /**
  * One category's findings, worst first, already filtered to the active tab by the caller. No

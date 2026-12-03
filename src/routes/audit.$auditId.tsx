@@ -1,10 +1,12 @@
 import { Link, createFileRoute, useLoaderData } from '@tanstack/react-router'
 import { z } from 'zod'
+import { AspectBreakdown } from '../components/AspectBreakdown'
 import { AuditFindingList } from '../components/AuditFindingList'
 import { AuditScoreHeader } from '../components/AuditScoreHeader'
 import { AuditTabs } from '../components/AuditTabs'
 import { MeasurementTable } from '../components/MeasurementTable'
 import { ReportDownload } from '../components/ReportDownload'
+import { CATEGORY_LABEL } from '../lib/audit/tabs'
 import { getAudit, getAuditReport } from '../server/audit/run'
 
 // The URL holds the audit id (in the path) and the active tab (here). An unknown `?tab=` value
@@ -57,6 +59,9 @@ function AuditPage() {
 
     const { report } = audit
     const findings = report.findings.filter((finding) => finding.category === tab)
+    // A category nobody has audited yet must not borrow the wording of a clean pass. Only a
+    // category carrying a score was actually looked at.
+    const audited = report.score.categories.some((category) => category.category === tab)
 
     return (
         <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
@@ -73,19 +78,34 @@ function AuditPage() {
             <AuditTabs auditId={auditId} report={report} active={tab} />
 
             {tab === 'performance' && report.performance !== null ? (
-                <section aria-labelledby="measurement-heading" className="flex flex-col gap-3">
-                    <h2 id="measurement-heading" className="text-lg font-semibold text-ink">
-                        Measurement
-                    </h2>
-                    <MeasurementTable measurement={report.performance.measurement} />
-                </section>
+                <>
+                    <section aria-labelledby="breakdown-heading" className="flex flex-col gap-3">
+                        <h2 id="breakdown-heading" className="text-lg font-semibold text-ink">
+                            How this score was reached
+                        </h2>
+                        <AspectBreakdown score={report.performance.score} />
+                    </section>
+
+                    <section aria-labelledby="measurement-heading" className="flex flex-col gap-3">
+                        <h2 id="measurement-heading" className="text-lg font-semibold text-ink">
+                            Measurement
+                        </h2>
+                        <MeasurementTable measurement={report.performance.measurement} />
+                    </section>
+                </>
             ) : null}
 
             <section aria-labelledby="findings-heading" className="flex flex-col gap-3">
                 <h2 id="findings-heading" className="text-lg font-semibold text-ink">
                     Findings
                 </h2>
-                <AuditFindingList findings={findings} />
+                {audited ? (
+                    <AuditFindingList findings={findings} />
+                ) : (
+                    <p className="text-sm text-muted">
+                        This page was not checked for {CATEGORY_LABEL[tab]}. Nothing here is a pass.
+                    </p>
+                )}
             </section>
         </main>
     )

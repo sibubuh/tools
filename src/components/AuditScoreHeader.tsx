@@ -1,13 +1,5 @@
-import type { AuditCategory, AuditScore, Grade } from '../lib/audit/types'
-
-const CATEGORY_LABEL: Record<AuditCategory, string> = {
-    security: 'Security',
-    performance: 'Performance',
-    seo: 'SEO',
-    dns: 'DNS Lookup',
-    ssl: 'SSL Scanner',
-    domain: 'Domain expiration',
-}
+import { CATEGORY_LABEL } from '../lib/audit/tabs'
+import type { AuditScore, Grade } from '../lib/audit/types'
 
 // Colour alone never carries the meaning here: the letter is what a reader judges by, colour only
 // reinforces it. A and B read as good, C as a warning, D and F as critical.
