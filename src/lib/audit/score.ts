@@ -49,7 +49,7 @@ export function gradeOf(score: number): Grade {
  * The audit's overall score: a total and a grade over the categories that could be measured,
  * weighted and rounded once. A category with no score is excluded from the denominator, never
  * counted as 0 or 100. Fewer than two measured categories leaves both `total` and `grade` null,
- * the same floor the delivery check already applied to its own aspects.
+ * since one category on its own is not an overall score.
  * @since 0.2.0
  */
 export function auditScore(categories: CategoryScore[]): AuditScore {
