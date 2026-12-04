@@ -42,24 +42,19 @@ export type DnsRecords = {
  * (5s timeout, 2 tries), independent of the system resolver `http.ts` uses for its address check.
  * Refuses `localhost`, `*.localhost`, and an IP literal before querying: a DNS record lookup names
  * a domain, not an address a scan already has. Never throws: each record type that cannot be read
- * becomes a gap string on that field, never a silently empty array.
+ * becomes a gap string on that field, never a silently empty array. Returns `null` when every one
+ * of the seven fields came back a gap — a lookup that read nothing at all, including a refused
+ * name — so the caller can tell "measured, and clean" apart from "never measured"; a lookup where
+ * even one field is readable still returns the record set, gaps and all, since a partial answer is
+ * real evidence and its findings are valid.
  * shortcut: DNS answers come from this machine's resolver, so a GeoDNS or split-horizon site may
  * answer differently elsewhere; upgrade when the tool runs from more than one location or a
  * reported mismatch names a specific site.
  * @since 0.2.0
  */
-export async function lookupRecords(hostname: string): Promise<DnsRecords> {
+export async function lookupRecords(hostname: string): Promise<DnsRecords | null> {
     if (hostname === 'localhost' || hostname.endsWith('.localhost') || isIP(hostname) !== 0) {
-        const gap = `${hostname} is a loopback name or an address literal, not a domain to look up`
-        return {
-            a: { ok: false, gap },
-            aaaa: { ok: false, gap },
-            cname: { ok: false, gap },
-            mx: { ok: false, gap },
-            ns: { ok: false, gap },
-            txt: { ok: false, gap },
-            soa: { ok: false, gap },
-        }
+        return null
     }
 
     const resolver = new Resolver({ timeout: 5000, tries: 2 })
@@ -74,7 +69,8 @@ export async function lookupRecords(hostname: string): Promise<DnsRecords> {
         ),
         field(() => resolver.resolveSoa(hostname).then((record) => [record])),
     ])
-    return { a, aaaa, cname, mx, ns, txt, soa }
+    const records: DnsRecords = { a, aaaa, cname, mx, ns, txt, soa }
+    return Object.values(records).every((entry) => !entry.ok) ? null : records
 }
 
 async function field<T>(query: () => Promise<T[]>): Promise<DnsField<T>> {

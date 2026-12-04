@@ -18,6 +18,7 @@ vi.mock('node:dns/promises', () => ({
     }),
 }))
 
+import { auditReportOf } from '../src/lib/audit'
 import { dnsFindingsOf } from '../src/lib/audit/dns'
 import type { DnsRecords } from '../src/server/dns'
 import { lookupRecords } from '../src/server/dns'
@@ -46,6 +47,8 @@ describe('lookupRecords', () => {
 
         const records = await lookupRecords('hogwarts.test')
 
+        expect(records).not.toBeNull()
+        if (records === null) return
         expect(records.a).toEqual({ ok: true, records: ['203.0.113.10'] })
         expect(records.aaaa).toEqual({ ok: true, records: ['2001:db8::10'] })
         expect(records.cname.ok).toBe(false)
@@ -64,7 +67,7 @@ describe('lookupRecords', () => {
         expect(records.soa.ok).toBe(true)
     })
 
-    it('turns a resolver timeout into a gap, never an empty array', async () => {
+    it('turns a resolver timeout into a gap, never an empty array, on a lookup that reads at least one field', async () => {
         resolver.resolve4.mockRejectedValueOnce(
             Object.assign(new Error('queryA ETIMEOUT'), { code: 'ETIMEOUT' }),
         )
@@ -77,31 +80,34 @@ describe('lookupRecords', () => {
 
         const records = await lookupRecords('gringotts.test')
 
+        expect(records).not.toBeNull()
+        if (records === null) return
         expect(records.a).not.toEqual({ ok: true, records: [] })
         expect(records.a).toMatchObject({ ok: false })
         expect(records.a.ok).toBe(false)
         if (!records.a.ok) expect(records.a.gap).toMatch(/ETIMEOUT/)
     })
 
-    it('refuses localhost before any query', async () => {
-        const records = await lookupRecords('localhost')
+    it('returns null when every one of the seven fields comes back a gap', async () => {
+        for (const mock of Object.values(resolver)) {
+            mock.mockRejectedValueOnce(new Error('queryA ENOTFOUND knockturn.test'))
+        }
 
-        expect(records.a.ok).toBe(false)
-        expect(records.soa.ok).toBe(false)
+        expect(await lookupRecords('knockturn.test')).toBeNull()
+    })
+
+    it('refuses localhost before any query', async () => {
+        expect(await lookupRecords('localhost')).toBeNull()
         for (const mock of Object.values(resolver)) expect(mock).not.toHaveBeenCalled()
     })
 
     it('refuses a *.localhost name before any query', async () => {
-        const records = await lookupRecords('gringotts.localhost')
-
-        expect(records.a.ok).toBe(false)
+        expect(await lookupRecords('gringotts.localhost')).toBeNull()
         for (const mock of Object.values(resolver)) expect(mock).not.toHaveBeenCalled()
     })
 
     it('refuses an IP literal before any query', async () => {
-        const records = await lookupRecords('192.0.2.10')
-
-        expect(records.a.ok).toBe(false)
+        expect(await lookupRecords('192.0.2.10')).toBeNull()
         for (const mock of Object.values(resolver)) expect(mock).not.toHaveBeenCalled()
     })
 })
@@ -173,5 +179,24 @@ describe('dnsFindingsOf', () => {
         expect(findings).toContainEqual(
             expect.objectContaining({ id: 'dns.ns-single', severity: 'warning' }),
         )
+    })
+})
+
+describe('auditReportOf, a DNS lookup that read nothing', () => {
+    it('excludes the DNS category entirely rather than scoring it a pass', () => {
+        const report = auditReportOf(
+            'https://gringotts.test/',
+            '2026-12-03T00:00:00Z',
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+        )
+
+        expect(report.dns).toBeNull()
+        expect(report.score.categories.some((category) => category.category === 'dns')).toBe(false)
+        expect(report.findings.some((finding) => finding.category === 'dns')).toBe(false)
     })
 })

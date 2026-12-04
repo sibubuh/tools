@@ -133,14 +133,15 @@ async function audit(
 // zero TLS connections to the budget for that case, leaving the SSL category absent rather than
 // scored. An `https` target rides its one handshake in the same `Promise.all` as the security and
 // SEO reads, to the address the DNS stage already resolved above — never a second resolution. No
-// resolved address (a resolver gap, or a name with no A or AAAA record) is the same kind of gap: a
-// category the audit could not check, never a pass and never an F.
+// resolved address (a DNS stage that read nothing at all, a resolver gap on both A and AAAA, or a
+// name with no A or AAAA record) is the same kind of gap: a category the audit could not check,
+// never a pass and never an F. A dead DNS stage is never retried with a second resolution here.
 async function tlsFactsOrNull(
     url: string,
     hostname: string,
-    dns: DnsRecords,
+    dns: DnsRecords | null,
 ): Promise<CertificateFacts | null> {
-    if (new URL(url).protocol !== 'https:') return null
+    if (new URL(url).protocol !== 'https:' || dns === null) return null
     const address = dns.a.ok ? dns.a.records[0] : undefined
     const resolved = address ?? (dns.aaaa.ok ? dns.aaaa.records[0] : undefined)
     if (resolved === undefined) return null

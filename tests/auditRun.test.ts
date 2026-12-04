@@ -108,6 +108,17 @@ describe('runAudit and getAudit, a measured page', () => {
         expect(view.report.score).toBeDefined()
     })
 
+    it('excludes the DNS category when the resolver reads nothing, rather than scoring it 100', async () => {
+        const { id } = await runAudit({ data: authorized })
+        const view = await getAudit({ data: { id } })
+        expect(view?.ok).toBe(true)
+        if (view?.ok !== true) return
+        expect(view.report.dns).toBeNull()
+        expect(view.report.score.categories.some((category) => category.category === 'dns')).toBe(
+            false,
+        )
+    })
+
     it('downloads the report as Markdown or JSON', async () => {
         const { id } = await runAudit({ data: authorized })
 

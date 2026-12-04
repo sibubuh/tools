@@ -1,6 +1,6 @@
 # Agents Documentation Index
 
-updated: 2026-12-04T10:05:35+0700
+updated: 2026-12-04T10:54:26+0700
 
 Agent-only documentation. Start at the repo root `AGENTS.md` (workflow rules), then the core documents below. Everything else is reference, history, or contract; navigate from here.
 
@@ -45,9 +45,9 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 | Path | Holds | Now |
 | --- | --- | --- |
 | `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (done: the second tool, all seven phases committed; awaiting the owner's click-through before it archives); `plan-00003-site-audit-tabs.md` (in-progress: the six-tab site audit; phase 0 committed, phases 1–8 pending). |
-| `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures); `issue-00002-ignored-log-fixture.md` (open: a blanket `*.log` ignore rule drops a required security test fixture); `issue-00003-all-gap-dns-lookup-scores-as-clean-pass.md` (open: a DNS lookup with all fields failed produces zero findings and scores 100, breaking the gap rule); `issue-00004-rdap-org-bootstrap-redirect-is-never-followed.md` (open: rdap.org redirects to a per-registry host the shared fetcher's same-site guard refuses to follow, so the Domain tab gaps on nearly every real domain). |
+| `issues/` | Findings that outlive a turn. | `issue-00001-test-coupling-and-thin-fixtures.md` (open: two tests pinned to implementation detail, two thin security fixtures); `issue-00002-ignored-log-fixture.md` (open: a blanket `*.log` ignore rule drops a required security test fixture); `issue-00004-rdap-org-bootstrap-redirect-is-never-followed.md` (open: rdap.org redirects to a per-registry host the shared fetcher's same-site guard refuses to follow, so the Domain tab gaps on nearly every real domain). |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
 | `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
 | `audit/` | Point-in-time audit reports. | Empty. |
 | `research/` | Point-in-time research. | Empty. |
-| `archive/` | Completed ledger files. | `plan-00001-wordpress-comparison-tool.md` (done: the whole tool, phases 1 to 7 in `35db81c`, `5c65e48`, `8c9961f`, `5e6fe64`, `1c16103`, `38cc95d`, and `9008e5c`; closed by `handover-00001-close-the-first-plan.md`). |
+| `archive/` | Completed ledger files. | `plan-00001-wordpress-comparison-tool.md` (done: the whole tool, phases 1 to 7 in `35db81c`, `5c65e48`, `8c9961f`, `5e6fe64`, `1c16103`, `38cc95d`, and `9008e5c`; closed by `handover-00001-close-the-first-plan.md`); `issue-00003-all-gap-dns-lookup-scores-as-clean-pass.md` (closed: `lookupRecords` returns `null` on an all-gap lookup). |

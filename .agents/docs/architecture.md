@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-03T10:04:22+07:00
+updated: 2026-12-04T10:54:26+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -492,6 +492,49 @@ delivery check already applies.
   over — a missing security header is not a distance from a threshold.
 - **No total at all, six independent scores.** The owner asked for one score per tab, plus one
   overall total; a reader comparing two audits of the same site wants one number to watch move.
+
+## Decision: an all-gap DNS lookup returns `null`, mirroring the SSL and RDAP gap shape (owner, 2026-12-04)
+
+### Context
+
+`lookupRecords` always returned a `DnsRecords` object, even when every one of its seven fields
+failed to resolve: each field degrades to `{ ok: false, gap }` on its own, never a thrown error,
+but the object as a whole was never `null`. The DNS category's gate in `src/lib/audit/index.ts`
+only checks `dns !== null`, so an all-gap record set still entered the category, `dnsFindingsOf`
+correctly found nothing to flag in a set it could not read, and `scoreFromFindings([])` scored it
+100 — a lookup that read nothing at all was indistinguishable from a domain with clean DNS
+(`issue-00003`).
+
+### Decision
+
+`lookupRecords` returns `Promise<DnsRecords | null>`: `null` when every one of the seven fields
+came back a gap, including the existing `localhost`/`*.localhost`/IP-literal refusal, which now
+short-circuits straight to `null` rather than building a fully-gapped object first. A lookup where
+even one field is readable still returns the record set, gaps and all, since a partial answer is
+real evidence and its findings stay valid. This mirrors the precedent already correct elsewhere:
+`certificateFactsOf` returns `null` for a handshake that never happened, and `lookupRegistration`
+reports a gap rather than an empty registration. The existing `if (dns !== null)` gate in
+`src/lib/audit/index.ts` needed no change; it was already written for this contract. `audit()`
+(`src/server/audit/run.ts`) now passes a possibly-null `dns` into the TLS stage, which returns no
+certificate facts for a null DNS result rather than re-resolving the name to work around it: a dead
+DNS stage means no SSL tab either.
+
+### Consequences
+
+- A domain the resolver could not reach at all (a self-scan of `localhost`, a resolver timeout on
+  every query) shows the DNS tab as "not checked", the same copy an unmeasured category always
+  shows, instead of a false 100/100.
+- The SSL category is now also absent whenever the DNS stage is, on an `https` target with no
+  resolved address to hand the TLS handshake.
+
+### Rejected alternatives
+
+- **Scoring the gap as a finding.** Turning "every field failed" into a manufactured `AuditFinding`
+  would need a finding id with no rule behind it, and would still enter the category as scored
+  rather than absent, unlike every other unmeasured category in this report.
+- **Changing the gate in `src/lib/audit/index.ts` instead of the return type.** The gate already
+  reads `dns !== null` correctly; the bug was that `lookupRecords` never produced `null` for the
+  case the gate was written to catch.
 
 ## Pending decisions
 
