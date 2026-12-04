@@ -110,6 +110,17 @@ describe('lookupRecords', () => {
         expect(await lookupRecords('192.0.2.10')).toBeNull()
         for (const mock of Object.values(resolver)) expect(mock).not.toHaveBeenCalled()
     })
+
+    it('returns null, never a rejected promise, when the resolver cannot even be constructed', async () => {
+        const { Resolver } = await import('node:dns/promises')
+        // A plain function, not an arrow: `new Resolver(...)` needs a real constructor to throw
+        // through, the same trap the module-level mock above avoids.
+        vi.mocked(Resolver).mockImplementationOnce(function Resolver() {
+            throw new Error('The options.timeout option is not implemented')
+        })
+
+        await expect(lookupRecords('hogwarts.test')).resolves.toBeNull()
+    })
 })
 
 // Every field holds a real-shaped answer for gringotts.test: nothing in it should raise a finding

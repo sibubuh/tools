@@ -19,6 +19,10 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - An overall audit score, 0 to 100 with a letter grade, weighted across the categories that could be measured; an unmeasured category is left out of the total rather than scored as zero or full marks.
 - Download a site audit's findings as Markdown or JSON.
 
+### Fixed
+
+- A site audit no longer fails outright when its TLS handshake or its DNS lookup cannot even start (an option a runtime's `node:tls` or `node:dns` shim does not support); the SSL or DNS category is left out of the report instead, the way an unreachable one already was.
+
 ### Security
 
 - Scans are read-only: `GET` and `HEAD` only, with requests to private and loopback addresses refused.
