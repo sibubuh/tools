@@ -387,6 +387,15 @@ describe('checkSecurity', () => {
         expect(findings.some((f) => /vulnerab/i.test(f.title))).toBe(false)
     })
 
+    it('never reports a plugin or theme version from a page that only mentions wp-content in prose', async () => {
+        const { findings } = await checkSecurity(
+            stubFetcher(siteWith({ [`${HOGWARTS}/`]: home(SECURE, 'home-migration-notes.html') })),
+            HOGWARTS,
+            'a',
+        )
+        expect(findings.some((f) => f.id.startsWith('security.asset.'))).toBe(false)
+    })
+
     it('a transport failure on each probe is an error entry, and the scan does not throw', async () => {
         const { findings, errors } = await checkSecurity(failingFetcher('timeout'), HOGWARTS, 'a')
         expect(findings).toEqual([])
