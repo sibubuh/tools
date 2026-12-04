@@ -88,13 +88,23 @@ export function inspectCertificate(
         // A plain `secureConnect` listener, not the convenience second argument to `connect()`:
         // the listener is attached to `socket` after it is assigned, so there is no window where
         // the handshake could fire before this function has a reference to its own socket.
-        const socket = connect({
-            host: address,
-            port,
-            servername: hostname,
-            rejectUnauthorized: false,
-            timeout: timeoutMs,
-        })
+        let socket: ReturnType<typeof connect>
+        try {
+            socket = connect({
+                host: address,
+                port,
+                servername: hostname,
+                rejectUnauthorized: false,
+                timeout: timeoutMs,
+            })
+        } catch (error) {
+            // `connect()` itself can throw synchronously (an unsupported option on a runtime's
+            // own `node:tls` shim, for one) instead of emitting `error` on a socket. That must
+            // still become a gap, not a rejected promise: this is the one call in the executor
+            // not already inside a listener.
+            resolve({ ok: false, gap: error instanceof Error ? error.message : String(error) })
+            return
+        }
         socket.once('secureConnect', () => {
             const authorized = socket.authorized
             const result: CertificateInspection = {

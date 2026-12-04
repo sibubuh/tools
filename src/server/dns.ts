@@ -44,7 +44,8 @@ export type DnsRecords = {
  * a domain, not an address a scan already has. Never throws: each record type that cannot be read
  * becomes a gap string on that field, never a silently empty array. Returns `null` when every one
  * of the seven fields came back a gap — a lookup that read nothing at all, including a refused
- * name — so the caller can tell "measured, and clean" apart from "never measured"; a lookup where
+ * name or a resolver that could not even be constructed — so the caller can tell "measured, and
+ * clean" apart from "never measured"; a lookup where
  * even one field is readable still returns the record set, gaps and all, since a partial answer is
  * real evidence and its findings are valid.
  * shortcut: DNS answers come from this machine's resolver, so a GeoDNS or split-horizon site may
@@ -57,7 +58,14 @@ export async function lookupRecords(hostname: string): Promise<DnsRecords | null
         return null
     }
 
-    const resolver = new Resolver({ timeout: 5000, tries: 2 })
+    let resolver: Resolver
+    try {
+        resolver = new Resolver({ timeout: 5000, tries: 2 })
+    } catch {
+        // A resolver a runtime's own `node:dns/promises` shim refuses to construct has read
+        // nothing at all, the same as the loopback/IP-literal refusal above.
+        return null
+    }
     const [a, aaaa, cname, mx, ns, txt, soa] = await Promise.all([
         field(() => resolver.resolve4(hostname)),
         field(() => resolver.resolve6(hostname)),

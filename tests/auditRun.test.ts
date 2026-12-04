@@ -27,6 +27,10 @@ vi.mock('node:dns/promises', () => ({
     }),
 }))
 
+// node:tls is stubbed too, so the TLS-failure test below opens no real socket.
+const tlsConnect = vi.hoisted(() => vi.fn())
+vi.mock('node:tls', () => ({ connect: tlsConnect }))
+
 vi.mock('../src/server/http', async (importOriginal) => ({
     ...(await importOriginal<typeof import('../src/server/http')>()),
     createFetcher: () => {
@@ -117,6 +121,27 @@ describe('runAudit and getAudit, a measured page', () => {
         expect(view.report.score.categories.some((category) => category.category === 'dns')).toBe(
             false,
         )
+    })
+
+    it('excludes only the SSL category when the TLS handshake throws synchronously, the rest of the report intact', async () => {
+        dnsResolver.resolve4.mockResolvedValueOnce(['203.0.113.10'])
+        tlsConnect.mockImplementationOnce(() => {
+            throw new Error('The options.rejectUnauthorized option is not implemented')
+        })
+
+        const { id } = await runAudit({ data: authorized })
+        const view = await getAudit({ data: { id } })
+
+        expect(view?.ok).toBe(true)
+        if (view?.ok !== true) return
+        expect(view.report.ssl).toBeNull()
+        expect(view.report.score.categories.some((category) => category.category === 'ssl')).toBe(
+            false,
+        )
+        expect(view.report.performance).not.toBeNull()
+        expect(
+            view.report.score.categories.some((category) => category.category === 'performance'),
+        ).toBe(true)
     })
 
     it('downloads the report as Markdown or JSON, grouped by category', async () => {

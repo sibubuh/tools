@@ -1,0 +1,11 @@
+{
+    // Must match the owner's existing Worker name (tools.bukhori.workers.dev); a different name
+    // creates a second Worker instead of redeploying this one.
+    "name": "tools",
+    // The real export name TanStack Start ships for a platform plugin to wire the built server
+    // entry at; @cloudflare/vite-plugin resolves it to the actual build output, not this literal
+    // package path.
+    "main": "@tanstack/react-start/server-entry",
+    "compatibility_date": "2026-12-04",
+    "compatibility_flags": ["nodejs_compat"]
+}

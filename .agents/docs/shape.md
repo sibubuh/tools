@@ -1,6 +1,6 @@
 # Shape
 
-updated: 2026-12-04T11:02:46+0700
+updated: 2026-12-04T19:59:56+0700
 
 The repository's shape: the layout, the toolchain, and the commands. Read once; return when a path or a command is needed.
 
@@ -17,7 +17,8 @@ Status is what the tree holds today. A row marked "not built" names the `plan-00
 | `.llms/plans/` | built | Claude Code's own plan-mode scratch files. Git-ignored. Not the ledger; the ledger is `.agents/docs/plans/`. |
 | `README.md`, `PRODUCT.md`, `DESIGN.md` | built | Human docs: what the tool is and how to run it; purpose and principles; tokens and layout. `DESIGN.md` describes the screens as built. |
 | `package.json`, `pnpm-lock.yaml` | built | The package `sibubuh-tools`, version 0.1.0, private, ESM. Every dependency is pinned exactly. Approved dependencies are listed in `rules.md` ("Dependencies"). |
-| `vite.config.ts` | built | Vite with the Tailwind plugin (`tailwindcss()`), the TanStack Start plugin (`tanstackStart()`), and the React plugin (`viteReact()`), in that order. |
+| `vite.config.ts` | built | Vite with the Cloudflare plugin (`cloudflare({ viteEnvironment: { name: 'ssr' } })`), the Tailwind plugin (`tailwindcss()`), the TanStack Start plugin (`tanstackStart()`), and the React plugin (`viteReact()`), in that order. `cloudflare()` must come first: TanStack Start 1.170 builds on Vite's Environment API with a server environment named `'ssr'`, and Start's own preview-server plugin is ordered last on purpose so a platform plugin can register its handlers first. |
+| `wrangler.jsonc` | built | The Cloudflare Workers deployment config: `name: "tools"` (must match the owner's existing `tools.bukhori.workers.dev` Worker), `main` the real `@tanstack/react-start/server-entry` export (`@cloudflare/vite-plugin` resolves it to the built entry at build time), `compatibility_date`, and `compatibility_flags: ["nodejs_compat"]`. No hand-written `assets` binding: the plugin configures Workers-with-static-assets from the client build output and writes it into `dist/server/wrangler.json` at build time. |
 | `tsconfig.json` | built | TypeScript, strict. Includes `src`, `tests`, and the two config files. Types: `node`, `vite/client`. |
 | `vitest.config.ts` | built | Vitest, node environment, tests discovered under `tests/**/*.test.ts`. |
 | `biome.json` | built | Format and lint. Four-space indent, single quotes, no semicolons, trailing commas. `noExplicitAny` is an error. `routeTree.gen.ts` is excluded. CSS is parsed with Tailwind directives on (`css.parser.tailwindDirectives`), so `@theme` and `@import "tailwindcss"` format. |
@@ -61,6 +62,7 @@ Tests and fixtures are added with their modules, one test file per pure module. 
 - TanStack Start 1.170.0 with `@tanstack/react-router` 1.170.46. Start's Vite plugin generates the route tree itself, so `@tanstack/router-plugin` is not installed. `@vitejs/plugin-react` 6.3.0 is: `@tanstack/react-start` 1.170.0 pins `@tanstack/start-plugin-core` 1.173.0, whose dev client entry refuses to load unless `/@react-refresh` resolves. Without it `pnpm dev` serves a page that never hydrates, so every form on it is dead while the build and the preview stay green.
 - Vite 8.4.0 (Start's peer range is `>=8.0.0`), React 19.3.1, Tailwind CSS 4.3.5 with `@tailwindcss/vite`.
 - Biome 2.6.9 for formatting and linting, configured in `biome.json`. Vitest 5.1.2 for tests.
+- `@cloudflare/vite-plugin` 1.72.0 and `wrangler` 4.171.0, both devDependencies pinned exact, for the Cloudflare Workers deployment target (`architecture.md`, "Cloudflare Workers is the deployment target"). `.wrangler/` is the plugin's own build cache, written during `pnpm build`; it is git-ignored.
 - `@types/node` is pinned to the Node 22 line (22.20.7). `@types/react` and `@types/react-dom` are pinned to the React 19 line.
 - The Claude Code `PostToolUse` hook (`.claude/hooks/format.sh`) formats each edited `.ts`, `.tsx`, `.js`, `.jsx`, `.json`, `.jsonc`, and `.css` file with Biome, and each edited `.md` file with `rumdl fmt` when it is installed.
 - Tools: `jq` (the hook needs it), `rumdl` (optional: the Markdown branch of the hook skips it when missing), Rex (the `rex` skill: live runs of the dev server). Check that a tool is installed before relying on it; do not install one unasked.
@@ -79,5 +81,6 @@ Run from the repository root.
 | Build | `pnpm build` | `vite build`: the client to `dist/client`, the server to `dist/server`. The build prints `MODULE_LEVEL_DIRECTIVE` warnings about `"use client"` lines in `@tanstack/react-router`; they do not fail it. |
 | Start | `pnpm start` | `vite preview` serves the last build on port 4173, server-rendered. Run `pnpm build` first. |
 | Dev | `pnpm dev` | `vite dev` on port 5173. Pass a port with `pnpm dev --port <n>`. Drive it through a browser or the `run` skill, not through a pipe. |
+| Deploy | `pnpm deploy:worker` | Builds, then `wrangler deploy` ships `dist/server` and `dist/client` to the Cloudflare Worker `wrangler.jsonc` names. The owner runs this, authenticated through their own `wrangler login`; an agent never deploys. |
 
 A change claims done only when `pnpm verify` passes. A change to what is drawn or to how input is handled also gets a live run (`AGENTS.md`, "Validation").

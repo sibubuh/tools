@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-12-04T11:02:46+07:00
+updated: 2026-12-04T19:59:56+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -73,6 +73,8 @@ Installed (2026-11-30, phase 5): `diff` 9.0.0, pinned exact. It ships its own ty
 Installed (2026-11-30, phase 6): `zod` 4.6.7, pinned exact. It validates the input of `runScan`, `getScan`, and `getPairDiff`.
 
 Installed (2026-12-01, owner): `@vitejs/plugin-react` 6.3.0, pinned exact, a devDependency. `@tanstack/react-start` 1.170.0 pins `@tanstack/start-plugin-core` 1.173.0, which throws from its dev client entry unless `/@react-refresh` resolves; without the plugin `pnpm dev` serves a page that never hydrates. Not a convenience: the dev server has no working alternative that keeps HMR.
+
+Installed (2026-12-04, owner): `@cloudflare/vite-plugin` 1.72.0 and `wrangler` 4.171.0, both pinned exact, both devDependencies, for Cloudflare Workers as a deployment target (`architecture.md`, "Cloudflare Workers is the deployment target"). Not the `@cloudflare/vite-plugin` `2.0.0-rc` line: a release candidate reported to drop `wrangler.jsonc` support.
 
 Nothing else is installed without a new entry here.
 

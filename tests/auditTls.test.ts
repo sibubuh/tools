@@ -89,6 +89,17 @@ describe('inspectCertificate', () => {
 
         expect(result).toMatchObject({ ok: false, gap: 'connection refused' })
     })
+
+    it('turns a synchronous throw from connect() into a gap, never a rejected promise', async () => {
+        connect.mockImplementation(() => {
+            throw new Error('The options.rejectUnauthorized option is not implemented')
+        })
+
+        await expect(inspectCertificate('gringotts.test', '203.0.113.13')).resolves.toMatchObject({
+            ok: false,
+            gap: 'The options.rejectUnauthorized option is not implemented',
+        })
+    })
 })
 
 function fakeCertificate(overrides: Partial<PeerCertificate> = {}): PeerCertificate {

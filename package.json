@@ -14,7 +14,8 @@
         "format": "biome format --write .",
         "format:check": "biome format .",
         "typecheck": "tsc --noEmit",
-        "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build"
+        "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
+        "deploy:worker": "pnpm run build && wrangler deploy"
     },
     "dependencies": {
         "@tailwindcss/vite": "4.3.5",
@@ -31,11 +32,13 @@
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.9",
+        "@cloudflare/vite-plugin": "1.72.0",
         "@types/node": "22.20.7",
         "@types/react": "19.3.3",
         "@types/react-dom": "19.3.0",
         "@vitejs/plugin-react": "6.3.0",
         "typescript": "7.0.2",
-        "vitest": "5.1.2"
+        "vitest": "5.1.2",
+        "wrangler": "4.171.0"
     }
 }

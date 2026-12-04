@@ -34,6 +34,19 @@ pnpm verify     # format, lint, typecheck, test, build
 
 Requires Node 22 and pnpm 10.
 
+## Deployment
+
+The app deploys to Cloudflare Workers:
+
+```sh
+pnpm deploy:worker
+```
+
+This builds the app and publishes it with Wrangler. It needs a one-time `wrangler login` to
+authenticate with the Cloudflare account that owns the Worker. One category, the SSL scanner, is
+not available on this platform and does not appear in a hosted audit's report; every other category
+works the same as running the app yourself.
+
 Working on this with an AI agent: start at [AGENTS.md](AGENTS.md).
 
 ## Credits
