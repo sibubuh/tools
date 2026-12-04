@@ -18,6 +18,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A site audit (`/audit`) for one page, scored across six categories (security, performance, SEO, DNS lookup, SSL, and domain expiration); the performance category measures server response time, weight, delivery, and images within a fixed request budget, and reports findings for each.
 - An overall audit score, 0 to 100 with a letter grade, weighted across the categories that could be measured; an unmeasured category is left out of the total rather than scored as zero or full marks.
 - Download a site audit's findings as Markdown or JSON.
+- Deploy to Cloudflare Workers with `pnpm deploy`; the SSL scanner category is not available on that platform and is left out of a hosted audit's report, the same way any other unmeasured category is.
 
 ### Fixed
 

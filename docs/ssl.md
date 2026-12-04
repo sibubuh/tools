@@ -25,3 +25,5 @@ A certificate not signed by a certificate authority a browser trusts is a warnin
 ## What this check cannot see
 
 No cipher-strength or CVE check runs against the certificate: a technically valid but weak cipher is not flagged. The handshake happens once, from one location, so a certificate or cipher that differs by edge or by region is not seen.
+
+On the hosted deployment at `tools.bukhori.workers.dev`, this category is not available at all and is left out of the report, the same way any other unmeasured category is. The other five categories are unaffected.

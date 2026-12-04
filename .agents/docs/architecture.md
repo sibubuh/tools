@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-04T11:02:46+07:00
+updated: 2026-12-04T19:59:56+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -77,7 +77,7 @@ A public hostname can also resolve to a private address, so a check on the liter
 ### Consequences
 
 - One extra DNS lookup per request to a hostname, including each redirect hop. A scan of 50 pages on one host therefore does 50 extra lookups. The cost is a few milliseconds per lookup on a warm resolver, and the lookup runs inside the 10s timeout. A cache is the next step if a live run shows the lookups matter.
-- **DNS rebinding is accepted, not closed (owner, 2026-11-30).** The address check and the request are two steps. A resolver that answers a public address for the check and a private address for the connection is not caught. Closing it needs the connection pinned to the checked address, which `fetch` does not expose without a dispatcher package, and `undici` is not approved. The owner accepts the gap because of who can exploit it. The tool runs as a process its owner starts, pointed at sites that owner chose. Rebinding needs an attacker who already controls the DNS answer for a host the owner typed, which is a worse position than the attack the guard exists to stop: an ordinary scanned site redirecting the fetch at cloud metadata. That attack is closed. **Named trigger:** the trade flips if R-4, the deployment target (`roadmap-00001`), lands as a public deployment with a form strangers can submit. At that point the connection is pinned, through an approved dispatcher package. The gap is recorded as a shortcut in `plan-00001`, with this trigger.
+- **DNS rebinding is accepted, not closed (owner, 2026-11-30).** The address check and the request are two steps. A resolver that answers a public address for the check and a private address for the connection is not caught. Closing it needs the connection pinned to the checked address, which `fetch` does not expose without a dispatcher package, and `undici` is not approved. The owner accepts the gap because of who can exploit it. The tool runs as a process its owner starts, pointed at sites that owner chose. Rebinding needs an attacker who already controls the DNS answer for a host the owner typed, which is a worse position than the attack the guard exists to stop: an ordinary scanned site redirecting the fetch at cloud metadata. That attack is closed. **Named trigger:** the trade flips if R-4, the deployment target (`roadmap-00001`), lands as a public deployment with a form strangers can submit. At that point the connection is pinned, through an approved dispatcher package. The gap is recorded as a shortcut in `plan-00001`, with this trigger. **The trigger has fired (owner, 2026-12-04).** Cloudflare Workers landing as this project's deployment target makes `tools.bukhori.workers.dev/audit` and `/compare` exactly the public form strangers can submit that the trigger named; the gap is now live, not merely accepted-in-principle, recorded as `issue-00006`.
 - The flag is a process environment variable, read once when the fetcher is created. It is not a request parameter, so a caller cannot set it per scan.
 - A dev run with the flag cannot be used to scan a third-party site that redirects to a private address. That is the intended trade.
 - **The `www.` rule covers the setup that exists, and no more.** Registrable-domain (eTLD+1) matching was rejected: it needs a public suffix list, a dependency and a data file to keep current, to buy a case nobody has reported. A site whose canonical host is a different name entirely (a CDN, a second domain) is recorded and not followed; the owner scans that host directly. Trigger to revisit: a reported site whose entry point and canonical host differ by more than `www.`.
@@ -586,8 +586,70 @@ host it redirects an RDAP lookup to"; `rules.md` ("Read-only HTTP", "A redirect 
   the one module that is supposed to know nothing about who calls it; the generic flag keeps
   `http.ts` free of any caller-specific knowledge.
 
+## Decision: Cloudflare Workers is the deployment target, with the SSL tab accepted as absent there (owner, 2026-12-04)
+
+### Context
+
+`roadmap-00001` (R-4) parked the deployment target with no unlock named. The owner approved
+Cloudflare Workers, in a minimal shape: `@cloudflare/vite-plugin` ahead of `tanstackStart()` in
+`vite.config.ts`'s plugin order (TanStack Start 1.170 builds on Vite's Environment API with a server
+environment literally named `'ssr'`; the plugin order lets a platform plugin register its handlers
+before Start's own preview-server plugin, which is ordered last on purpose), and `wrangler.jsonc` at
+the repo root (`name: "tools"`, matching the owner's existing `tools.bukhori.workers.dev` Worker, so
+redeploying does not create a second one; `main` the real `@tanstack/react-start/server-entry`
+export, which the plugin resolves to the built entry; no hand-written `assets` binding, since the
+plugin wires Workers-with-static-assets from the client build output itself).
+
+### Decision
+
+Five of six audit categories work unchanged on Workers: Performance, Security, SEO, DNS, and Domain.
+**The SSL tab cannot work there, and is accepted as absent rather than worked around.** Cloudflare's
+`node:tls` refuses a non-default `rejectUnauthorized` deliberately, because outbound TLS handshakes
+on Workers are performed by Cloudflare's edge rather than by userland code, and no Cloudflare API at
+any layer — including `cloudflare:sockets`' `connect()`/`startTls()` — exposes a peer certificate to
+a Worker. `src/server/tls.ts`'s `inspectCertificate` already catches a synchronous throw from
+`connect()` or `Resolver()` as a gap (the fix that shipped immediately before this decision), so the
+category degrades cleanly to absent, the same "not checked" rendering every other unmeasured
+category already uses — never an error page, never a false pass. No runtime branch and no polyfill
+were added to work around it; there is nothing on the platform to work around it with.
+`node:dns` does work on Workers (Cloudflare's own docs list every `node:dns` function except
+`lookupService`), so the DNS tab and `http.ts`'s private-address guard are unaffected.
+
+Confirmed by a real build: `pnpm build` emits `dist/client/` (the static assets Workers-with-assets
+serves) and `dist/server/index.js` plus a generated `dist/server/wrangler.json` naming
+`"assets":{"directory":"../client"}` and `"name":"tools"` — the Workers-shaped output the plugin
+promises, not merely an exit code of 0.
+
+Two devDependencies were added for this, pinned exact like every other dependency in
+`package.json`: `@cloudflare/vite-plugin` 1.72.0 (not the `2.0.0-rc` line, a release candidate
+reported to drop `wrangler.jsonc` support) and `wrangler` 4.171.0.
+
+### Consequences
+
+- The deployment makes the audit and compare forms a public form strangers can submit, which is the
+  named trigger for the DNS-rebinding gap above; see that bullet's 2026-12-04 update and
+  `issue-00006`.
+- `src/server/store.ts`'s module-level `Map` does not survive across Worker isolates, so a report
+  can intermittently read as "unknown or expired" immediately after its own scan or audit succeeded;
+  accepted to ship the deployment, recorded as `issue-00005` (a Durable Object-backed store is the
+  fix shape; Workers KV is not a substitute, since its up-to-~60s propagation would make an
+  immediate read-your-own-write stale).
+
+### Rejected alternatives
+
+- **A `node:tls` polyfill or a Workers-specific TLS workaround for the SSL tab.** No Cloudflare API
+  at any layer exposes a peer certificate to a Worker; there is nothing to polyfill against, and a
+  fake success would be a false pass, which the whole project's "silence is never a pass" rule
+  exists to prevent.
+- **The `@cloudflare/vite-plugin` `2.0.0-rc` line.** Newer, but a release candidate reported to drop
+  `wrangler.jsonc` support — too large a risk for a minimal deployment brief to absorb.
+- **Downgrading Vite or swapping its bundling pipeline to chase a reported Rolldown incompatibility.**
+  The build was verified working as-is on this project's `vite@8.4.0` (Rolldown-powered); no such
+  incompatibility was hit, and chasing one that did not occur would be a much larger decision than
+  this brief covers.
+
 ## Pending decisions
 
 - **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.
 - **Scan progress.** The scan is one synchronous server function. Streaming progress (SSE or a job queue) is worth it above roughly 100 pages per site; below that a pending state is honest enough. Trigger: a page cap above 100 per site (`roadmap-00001`, R-2). The owner accepted the pending state for now (2026-11-30).
-- **Deployment target.** Nothing is decided about where this runs. It affects the Nitro preset, so it is the first question `plan-00002` has to answer.
+- **The in-memory store on Workers.** Decided to accept, not fix, as part of landing the deployment; see "Cloudflare Workers is the deployment target" above and `issue-00005` for the fix shape.
