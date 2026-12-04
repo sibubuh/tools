@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-04T14:16:49+07:00
+updated: 2026-12-04T14:19:47+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -34,7 +34,7 @@ phases:
     status: committed (d56686c)
   - id: 8
     title: The audit's pages and the closing sweep
-    status: pending
+    status: committed (1465b5a)
 ---
 
 # Plan 00003: the site audit's six tabs
