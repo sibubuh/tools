@@ -15,6 +15,7 @@ import type { Fetcher, LivePage, PageRef } from '../../lib/types'
 import { type DnsRecords, lookupRecords } from '../dns'
 import { createFetcher } from '../http'
 import { type MeasureOutcome, measurePage } from '../perf/measure'
+import { type RdapRegistration, lookupRegistration } from '../rdap'
 import { checkSecurity } from '../security'
 import { parseLivePage } from '../sources/html'
 import { type HeldAudit, heldAudit, holdAudit } from '../store'
@@ -101,14 +102,17 @@ async function audit(
     if (!outcome.ok) return { url, ok: false, message: outcome.message }
     const performance = reportOf(outcome.measurement)
     const origin = new URL(url).origin
-    const [security, seo, certificateFacts] = await Promise.all([
+    const [security, seo, certificateFacts, registration] = await Promise.all([
         checkSecurity(fetcher, origin, null),
         seoFindingsOrNull(fetcher, url, outcome),
         tlsFactsOrNull(url, hostname, dns),
+        lookupRegistration(fetcher, hostname),
     ])
     // A home page the checks never read is not a clean pass: it is absent, the way an unmeasured
     // performance aspect is absent rather than scored zero or full marks.
     const securityFindings = security.read ? securityFindingsOf(security.findings) : null
+    // No RDAP answer is the same kind of gap: absent, never a pass and never an F.
+    const domainFacts: RdapRegistration | null = registration.ok ? registration.registration : null
     return {
         url,
         ok: true,
@@ -120,6 +124,7 @@ async function audit(
             seo,
             dns,
             certificateFacts,
+            domainFacts,
         ),
     }
 }

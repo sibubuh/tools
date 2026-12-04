@@ -7,6 +7,7 @@ import { AuditTabs } from '../components/AuditTabs'
 import { CertificatePanel } from '../components/CertificatePanel'
 import { DnsRecordTable } from '../components/DnsRecordTable'
 import { MeasurementTable } from '../components/MeasurementTable'
+import { RegistrationPanel } from '../components/RegistrationPanel'
 import { ReportDownload } from '../components/ReportDownload'
 import { CATEGORY_LABEL } from '../lib/audit/tabs'
 import { getAudit, getAuditReport } from '../server/audit/run'
@@ -112,6 +113,15 @@ function AuditPage() {
                         Certificate
                     </h2>
                     <CertificatePanel facts={report.ssl} />
+                </section>
+            ) : null}
+
+            {tab === 'domain' && report.domain !== null ? (
+                <section aria-labelledby="domain-heading" className="flex flex-col gap-3">
+                    <h2 id="domain-heading" className="text-lg font-semibold text-ink">
+                        Registration
+                    </h2>
+                    <RegistrationPanel registration={report.domain} />
                 </section>
             ) : null}
 

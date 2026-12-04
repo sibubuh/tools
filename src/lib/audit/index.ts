@@ -2,8 +2,10 @@
 // no clock — `checkedAt` and every measured report are passed in by the caller.
 
 import type { DnsRecords } from '../../server/dns'
+import type { RdapRegistration } from '../../server/rdap'
 import type { CertificateFacts } from '../../server/tls'
 import type { PerfFinding, PerfReport } from '../perf/types'
+import { domainFindingsOf } from './domain'
 import { dnsFindingsOf } from './dns'
 import { CATEGORY_WEIGHTS, auditScore, scoreFromFindings } from './score'
 import { tlsFindingsOf } from './tls'
@@ -19,8 +21,9 @@ const DEDUCTION_WHY =
  * when the document could not be parsed for its head and body, `securityFindings` when the home
  * page was never read; `dns` carries the resolved records, scored from the DNS category's own
  * rules; `certificateFacts` is null when the target was not `https`, or the handshake itself did
- * not happen, which leaves the audit with no SSL category rather than a score of zero; `domain` is
- * added by a later phase.
+ * not happen, which leaves the audit with no SSL category rather than a score of zero;
+ * `registration` is null the same way when the RDAP lookup found no answer at all, which leaves the
+ * audit with no Domain category rather than a pass or an F.
  * @since 0.2.0
  */
 export function auditReportOf(
@@ -31,6 +34,7 @@ export function auditReportOf(
     seoFindings: AuditFinding[] | null,
     dns: DnsRecords | null,
     certificateFacts: CertificateFacts | null,
+    registration: RdapRegistration | null,
 ): AuditReport {
     const categories: CategoryScore[] = []
     const findings: AuditFinding[] = []
@@ -87,6 +91,17 @@ export function auditReportOf(
         findings.push(...tlsFindings)
     }
 
+    if (registration !== null) {
+        const domainFindings = domainFindingsOf(registration, new Date(checkedAt))
+        categories.push({
+            category: 'domain',
+            score: scoreFromFindings(domainFindings),
+            weight: CATEGORY_WEIGHTS.domain,
+            why: DEDUCTION_WHY,
+        })
+        findings.push(...domainFindings)
+    }
+
     return {
         url,
         checkedAt,
@@ -95,6 +110,7 @@ export function auditReportOf(
         performance,
         dns,
         ssl: certificateFacts,
+        domain: registration,
     }
 }
 

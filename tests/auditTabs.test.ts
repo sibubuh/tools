@@ -25,6 +25,7 @@ function reportOf(categories: CategoryScore[], findings: AuditFinding[] = []): A
         performance: null,
         dns: null,
         ssl: null,
+        domain: null,
     }
 }
 
