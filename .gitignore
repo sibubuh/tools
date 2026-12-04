@@ -18,3 +18,5 @@ coverage/
 .claude/worktrees/
 # One developer's own permission answers, written by the tool, not a project setting.
 .claude/settings.local.json
+# One developer's own tool state and its hook cache, rewritten on every run.
+.impeccable/
