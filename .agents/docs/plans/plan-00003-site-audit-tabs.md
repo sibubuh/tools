@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-03T18:00:00+07:00
+updated: 2026-12-04T10:07:53+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -31,7 +31,7 @@ phases:
     status: committed (3fe2542)
   - id: 7
     title: The domain expiration tab
-    status: pending
+    status: committed (40585e1)
   - id: 8
     title: The audit's pages and the closing sweep
     status: pending
@@ -299,16 +299,16 @@ touching the rest.
 | `rejectUnauthorized: false` is asserted by reading the connect options | `tests/auditTls.test.ts` | done |
 | TLS 1.0/1.1 is `warning` | `tests/auditTls.test.ts` | done |
 | A self-signed chain is `warning`, not `critical` | `tests/auditTls.test.ts` | done |
-| The RDAP label walk stops at 2 requests | `tests/auditDomain.test.ts` | pending |
-| A 404 on both RDAP requests yields a gap | `tests/auditDomain.test.ts` | pending |
-| A malformed RDAP JSON body yields a gap, not a throw | `tests/auditDomain.test.ts` | pending |
-| The RDAP request carries `accept: application/rdap+json` | `tests/auditDomain.test.ts` | pending |
-| Both RDAP request URLs are rdap.org, never the audited host | `tests/auditDomain.test.ts` | pending |
-| An expired domain is `critical` | `tests/auditDomain.test.ts` | pending |
-| Under 30 days to domain expiry is `warning` | `tests/auditDomain.test.ts` | pending |
-| Under 60 days to domain expiry is `info` | `tests/auditDomain.test.ts` | pending |
-| `clientHold` or `pendingDelete` in the RDAP statuses is `warning` | `tests/auditDomain.test.ts` | pending |
-| No RDAP answer is a gap, never a pass and never an F | `tests/auditDomain.test.ts` | pending |
+| The RDAP label walk stops at 2 requests | `tests/auditDomain.test.ts` | done |
+| A 404 on both RDAP requests yields a gap | `tests/auditDomain.test.ts` | done |
+| A malformed RDAP JSON body yields a gap, not a throw | `tests/auditDomain.test.ts` | done |
+| The RDAP request carries `accept: application/rdap+json` | `tests/auditDomain.test.ts` | done |
+| Both RDAP request URLs are rdap.org, never the audited host | `tests/auditDomain.test.ts` | done |
+| An expired domain is `critical` | `tests/auditDomain.test.ts` | done |
+| Under 30 days to domain expiry is `warning` | `tests/auditDomain.test.ts` | done |
+| Under 60 days to domain expiry is `info` | `tests/auditDomain.test.ts` | done |
+| `clientHold` or `pendingDelete` in the RDAP statuses is `warning` | `tests/auditDomain.test.ts` | done |
+| No RDAP answer is a gap, never a pass and never an F | `tests/auditDomain.test.ts` | done |
 | `scoreFromFindings` at zero findings | `tests/auditScore.test.ts` | pending |
 | `scoreFromFindings` with one of each severity | `tests/auditScore.test.ts` | pending |
 | `scoreFromFindings` with many of each severity | `tests/auditScore.test.ts` | pending |
