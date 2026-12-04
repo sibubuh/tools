@@ -39,7 +39,7 @@ Requires Node 22 and pnpm 10.
 The app deploys to Cloudflare Workers:
 
 ```sh
-pnpm deploy
+pnpm deploy:worker
 ```
 
 This builds the app and publishes it with Wrangler. It needs a one-time `wrangler login` to

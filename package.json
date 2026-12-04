@@ -15,7 +15,7 @@
         "format:check": "biome format .",
         "typecheck": "tsc --noEmit",
         "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
-        "deploy": "pnpm run build && wrangler deploy"
+        "deploy:worker": "pnpm run build && wrangler deploy"
     },
     "dependencies": {
         "@tailwindcss/vite": "4.3.5",

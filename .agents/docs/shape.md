@@ -81,6 +81,6 @@ Run from the repository root.
 | Build | `pnpm build` | `vite build`: the client to `dist/client`, the server to `dist/server`. The build prints `MODULE_LEVEL_DIRECTIVE` warnings about `"use client"` lines in `@tanstack/react-router`; they do not fail it. |
 | Start | `pnpm start` | `vite preview` serves the last build on port 4173, server-rendered. Run `pnpm build` first. |
 | Dev | `pnpm dev` | `vite dev` on port 5173. Pass a port with `pnpm dev --port <n>`. Drive it through a browser or the `run` skill, not through a pipe. |
-| Deploy | `pnpm deploy` | Builds, then `wrangler deploy` ships `dist/server` and `dist/client` to the Cloudflare Worker `wrangler.jsonc` names. The owner runs this, authenticated through their own `wrangler login`; an agent never deploys. |
+| Deploy | `pnpm deploy:worker` | Builds, then `wrangler deploy` ships `dist/server` and `dist/client` to the Cloudflare Worker `wrangler.jsonc` names. The owner runs this, authenticated through their own `wrangler login`; an agent never deploys. |
 
 A change claims done only when `pnpm verify` passes. A change to what is drawn or to how input is handled also gets a live run (`AGENTS.md`, "Validation").
