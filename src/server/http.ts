@@ -53,7 +53,14 @@ export function createFetcher(options: { timeoutMs?: number } = {}): Fetcher {
             }
             const method = request.method
             return slot(() =>
-                followChain(method, request.url, request.accept, allowPrivateInitial, timeoutMs),
+                followChain(
+                    method,
+                    request.url,
+                    request.accept,
+                    allowPrivateInitial,
+                    timeoutMs,
+                    request.followOffSiteRedirects ?? false,
+                ),
             )
         },
     }
@@ -118,6 +125,7 @@ async function followChain(
     accept: string | undefined,
     allowPrivateInitial: boolean,
     timeoutMs: number,
+    followOffSite: boolean,
 ): Promise<FetchOutcome> {
     let start: URL
     try {
@@ -183,16 +191,31 @@ async function followChain(
                 redirects,
             }
         }
-        // A hop off the scanned site is recorded and not followed; the caller decides what it means.
+        // A hop off the scanned site is recorded and not followed, unless the request opted in
+        // (`followOffSiteRedirects`).
         if (!sameSite(start, next)) {
-            return {
-                kind: 'response',
-                url: current.href,
-                status: attempt.status,
-                contentType: null,
-                headers: attempt.headers,
-                bytes: new Uint8Array(),
-                redirects,
+            if (!followOffSite) {
+                return {
+                    kind: 'response',
+                    url: current.href,
+                    status: attempt.status,
+                    contentType: null,
+                    headers: attempt.headers,
+                    bytes: new Uint8Array(),
+                    redirects,
+                }
+            }
+            // Opting in to an off-site hop still refuses a downgrade to plaintext: the name being
+            // looked up must never cross the network in the clear just because the target chose to
+            // redirect it there. `checkTarget` still runs on this hop next loop, same as any other.
+            if (current.protocol === 'https:' && next.protocol === 'http:') {
+                return {
+                    kind: 'failure',
+                    url: current.href,
+                    reason: 'refused',
+                    detail: 'an off-site redirect from https to http is refused',
+                    redirects,
+                }
             }
         }
         current = next

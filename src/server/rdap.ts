@@ -1,7 +1,13 @@
 // Looks up a domain's registration data for the Domain expiration tab, through the existing HTTP
 // fetcher rather than a client of its own, so it inherits the timeout, the body cap, and the
-// address refusal. This is the project's first egress to a third party: both requests go to
-// rdap.org, never to the audited site.
+// address refusal. This is the project's first egress to a third party: every request starts at
+// rdap.org, never at the audited site. rdap.org is a bootstrap redirector, not an answering RDAP
+// server: for almost every real domain it 302s to the per-registry host that actually holds the
+// record (Verisign for .com, say), so the real counterparty is rdap.org plus whatever host it names
+// at request time. `followOffSiteRedirects` opts in to following that hop; no other call site in
+// the project sets it (`tests/repo.test.ts` pins the name to this file, `http.ts`, `types.ts`, and
+// the tests). Every other network-boundary rule still bounds it: the redirect cap, the address
+// refusal on every hop, and a downgrade from https to http is refused even here.
 
 import type { Fetcher } from '../lib/types'
 
@@ -27,16 +33,20 @@ export type RegistrationLookup =
     | { ok: false; gap: string }
 
 /**
- * Looks up `hostname`'s registration at `https://rdap.org/domain/<name>`, through `fetcher`. Walks
- * the name at most twice: the name with a leading `www.` stripped, then — only when that answer is
- * a 404 — the same name with one more label stripped off the front. Never throws: a non-200, non-404
- * answer, a network failure, or a body that is not the expected JSON shape is a gap, the same as no
- * answer at all.
+ * Looks up `hostname`'s registration at `https://rdap.org/domain/<name>`, through `fetcher`, with
+ * `followOffSiteRedirects` set so rdap.org's bootstrap redirect to the per-registry host that
+ * actually answers is followed rather than recorded and dropped. Walks the name at most twice: the
+ * name with a leading `www.` stripped, then — only when that answer is a 404 — the same name with
+ * one more label stripped off the front. A redirect hop inside one of those two requests costs
+ * nothing extra against this budget; it is part of the request that followed it. Never throws: a
+ * non-200, non-404 answer, a network failure, or a body that is not the expected JSON shape is a
+ * gap, the same as no answer at all.
  * shortcut: no public suffix list exists in this project, so the RDAP name walk tries only two
  * levels (stripping `www.`, then one more label on a 404); upgrade when a reported domain needs a
  * deeper walk to find its RDAP registrar.
- * shortcut: RDAP is unavailable for many ccTLDs, so the Domain tab is a gap rather than a score for
- * those sites; upgrade when a public RDAP bootstrap registry covers the ccTLD in question.
+ * shortcut: a registry whose bootstrap hop needs more than a followed redirect — a different accept
+ * header, or a second hand-off past `MAX_REDIRECTS` — still gaps rather than scores; upgrade when a
+ * reported domain names the registry in question.
  * @since 0.2.0
  */
 export async function lookupRegistration(
@@ -68,6 +78,7 @@ async function requestOne(
         method: 'GET',
         url: `https://rdap.org/domain/${name}`,
         accept: RDAP_ACCEPT,
+        followOffSiteRedirects: true,
     })
     if (outcome.kind === 'failure') return { ok: false, gap: outcome.detail }
     if (outcome.status === 404) return 'not-found'

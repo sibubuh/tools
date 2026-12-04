@@ -87,6 +87,19 @@ describe('lookupRegistration', () => {
             expect(request.url.startsWith('https://rdap.org/domain/')).toBe(true)
         }
     })
+
+    it("opts in to following rdap.org's bootstrap redirect on every request", async () => {
+        const fetcher = stubFetcher({
+            'https://rdap.org/domain/vault.gringotts.test': { status: 404 },
+            'https://rdap.org/domain/gringotts.test': { body: CLEAN_REGISTRATION_BODY },
+        })
+
+        await lookupRegistration(fetcher, 'vault.gringotts.test')
+
+        for (const request of fetcher.sent) {
+            expect(request.followOffSiteRedirects).toBe(true)
+        }
+    })
 })
 
 function registrationOf(overrides: Partial<RdapRegistration> = {}): RdapRegistration {

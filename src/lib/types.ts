@@ -169,6 +169,12 @@ export type FetchRequest = {
     // Sent as the request's `accept` header when present; omitted sends no `accept` header, as
     // every request did before this field existed.
     accept?: string
+    // Off by default. A redirect that leaves the request's own site is normally recorded and never
+    // followed (`sameSite`, `http.ts`); set this only when the request's own target is expected to
+    // hand off to a different host at runtime. Every other rule still applies on every hop: the
+    // redirect cap, the address refusal, and a downgrade from `https` to `http` is refused even with
+    // this set.
+    followOffSiteRedirects?: boolean
 }
 
 /**

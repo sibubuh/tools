@@ -240,6 +240,61 @@ describe('redirect hops', () => {
             expect(fetchMock).toHaveBeenCalledTimes(1)
         })
     })
+
+    describe('followOffSiteRedirects', () => {
+        it('does not follow an off-site redirect by default, with the flag absent', async () => {
+            fetchMock.mockResolvedValueOnce(redirect('https://192.0.2.20/'))
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://192.0.2.10/',
+            })
+            expect(outcome).toMatchObject({
+                kind: 'response',
+                status: 302,
+                bytes: new Uint8Array(),
+            })
+            expect(fetchMock).toHaveBeenCalledTimes(1)
+        })
+
+        it('follows an off-site redirect when the flag is set', async () => {
+            fetchMock
+                .mockResolvedValueOnce(redirect('https://192.0.2.20/'))
+                .mockResolvedValueOnce(page())
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://192.0.2.10/',
+                followOffSiteRedirects: true,
+            })
+            expect(outcome).toMatchObject({
+                kind: 'response',
+                status: 200,
+                url: 'https://192.0.2.20/',
+            })
+            expect(fetchMock).toHaveBeenCalledTimes(2)
+        })
+
+        it('still refuses a downgrade from https to http, even with the flag set', async () => {
+            fetchMock.mockResolvedValueOnce(redirect('http://192.0.2.10/'))
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://192.0.2.10/',
+                followOffSiteRedirects: true,
+            })
+            expect(outcome).toMatchObject({ kind: 'failure', reason: 'refused' })
+            expect(fetchMock).toHaveBeenCalledTimes(1)
+        })
+
+        it('still refuses a redirect to a private address, even with the flag set', async () => {
+            fetchMock.mockResolvedValueOnce(redirect('https://127.0.0.1/'))
+            const outcome = await createFetcher().send({
+                method: 'GET',
+                url: 'https://192.0.2.10/',
+                followOffSiteRedirects: true,
+            })
+            expect(outcome).toMatchObject({ kind: 'failure', reason: 'refused' })
+            expect(fetchMock).toHaveBeenCalledTimes(1)
+        })
+    })
 })
 
 describe('scheme and credentials', () => {

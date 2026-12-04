@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-04T10:54:26+07:00
+updated: 2026-12-04T11:02:46+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -388,8 +388,12 @@ request:
   at `src/server/http.ts:306-310`), while the TLS stage connects to the one address it already
   checked, closing that gap for this one connection.
 - **RDAP is the project's first egress to a third party.** `src/server/rdap.ts` sends the audited
-  domain name to `rdap.org`, a registry-run lookup service, not to the audited site. Every request
-  before this decision went only to a site the owner typed in or to nowhere at all.
+  domain name to `rdap.org`, a registry-run bootstrap lookup service, not to the audited site; every
+  request before this decision went only to a site the owner typed in or to nowhere at all. rdap.org
+  itself answers almost every real domain by redirecting to the per-registry host that holds the
+  record, so the counterparty each request actually reaches is rdap.org plus whichever registry host
+  it names at runtime, never an open-ended set the request chooses (see "an off-site redirect is
+  followed only with an explicit opt-in", below).
 
 `tests/repo.test.ts` gains two pins so the widened boundary is enforced rather than described:
 `node:tls` appears only in `src/server/tls.ts`; `node:dns/promises` appears only in
@@ -400,7 +404,7 @@ request:
 - A TLS and a DNS failure must each degrade to a gap, matching the existing rule that silence is
   never a pass (see "the passive checks ask a fixed list of questions", above).
 - A reader auditing "does this tool only talk to the site I typed" now checks three files instead
-  of one, and `rdap.org` by name.
+  of one, and `rdap.org` plus the registry host it redirects an RDAP lookup to.
 
 ### Rejected alternatives
 
@@ -535,6 +539,52 @@ DNS stage means no SSL tab either.
 - **Changing the gate in `src/lib/audit/index.ts` instead of the return type.** The gate already
   reads `dns !== null` correctly; the bug was that `lookupRecords` never produced `null` for the
   case the gate was written to catch.
+
+## Decision: an off-site redirect is followed only with an explicit opt-in (owner, 2026-12-04)
+
+### Context
+
+`src/server/rdap.ts`'s `lookupRegistration` GETs `https://rdap.org/domain/<name>`, expecting rdap.org
+to answer in place. It does not: rdap.org is a bootstrap redirector, and for almost every real
+domain it 302s to the per-registry RDAP host that actually holds the record (Verisign for `.com`,
+say); only a genuinely unregistered name answers directly. `followChain`'s `sameSite` guard
+(`src/server/http.ts`) stops the chain at that redirect, since the target host is not rdap.org, so
+`requestOne` reads the unfollowed 302 as a non-200, non-404 status and reports a gap. The Domain
+category was absent from every live audit's score, not only for the ccTLDs the original phase
+anticipated (`issue-00004`).
+
+### Decision
+
+Follow the redirect, narrowly. `FetchRequest` gains `followOffSiteRedirects`, off by default; only
+`src/server/rdap.ts` sets it, pinned by a `tests/repo.test.ts` check that the name appears nowhere
+else in `src/`. `followChain` skips the `sameSite` refusal only when the request carries the flag;
+every other rule still binds the hop: `MAX_REDIRECTS` still caps the chain, `checkTarget` (the
+address refusal) still runs on every hop so a redirect to a private or loopback address is still
+refused, the `SIBUBUH_ALLOW_PRIVATE_HOSTS` escape stays first-hop-only, and a new rule — a downgrade
+from `https:` to `http:` is refused even with the flag set — closes the one gap the flag would
+otherwise open: the domain name travelling to a redirect target in plaintext. This widens the
+project's third-party counterparty from the single fixed `rdap.org` to "`rdap.org` plus whatever
+host it redirects an RDAP lookup to"; `rules.md` ("Read-only HTTP", "A redirect is followed", and
+"RDAP") and the RDAP module header now say so.
+
+### Consequences
+
+- A real audit's Domain category now scores for ordinary registries instead of gapping on nearly
+  every domain; the gap narrows to registries whose bootstrap hop needs more than a followed
+  redirect (recorded as the module's second `shortcut` comment).
+- `sameSite` itself is unchanged; a reader checking "what can this request talk to" now also checks
+  one field name (`tests/repo.test.ts`'s pin) rather than one function.
+
+### Rejected alternatives
+
+- **Leaving the Domain tab a permanent gap.** The owner named domain expiration as one of six
+  categories; a category that never scores for ordinary domains is not worth shipping.
+- **A blanket flag that loosens `sameSite` for every caller.** It would let any future HTTP call
+  silently start following off-site redirects; an explicit, named, single-call-site opt-in keeps the
+  widening visible and testable.
+- **Matching rdap.org specifically inside `http.ts`.** It would put a third party's hostname inside
+  the one module that is supposed to know nothing about who calls it; the generic flag keeps
+  `http.ts` free of any caller-specific knowledge.
 
 ## Pending decisions
 

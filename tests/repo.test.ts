@@ -68,4 +68,15 @@ describe('the source tree', () => {
             .map((file) => relative(ROOT, file))
         expect(hits.sort()).toEqual(['src/server/dns.ts', 'src/server/http.ts'])
     })
+
+    it('names the off-site redirect opt-in only where it is wired up', () => {
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('followOffSiteRedirects'))
+            .map((file) => relative(ROOT, file))
+        expect(hits.sort()).toEqual([
+            'src/lib/types.ts',
+            'src/server/http.ts',
+            'src/server/rdap.ts',
+        ])
+    })
 })
