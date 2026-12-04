@@ -37,6 +37,7 @@ export function live(
         robots: null,
         lang: 'en',
         generator: null,
+        viewport: 'width=device-width, initial-scale=1',
         openGraph: {},
         twitter: {},
     }

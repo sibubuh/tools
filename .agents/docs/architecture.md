@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-02T13:00:00+07:00
+updated: 2026-12-04T11:02:46+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -324,6 +324,267 @@ reach the report page without a score, an empty report, or a thrown error standi
 
 - **An optional-field `HeldCheck`** (`report?: PerfReport; message?: string`). It lets a successful check carry a stray `message` and a failed one carry a stray `report`, exactly the shape `typescript.md` asks modules to avoid.
 - **A separate, un-generified `checks` `Map` copy-pasted from `store.ts`'s original scan code.** It works, but the eviction loop and the TTL sweep would then exist twice, and the next tool would make it three.
+
+## Decision: the delivery check becomes a six-category site audit (owner, 2026-12-03)
+
+### Context
+
+`/speed` measures one page's delivery today and reports it as four weighted aspects in a single
+flat list. The owner asked that report to be regrouped into six tabs: Security, Performance, SEO,
+DNS Lookup, SSL Scanner, Domain expiration. Five of the six categories do not exist yet, and three
+need network capabilities (DNS record lookup, a TLS handshake, RDAP) this project has never used.
+
+### Decision
+
+The tool is renamed to Site audit at `/audit`. Performance becomes one of six categories rather
+than the whole product; its existing measurement (`src/lib/perf/`, `src/server/perf/`) is reused
+whole through a thin adapter. Security and SEO reuse `checkSecurity` and
+`parseLivePage`/`seoFindings` whole, widened only where a one-page caller needs it. DNS, SSL, and
+domain expiration are new check families built for the audit.
+
+### Consequences
+
+- `/speed` and its routes are deleted outright; nothing released links to them (`rules.md`, no
+  backward compatibility).
+- `PerfGrade` is deleted in favour of a shared `Grade` type, since a six-tab report needs one grade
+  shape, not one per category.
+- The audit's request budget rises from 27 to at most 40 HTTP requests, plus one TLS connection and
+  up to 9 non-HTTP(S) queries (7 DNS, 2 RDAP).
+
+### Rejected alternatives
+
+- **A seventh separate tool per category.** It multiplies the index, the routes, and the held-check
+  store for six single-purpose tools that share one report shape; the owner asked for one report
+  with six groupings, not six tools.
+- **Folding the categories into the comparison tool as new `Finding.category` members.** The
+  comparison compares two sites; the audit scores one. Widening `Finding.category` and
+  `Finding.site` for a one-site report would force every comparison screen to understand a case it
+  never has (see "sibubuh-tools is a suite of tools, not one tool", above).
+
+## Decision: the network boundary widens from one protocol to three, each with one guarded entry point (owner, 2026-12-03)
+
+### Context
+
+Every network rule so far assumed one protocol: HTTP(S) `GET`/`HEAD` through `src/server/http.ts`.
+The SSL and DNS tabs need a TLS handshake and DNS record queries, neither of which is HTTP, and the
+domain-expiration tab needs RDAP, a third-party lookup service. `rules.md` ("The network boundary")
+already says a check needing more than the HTTP boundary "waits for the owner to open its phase" —
+this decision is that opening.
+
+### Decision
+
+Three protocols, three guarded entry points, each the only module that performs its kind of
+request:
+
+- **HTTP(S)** — `src/server/http.ts`, unchanged in its rules. RDAP is HTTP and is sent through this
+  same fetcher, not a new client, so it inherits the timeout, the body cap, and the address refusal
+  for free. `tests/repo.test.ts` still pins `fetch(` to this one file.
+- **DNS records** — `src/server/dns.ts`, a new module. `node:dns/promises` is used for this beyond
+  the single `lookup` call `http.ts` already makes for its own address check.
+- **A TLS handshake** — `src/server/tls.ts`, a new module. The socket is destroyed immediately
+  after the handshake; not one byte is sent over it. Connecting to the address already passed
+  through `isForbiddenAddress`, with `servername` (SNI) set to the hostname, is strictly safer than
+  the HTTP path: `http.ts` re-resolves the hostname on every request (the DNS-rebinding gap recorded
+  at `src/server/http.ts:306-310`), while the TLS stage connects to the one address it already
+  checked, closing that gap for this one connection.
+- **RDAP is the project's first egress to a third party.** `src/server/rdap.ts` sends the audited
+  domain name to `rdap.org`, a registry-run bootstrap lookup service, not to the audited site; every
+  request before this decision went only to a site the owner typed in or to nowhere at all. rdap.org
+  itself answers almost every real domain by redirecting to the per-registry host that holds the
+  record, so the counterparty each request actually reaches is rdap.org plus whichever registry host
+  it names at runtime, never an open-ended set the request chooses (see "an off-site redirect is
+  followed only with an explicit opt-in", below).
+
+`tests/repo.test.ts` gains two pins so the widened boundary is enforced rather than described:
+`node:tls` appears only in `src/server/tls.ts`; `node:dns/promises` appears only in
+`src/server/http.ts` and `src/server/dns.ts`.
+
+### Consequences
+
+- A TLS and a DNS failure must each degrade to a gap, matching the existing rule that silence is
+  never a pass (see "the passive checks ask a fixed list of questions", above).
+- A reader auditing "does this tool only talk to the site I typed" now checks three files instead
+  of one, and `rdap.org` plus the registry host it redirects an RDAP lookup to.
+
+### Rejected alternatives
+
+- **A WHOIS client dependency.** WHOIS has no uniform machine-readable format across registries; a
+  dependency would need to parse prose that differs per TLD. RDAP is the IETF-standardized, JSON
+  successor built for exactly this.
+- **A raw port-43 WHOIS socket.** Port 43 is not HTTP, so it would be a fourth protocol and a
+  fourth entry point for one data point (expiry), with the same per-registry parsing problem and no
+  accept-header content negotiation.
+- **Skipping domain expiry entirely.** An expired domain is one of the most common ways a WordPress
+  site goes dark, and the owner named it as one of the six categories; dropping it empties the
+  Domain expiration tab.
+
+## Decision: the tabs are links that write the URL, not a stateful tablist (owner, 2026-12-03)
+
+### Context
+
+`plan-00001` rejected a stateful tab widget for the comparison's category and severity filters:
+`.agents/docs/archive/plan-00001-wordpress-comparison-tool.md:105` records "links that set the URL,
+not tabs", shipped as `FilterLink` (`src/components/FindingList.tsx:111-135`), a `<Link>` with a
+search-param patch and `aria-current`. The site audit's six categories are presented as a tab row,
+which looks like the same widget this project already turned down.
+
+### Decision
+
+The rejection in `plan-00001` was of a stateful tablist widget — `role="tab"`, arrow-key
+navigation, state held in the component — not of grouping content behind labelled links.
+`AuditTabs` is `FilterLink`'s pattern applied to a route rather than a filter: a
+`<nav aria-label="Audit categories">` of TanStack `<Link>`s, each writing `?tab=<category>`,
+`aria-current="true"` on the active one, and the same active style
+`src/components/FindingList.tsx:131` already uses
+(`aria-[current=true]:bg-ink aria-[current=true]:text-page`). No `role="tab"`, no `tablist`, no
+keyboard arrow handler, no client state, no new dependency.
+
+### Consequences
+
+- A tab's state is the URL: a reload or a shared link lands on the same category, exactly as a
+  comparison's filtered finding list already does.
+- `validateSearch` on `/audit/$auditId` copies `src/routes/compare.$scanId.tsx:14-22`'s
+  `z.object({ ... }).catch(...)` pattern: `z.object({ tab: z.enum(CATEGORIES).catch('performance') })`,
+  so an unknown `?tab=` value falls back instead of erroring.
+
+### Rejected alternatives
+
+- **`role="tab"` with arrow-key handling.** The ARIA tabs pattern expects a single-page panel swap
+  with no navigation; this project's content lives at a URL on purpose, and arrow-key handling is
+  unshipped machinery for a widget already rejected once.
+- **Client state (a `useState` holding the active category).** It would make the active tab
+  invisible to a reload, a shared link, and the back button — the exact cost `plan-00001` avoided
+  by choosing links.
+- **A headless UI dependency** (a tabs primitive library). Nothing here needs more than a styled
+  `<Link>`; a dependency bought for ARIA attributes this project does not use is not approved
+  (`rules.md`, "Dependencies").
+
+## Decision: a category score comes from one of two methods, and the total says which (owner, 2026-12-03)
+
+### Context
+
+Performance's score (`src/lib/perf/score.ts`) is a measurement-based ramp over real quantities
+(milliseconds, bytes); the other five categories are rule checks, where a finding is the
+measurement. Forcing one method onto all six either throws away performance's real quantities or
+invents fake "findings" for passing a load-time threshold.
+
+### Decision
+
+Two scoring methods under one total, stated rather than hidden. Performance keeps `perfScore`
+unchanged. The other five use one exported deduction function, `scoreFromFindings`
+(`src/lib/audit/score.ts`): 100 minus 25 per critical finding, 10 per warning, 3 per info, floored
+at 0. Weights: Performance 25, Security 25, SEO 20, SSL 15, DNS 10, Domain 5.
+`total = Σ(weightᵢ × scoreᵢ) / Σ(weightᵢ)` over measured categories only, rounded once, carrying
+over the existing rule that an unmeasured category leaves the denominator rather than counting as
+0 or 100 (see "the delivery check carries its own finding type and its own score arithmetic",
+above). Fewer than two measured categories yields no total and no grade, the same floor the
+delivery check already applies.
+
+### Consequences
+
+- `docs/audit.md` states the two-method split in one sentence, so a reader comparing Performance's
+  score to a category's deduction score is not left guessing why they move differently.
+- A category with the same finding count always scores the same regardless of which rule produced
+  it, while Performance's score can still move between two audits of an unchanged page purely from
+  network variance — the same honesty tradeoff already recorded for the delivery check alone.
+
+### Rejected alternatives
+
+- **One method for all six.** Converting Performance into deduction-scale findings (for example,
+  "response time was over 2 seconds: critical") throws away the ramp's real quantities for a
+  coarser pass/fail; converting the other five into measurement-based ramps has no quantity to ramp
+  over — a missing security header is not a distance from a threshold.
+- **No total at all, six independent scores.** The owner asked for one score per tab, plus one
+  overall total; a reader comparing two audits of the same site wants one number to watch move.
+
+## Decision: an all-gap DNS lookup returns `null`, mirroring the SSL and RDAP gap shape (owner, 2026-12-04)
+
+### Context
+
+`lookupRecords` always returned a `DnsRecords` object, even when every one of its seven fields
+failed to resolve: each field degrades to `{ ok: false, gap }` on its own, never a thrown error,
+but the object as a whole was never `null`. The DNS category's gate in `src/lib/audit/index.ts`
+only checks `dns !== null`, so an all-gap record set still entered the category, `dnsFindingsOf`
+correctly found nothing to flag in a set it could not read, and `scoreFromFindings([])` scored it
+100 — a lookup that read nothing at all was indistinguishable from a domain with clean DNS
+(`issue-00003`).
+
+### Decision
+
+`lookupRecords` returns `Promise<DnsRecords | null>`: `null` when every one of the seven fields
+came back a gap, including the existing `localhost`/`*.localhost`/IP-literal refusal, which now
+short-circuits straight to `null` rather than building a fully-gapped object first. A lookup where
+even one field is readable still returns the record set, gaps and all, since a partial answer is
+real evidence and its findings stay valid. This mirrors the precedent already correct elsewhere:
+`certificateFactsOf` returns `null` for a handshake that never happened, and `lookupRegistration`
+reports a gap rather than an empty registration. The existing `if (dns !== null)` gate in
+`src/lib/audit/index.ts` needed no change; it was already written for this contract. `audit()`
+(`src/server/audit/run.ts`) now passes a possibly-null `dns` into the TLS stage, which returns no
+certificate facts for a null DNS result rather than re-resolving the name to work around it: a dead
+DNS stage means no SSL tab either.
+
+### Consequences
+
+- A domain the resolver could not reach at all (a self-scan of `localhost`, a resolver timeout on
+  every query) shows the DNS tab as "not checked", the same copy an unmeasured category always
+  shows, instead of a false 100/100.
+- The SSL category is now also absent whenever the DNS stage is, on an `https` target with no
+  resolved address to hand the TLS handshake.
+
+### Rejected alternatives
+
+- **Scoring the gap as a finding.** Turning "every field failed" into a manufactured `AuditFinding`
+  would need a finding id with no rule behind it, and would still enter the category as scored
+  rather than absent, unlike every other unmeasured category in this report.
+- **Changing the gate in `src/lib/audit/index.ts` instead of the return type.** The gate already
+  reads `dns !== null` correctly; the bug was that `lookupRecords` never produced `null` for the
+  case the gate was written to catch.
+
+## Decision: an off-site redirect is followed only with an explicit opt-in (owner, 2026-12-04)
+
+### Context
+
+`src/server/rdap.ts`'s `lookupRegistration` GETs `https://rdap.org/domain/<name>`, expecting rdap.org
+to answer in place. It does not: rdap.org is a bootstrap redirector, and for almost every real
+domain it 302s to the per-registry RDAP host that actually holds the record (Verisign for `.com`,
+say); only a genuinely unregistered name answers directly. `followChain`'s `sameSite` guard
+(`src/server/http.ts`) stops the chain at that redirect, since the target host is not rdap.org, so
+`requestOne` reads the unfollowed 302 as a non-200, non-404 status and reports a gap. The Domain
+category was absent from every live audit's score, not only for the ccTLDs the original phase
+anticipated (`issue-00004`).
+
+### Decision
+
+Follow the redirect, narrowly. `FetchRequest` gains `followOffSiteRedirects`, off by default; only
+`src/server/rdap.ts` sets it, pinned by a `tests/repo.test.ts` check that the name appears nowhere
+else in `src/`. `followChain` skips the `sameSite` refusal only when the request carries the flag;
+every other rule still binds the hop: `MAX_REDIRECTS` still caps the chain, `checkTarget` (the
+address refusal) still runs on every hop so a redirect to a private or loopback address is still
+refused, the `SIBUBUH_ALLOW_PRIVATE_HOSTS` escape stays first-hop-only, and a new rule — a downgrade
+from `https:` to `http:` is refused even with the flag set — closes the one gap the flag would
+otherwise open: the domain name travelling to a redirect target in plaintext. This widens the
+project's third-party counterparty from the single fixed `rdap.org` to "`rdap.org` plus whatever
+host it redirects an RDAP lookup to"; `rules.md` ("Read-only HTTP", "A redirect is followed", and
+"RDAP") and the RDAP module header now say so.
+
+### Consequences
+
+- A real audit's Domain category now scores for ordinary registries instead of gapping on nearly
+  every domain; the gap narrows to registries whose bootstrap hop needs more than a followed
+  redirect (recorded as the module's second `shortcut` comment).
+- `sameSite` itself is unchanged; a reader checking "what can this request talk to" now also checks
+  one field name (`tests/repo.test.ts`'s pin) rather than one function.
+
+### Rejected alternatives
+
+- **Leaving the Domain tab a permanent gap.** The owner named domain expiration as one of six
+  categories; a category that never scores for ordinary domains is not worth shipping.
+- **A blanket flag that loosens `sameSite` for every caller.** It would let any future HTTP call
+  silently start following off-site redirects; an explicit, named, single-call-site opt-in keeps the
+  widening visible and testable.
+- **Matching rdap.org specifically inside `http.ts`.** It would put a third party's hostname inside
+  the one module that is supposed to know nothing about who calls it; the generic flag keeps
+  `http.ts` free of any caller-specific knowledge.
 
 ## Pending decisions
 

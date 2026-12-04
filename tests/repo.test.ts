@@ -54,4 +54,29 @@ describe('the source tree', () => {
             .map((file) => relative(ROOT, file))
         expect(hits).toEqual(['src/server/http.ts'])
     })
+
+    it('opens a TLS connection only in the TLS layer', () => {
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('node:tls'))
+            .map((file) => relative(ROOT, file))
+        expect(hits).toEqual(['src/server/tls.ts'])
+    })
+
+    it('queries DNS records only in the fetch layer and the DNS layer', () => {
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('node:dns/promises'))
+            .map((file) => relative(ROOT, file))
+        expect(hits.sort()).toEqual(['src/server/dns.ts', 'src/server/http.ts'])
+    })
+
+    it('names the off-site redirect opt-in only where it is wired up', () => {
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('followOffSiteRedirects'))
+            .map((file) => relative(ROOT, file))
+        expect(hits.sort()).toEqual([
+            'src/lib/types.ts',
+            'src/server/http.ts',
+            'src/server/rdap.ts',
+        ])
+    })
 })

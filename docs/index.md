@@ -2,7 +2,7 @@
 
 sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing. This page, and the five it links to, describe the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
 
-For the other tool in the suite, see [Reading a delivery check](speed.md), which scores one page.
+For the other tool in the suite, see [Reading a site audit](audit.md), which scores one page across six categories.
 
 A scan covers five categories. Each has its own page:
 

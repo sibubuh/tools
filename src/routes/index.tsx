@@ -26,12 +26,13 @@ function ToolIndex() {
             </Link>
 
             <Link
-                to="/speed"
+                to="/audit"
                 className="flex flex-col gap-1 rounded border border-rule bg-card p-4"
             >
-                <h2 className="text-lg font-semibold text-ink">Check one page's delivery</h2>
+                <h2 className="text-lg font-semibold text-ink">Site audit</h2>
                 <p className="text-sm text-muted">
-                    Measure what one page sends and how it is delivered, and score it.
+                    Read one page and score it across six categories: security, performance, SEO,
+                    DNS lookup, SSL, and domain expiration.
                 </p>
             </Link>
         </main>

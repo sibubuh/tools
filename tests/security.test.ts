@@ -387,6 +387,15 @@ describe('checkSecurity', () => {
         expect(findings.some((f) => /vulnerab/i.test(f.title))).toBe(false)
     })
 
+    it('never reports a plugin or theme version from a page that only mentions wp-content in prose', async () => {
+        const { findings } = await checkSecurity(
+            stubFetcher(siteWith({ [`${HOGWARTS}/`]: home(SECURE, 'home-migration-notes.html') })),
+            HOGWARTS,
+            'a',
+        )
+        expect(findings.some((f) => f.id.startsWith('security.asset.'))).toBe(false)
+    })
+
     it('a transport failure on each probe is an error entry, and the scan does not throw', async () => {
         const { findings, errors } = await checkSecurity(failingFetcher('timeout'), HOGWARTS, 'a')
         expect(findings).toEqual([])
@@ -399,5 +408,17 @@ describe('checkSecurity', () => {
         const { findings } = await checkSecurity(stubFetcher(siteWith()), HOGWARTS, 'b')
         expect(findings.length).toBeGreaterThan(0)
         expect(findings.every((f) => f.site === 'b' && f.category === 'security')).toBe(true)
+    })
+
+    it('runs for a one-page audit with site: null, and its findings carry no site suffix', async () => {
+        const { findings } = await checkSecurity(
+            stubFetcher(siteWith({ [`${HOGWARTS}/`]: home({}) })),
+            HOGWARTS,
+            null,
+        )
+        expect(findings.length).toBeGreaterThan(0)
+        expect(findings.every((f) => f.site === 'both' && f.category === 'security')).toBe(true)
+        expect(ids(findings)).toContain('security.hsts')
+        expect(ids(findings).some((id) => /\.(a|b)$/.test(id))).toBe(false)
     })
 })

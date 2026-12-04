@@ -6,8 +6,8 @@ type Report = { filename: string; type: string; body: string }
 /**
  * Two buttons that save a held result as a file. The file is made on the server at the click, from
  * whatever `fetchReport` still holds for `id`, and saved through a Blob the browser releases after
- * the download starts. Shared by the comparison tool (`getReport`) and the speed check
- * (`getCheckReport`): both take the same `{ data: { id, format } }` shape and return the same file
+ * the download starts. Shared by the comparison tool (`getReport`) and the site audit
+ * (`getAuditReport`): both take the same `{ data: { id, format } }` shape and return the same file
  * shape or null.
  * @since 0.1.0
  */

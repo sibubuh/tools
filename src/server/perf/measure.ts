@@ -18,11 +18,17 @@ import { decodeHtml } from '../sources/html'
 
 /**
  * The outcome of one page measurement: the full page measurement, or a message naming why the
- * document itself could not be read at all.
+ * document itself could not be read at all. `rawDocument` carries the first document request's own
+ * bytes and content type, null when the document was oversize, so a later category can parse the
+ * same page (the SEO category does) without a second document request of its own.
  * @since 0.2.0
  */
 export type MeasureOutcome =
-    | { ok: true; measurement: PageMeasurement }
+    | {
+          ok: true
+          measurement: PageMeasurement
+          rawDocument: { bytes: Uint8Array; contentType: string | null } | null
+      }
     | { ok: false; message: string }
 
 const BUDGET_LIMIT = ASSET_BUDGET.stylesheets + ASSET_BUDGET.scripts + ASSET_BUDGET.images
@@ -86,14 +92,12 @@ export async function measurePage(
                     },
                 ],
             },
+            rawDocument: null,
         }
     }
 
-    const html = decodeHtml(
-        (cold.outcome as Answer).bytes,
-        document.contentType,
-        document.finalUrl,
-    ).text
+    const documentBytes = (cold.outcome as Answer).bytes
+    const html = decodeHtml(documentBytes, document.contentType, document.finalUrl).text
     const markup = markupFacts(html, document.finalUrl)
     const budgeted = assetBudget(markup)
     const measured = await Promise.all(
@@ -115,6 +119,7 @@ export async function measurePage(
             },
             gaps: measured.flatMap((m) => (m.gap ? [m.gap] : [])),
         },
+        rawDocument: { bytes: documentBytes, contentType: document.contentType },
     }
 }
 

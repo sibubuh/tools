@@ -52,7 +52,16 @@ export function createFetcher(options: { timeoutMs?: number } = {}): Fetcher {
                 throw new Error(`refused method ${request.method}: only GET and HEAD are sent`)
             }
             const method = request.method
-            return slot(() => followChain(method, request.url, allowPrivateInitial, timeoutMs))
+            return slot(() =>
+                followChain(
+                    method,
+                    request.url,
+                    request.accept,
+                    allowPrivateInitial,
+                    timeoutMs,
+                    request.followOffSiteRedirects ?? false,
+                ),
+            )
         },
     }
 }
@@ -113,8 +122,10 @@ function hextets(literal: string): number[] | null {
 async function followChain(
     method: string,
     startUrl: string,
+    accept: string | undefined,
     allowPrivateInitial: boolean,
     timeoutMs: number,
+    followOffSite: boolean,
 ): Promise<FetchOutcome> {
     let start: URL
     try {
@@ -133,7 +144,7 @@ async function followChain(
     let current = start
     for (;;) {
         const allowPrivate = redirects.length === 0 && allowPrivateInitial
-        const attempt = await attemptWithRetry(method, current, allowPrivate, timeoutMs)
+        const attempt = await attemptWithRetry(method, current, accept, allowPrivate, timeoutMs)
 
         if (attempt.kind === 'failure') {
             return {
@@ -180,16 +191,31 @@ async function followChain(
                 redirects,
             }
         }
-        // A hop off the scanned site is recorded and not followed; the caller decides what it means.
+        // A hop off the scanned site is recorded and not followed, unless the request opted in
+        // (`followOffSiteRedirects`).
         if (!sameSite(start, next)) {
-            return {
-                kind: 'response',
-                url: current.href,
-                status: attempt.status,
-                contentType: null,
-                headers: attempt.headers,
-                bytes: new Uint8Array(),
-                redirects,
+            if (!followOffSite) {
+                return {
+                    kind: 'response',
+                    url: current.href,
+                    status: attempt.status,
+                    contentType: null,
+                    headers: attempt.headers,
+                    bytes: new Uint8Array(),
+                    redirects,
+                }
+            }
+            // Opting in to an off-site hop still refuses a downgrade to plaintext: the name being
+            // looked up must never cross the network in the clear just because the target chose to
+            // redirect it there. `checkTarget` still runs on this hop next loop, same as any other.
+            if (current.protocol === 'https:' && next.protocol === 'http:') {
+                return {
+                    kind: 'failure',
+                    url: current.href,
+                    reason: 'refused',
+                    detail: 'an off-site redirect from https to http is refused',
+                    redirects,
+                }
             }
         }
         current = next
@@ -214,12 +240,13 @@ export function sameSite(a: URL, b: URL): boolean {
 async function attemptWithRetry(
     method: string,
     url: URL,
+    accept: string | undefined,
     allowPrivate: boolean,
     timeoutMs: number,
 ): Promise<Attempt> {
-    const first = await attemptOnce(method, url, allowPrivate, timeoutMs)
+    const first = await attemptOnce(method, url, accept, allowPrivate, timeoutMs)
     if (first.kind === 'failure' && first.reason === 'network') {
-        return attemptOnce(method, url, allowPrivate, timeoutMs)
+        return attemptOnce(method, url, accept, allowPrivate, timeoutMs)
     }
     return first
 }
@@ -227,6 +254,7 @@ async function attemptWithRetry(
 async function attemptOnce(
     method: string,
     url: URL,
+    accept: string | undefined,
     allowPrivate: boolean,
     timeoutMs: number,
 ): Promise<Attempt> {
@@ -241,7 +269,11 @@ async function attemptOnce(
             // Node's fetch sends `gzip, deflate` by default and omits `br`; set it explicitly so a
             // brotli-only origin is read as compressed, not silently passed through as if it had no
             // compression configured at all.
-            headers: { 'user-agent': USER_AGENT, 'accept-encoding': 'gzip, deflate, br' },
+            headers: {
+                'user-agent': USER_AGENT,
+                'accept-encoding': 'gzip, deflate, br',
+                ...(accept === undefined ? {} : { accept }),
+            },
             signal,
         })
         const headers = Object.fromEntries(response.headers)

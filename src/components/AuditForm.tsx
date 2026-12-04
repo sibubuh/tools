@@ -1,31 +1,31 @@
 import { useServerFn } from '@tanstack/react-start'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { runCheck } from '../server/perf/check'
+import { runAudit } from '../server/audit/run'
 
 /**
- * The speed check's form: one page address and the authorization checkbox. Submitting measures the
+ * The site audit's form: one page address and the authorization checkbox. Submitting audits the
  * page and opens its report.
  * @since 0.2.0
  */
-export function SpeedForm() {
+export function AuditForm() {
     const [address, setAddress] = useState('')
     const [authorized, setAuthorized] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const navigate = useNavigate()
-    const run = useServerFn(runCheck)
+    const run = useServerFn(runAudit)
 
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault()
         const url = toCheckUrl(address)
         if (url === null) {
-            setError('Give the address of the page to check.')
+            setError('Give the address of the page to audit.')
             return
         }
         if (!authorized) {
             setError(
-                'Confirm you are authorized to check this site. The server refuses without it.',
+                'Confirm you are authorized to audit this site. The server refuses without it.',
             )
             return
         }
@@ -33,7 +33,11 @@ export function SpeedForm() {
         setError(null)
         try {
             const { id } = await run({ data: { url, authorized: true } })
-            await navigate({ to: '/speed/$checkId', params: { checkId: id } })
+            await navigate({
+                to: '/audit/$auditId',
+                params: { auditId: id },
+                search: { tab: 'performance' },
+            })
         } catch (caught) {
             setError(caught instanceof Error ? caught.message : String(caught))
         } finally {
@@ -44,11 +48,12 @@ export function SpeedForm() {
     return (
         <form onSubmit={onSubmit} noValidate className="mx-auto flex max-w-xl flex-col gap-6 p-6">
             <header>
-                <h1 className="text-2xl font-semibold text-ink">Check one page's delivery</h1>
+                <h1 className="text-2xl font-semibold text-ink">Site audit</h1>
                 <p className="mt-1 text-sm text-muted">
-                    Measure what one page sends and how it is delivered, and score it. This reads
-                    the page over the network — it does not open it in a browser, so it cannot
-                    report Core Web Vitals or what a visitor experiences.
+                    Read one page and score it across six categories: security, performance, SEO,
+                    DNS lookup, SSL, and domain expiration. This reads the page over the network —
+                    it does not open it in a browser, so it cannot report Core Web Vitals or what a
+                    visitor experiences.
                 </p>
             </header>
 
@@ -72,9 +77,9 @@ export function SpeedForm() {
                     onChange={(e) => setAuthorized(e.target.checked)}
                 />
                 <span>
-                    I am authorized to check this site. The check sends at most 27 read-only
-                    requests to this page and the files it references, 12 of them header-only. It
-                    changes nothing on the site.
+                    I am authorized to audit this site. The audit sends only read-only GET and HEAD
+                    requests, within a fixed budget, to this page and the files and services it
+                    publishes about itself. It changes nothing on the site.
                 </span>
             </label>
 
@@ -89,7 +94,7 @@ export function SpeedForm() {
                 disabled={pending}
                 className="rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50"
             >
-                {pending ? 'Measuring the page…' : 'Check the page'}
+                {pending ? 'Auditing the page…' : 'Audit the page'}
             </button>
         </form>
     )
