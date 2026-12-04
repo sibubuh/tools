@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-03T10:04:22+07:00
-updated: 2026-12-04T10:07:53+07:00
+updated: 2026-12-04T14:16:49+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -10,28 +10,28 @@ references:
 phases:
   - id: 0
     title: The plan, the decision records, and the widened boundary
-    status: committed (995bbd5)
+    status: committed (1b4ea9f)
   - id: 1
     title: The delivery check becomes a tabbed site audit
-    status: committed (01baa3c)
+    status: committed (184c743)
   - id: 2
     title: DNS records, a TLS handshake, and a declared accept header
-    status: committed (05b419b)
+    status: committed (b6a69f4)
   - id: 3
     title: The SEO tab
-    status: committed (80a8e1f)
+    status: committed (9c3d15a)
   - id: 4
     title: The security tab
-    status: committed (eba060a)
+    status: committed (880f576)
   - id: 5
     title: The DNS tab
-    status: committed (3e7b0e5)
+    status: committed (d51f1e5)
   - id: 6
     title: The SSL tab
-    status: committed (3fe2542)
+    status: committed (06585cd)
   - id: 7
     title: The domain expiration tab
-    status: committed (40585e1)
+    status: committed (d56686c)
   - id: 8
     title: The audit's pages and the closing sweep
     status: pending
@@ -122,8 +122,8 @@ Full records, each with its rejected alternatives, are in `architecture.md`.
 ## Execution rules
 
 - One commit per phase, `pnpm verify` green before each.
-- The branch is `feat/site-audit`, cut from `feat/page-delivery-check` (a stacked PR; the
-  delivery-check PR merges first).
+- The branch is `feat/site-audit`, cut from `feat/page-delivery-check`; that PR has since merged,
+  and this branch is rebased onto `main`.
 - A phase's documentation lands in the phase's own commit (`rules.md`, "Where a fact lives").
 - `src/lib/**` stays pure: no `fetch`, no `fs`, no clock, and now no `node:dns` or `node:tls`
   either — those live behind their own server-side entry points.
@@ -148,13 +148,15 @@ Full records, each with its rejected alternatives, are in `architecture.md`.
 | **HTTP total** | **≤ 40** | |
 | TLS handshake | 1 connection, **0 requests** | — |
 | DNS | 7 queries, to the resolver, not the site | — |
-| RDAP | ≤ 2, to rdap.org, not the site | GET |
+| RDAP | ≤ 2, to rdap.org and the registry host it redirects to, not the site | GET |
 
 The sentence for an angry sysadmin: a whole audit costs the site about 40 requests — still fewer
 than the ~70 a browser makes when one person opens the page. Run order is load-bearing: DNS
 records first (no HTTP at all, and they produce the addresses the TLS stage needs), then the
 document pass serial and alone (three GETs, `documentMs = min(warmMs)`), then everything else in
-one `Promise.all` — assets, security probes, robots/sitemap, the TLS handshake, RDAP.
+one `Promise.all` — assets, security probes, robots/sitemap, the TLS handshake, RDAP (to rdap.org,
+following its bootstrap redirect to the per-registry host that actually answers — never to the
+audited site).
 
 ## Phases
 
@@ -266,13 +268,14 @@ Markdown and JSON reports grouped by category, replacing the delivery check's si
 report shape; `docs/audit.md`, `docs/dns.md`, `docs/ssl.md`, `docs/domain.md`, `docs/index.md`;
 `PRODUCT.md`, `README.md`, `DESIGN.md`, `shape.md`, `CHANGELOG.md` (the `/speed` lines in
 `[Unreleased]` rewritten, not appended to, since that path never reached a user); final validation;
-close `issue-00002`.
+close `issue-00002` (already done — it was fixed, closed, and archived by an earlier commit on this
+branch, ahead of this phase).
 
 - Validation: `pnpm verify`; a live run on a scratch port with all six tabs rendering, each
   `?tab=` value surviving a reload and the back button, and no server error in the dev log; one
   real audit against a site the owner authorizes, with the request count confirmed from the dev
-  log to be ≤ 40 and the RDAP lookup confirmed to go to rdap.org only; the owner clicks through
-  `/audit` in a real browser.
+  log to be ≤ 40 and the RDAP lookup confirmed to go only to rdap.org and the registry host it
+  redirects to; the owner clicks through `/audit` in a real browser.
 - Commit: `docs: the site audit's pages and the closing sweep`
 
 Phase 1 is the riskiest and names its undo: it is one commit, so `git revert <hash>` restores
@@ -309,18 +312,18 @@ touching the rest.
 | Under 60 days to domain expiry is `info` | `tests/auditDomain.test.ts` | done |
 | `clientHold` or `pendingDelete` in the RDAP statuses is `warning` | `tests/auditDomain.test.ts` | done |
 | No RDAP answer is a gap, never a pass and never an F | `tests/auditDomain.test.ts` | done |
-| `scoreFromFindings` at zero findings | `tests/auditScore.test.ts` | pending |
-| `scoreFromFindings` with one of each severity | `tests/auditScore.test.ts` | pending |
-| `scoreFromFindings` with many of each severity | `tests/auditScore.test.ts` | pending |
-| `scoreFromFindings` floors at 0 | `tests/auditScore.test.ts` | pending |
-| Every band edge: 59, 60, 69, 70, 79, 80, 89, 90, 100 | `tests/auditScore.test.ts` | pending |
-| One category measured → no total and no grade | `tests/auditScore.test.ts` | pending |
-| An unreadable page still produces a DNS, SSL, and Domain report | `tests/auditScore.test.ts` | pending |
-| The three document GETs precede every other request to the site | `tests/auditRun.test.ts` | pending |
-| The total request count to the audited host is ≤ 40 | `tests/auditRun.test.ts` | pending |
-| `authorized` absent or `false` is refused with zero recorded requests | `tests/auditRun.test.ts` | pending |
-| The pure helper turning a report into the tab list is exported and tested with values | `tests/auditTabs.test.ts` | pending |
-| No component is rendered in the test — the suite runs in `node`, with no jsdom | `tests/auditTabs.test.ts` | pending |
+| `scoreFromFindings` at zero findings | `tests/auditScore.test.ts` | done |
+| `scoreFromFindings` with one of each severity | `tests/auditScore.test.ts` | done |
+| `scoreFromFindings` with many of each severity | `tests/auditScore.test.ts` | done |
+| `scoreFromFindings` floors at 0 | `tests/auditScore.test.ts` | done |
+| Every band edge: 59, 60, 69, 70, 79, 80, 89, 90, 100 | `tests/auditScore.test.ts` | done |
+| One category measured → no total and no grade | `tests/auditScore.test.ts` | done |
+| An unreadable page still produces a DNS, SSL, and Domain report | `tests/auditScore.test.ts` | done (written in phase 8) |
+| The three document GETs precede every other request to the site | `tests/auditRun.test.ts` | done (written in phase 8) |
+| The total request count to the audited host is ≤ 40 | `tests/auditRun.test.ts` | done (written in phase 8) |
+| `authorized` absent or `false` is refused with zero recorded requests | `tests/auditRun.test.ts` | done |
+| The pure helper turning a report into the tab list is exported and tested with values | `tests/auditTabs.test.ts` | done |
+| No component is rendered in the test — the suite runs in `node`, with no jsdom | `tests/auditTabs.test.ts` | done |
 | Every new single-page SEO rule is `info` | `tests/auditSeo.test.ts` | done |
 | The two duplicate "missing" SEO rules never fire twice on a page of one | `tests/auditSeo.test.ts` | done |
 | A `null`-site security finding id has no site suffix and `site: 'both'` | `tests/security.test.ts` | done |
@@ -340,7 +343,7 @@ Each lands as a literal comment at its code site:
 shortcut: no public suffix list exists in this project, so the RDAP name walk tries only two levels (stripping `www.`, then one more label on a 404); upgrade when a reported domain needs a deeper walk to find its RDAP registrar.
 shortcut: the TLS handshake is one connection, from one location, so a cipher or certificate that differs by edge or by region is not seen; upgrade when the tool runs from more than one location.
 shortcut: DNS answers come from this machine's resolver, so a GeoDNS or split-horizon site may answer differently elsewhere; upgrade when the tool runs from more than one location or a reported mismatch names a specific site.
-shortcut: RDAP is unavailable for many ccTLDs, so the Domain tab is a gap rather than a score for those sites; upgrade when a public RDAP bootstrap registry covers the ccTLD in question.
+shortcut: a registry whose bootstrap hop needs more than a followed redirect — a different accept header, or a second hand-off past `MAX_REDIRECTS` — still gaps rather than scores; upgrade when a reported domain names the registry in question.
 shortcut: the certificate chain is read but never validated against a CVE or cipher-strength feed, so a technically valid but weak cipher is not flagged; upgrade when a dependency carrying that feed is approved.
 ```
 

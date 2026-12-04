@@ -39,7 +39,7 @@ Each has a surface variant (`-surface`) for backgrounds. Text in each colour hol
 
 ### Score
 
-The delivery check's letter grade needs its own token: the severity set above is pinned to severity alone, and a grade is not a severity. `--color-good` and its `-surface` variant, a `light-dark()` pair like every other token, carry a top or near-top grade. The letter is the carrier; colour only reinforces it, the same rule the severity tokens follow.
+The site audit's letter grade needs its own token: the severity set above is pinned to severity alone, and a grade is not a severity. `--color-good` and its `-surface` variant, a `light-dark()` pair like every other token, carry a top or near-top grade. The letter is the carrier; colour only reinforces it, the same rule the severity tokens follow.
 
 | Grade | Tone |
 | --- | --- |

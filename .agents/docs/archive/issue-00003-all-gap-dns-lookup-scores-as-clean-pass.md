@@ -8,7 +8,7 @@ count: 1
 
 # Issue 00003: an all-gap DNS lookup scores as a clean pass
 
-Introduced in phase 5 (`3e7b0e5`, "feat(audit): the dns tab") and found during the phase 6 live run (`5af5d11`, "docs(plan): record the phase 6 commit hash"): a self-scan of a `localhost` target had every DNS field refused, and the DNS tab showed 100/100 with 0 findings.
+Introduced in phase 5 (`d51f1e5`, "feat(audit): the dns tab") and found during the phase 6 live run (`40ca60e`, "docs(plan): record the phase 6 commit hash"): a self-scan of a `localhost` target had every DNS field refused, and the DNS tab showed 100/100 with 0 findings.
 
 ## Items
 

@@ -119,16 +119,61 @@ describe('runAudit and getAudit, a measured page', () => {
         )
     })
 
-    it('downloads the report as Markdown or JSON', async () => {
+    it('downloads the report as Markdown or JSON, grouped by category', async () => {
         const { id } = await runAudit({ data: authorized })
 
         const md = await getAuditReport({ data: { id, format: 'md' } })
         expect(md?.type).toBe('text/markdown')
-        expect(md?.body).toContain('# Delivery check')
+        expect(md?.body).toContain('# Site audit')
+        expect(md?.body).toContain('## Performance')
 
         const json = await getAuditReport({ data: { id, format: 'json' } })
         expect(json?.type).toBe('application/json')
-        expect(JSON.parse(json?.body ?? '')).toHaveProperty('measurement')
+        expect(JSON.parse(json?.body ?? '')).toHaveProperty('categories')
+    })
+})
+
+describe('runAudit, the request budget to the audited host', () => {
+    it('sends the three document GETs before any other request reaches the site', async () => {
+        const fetcher = stubFetcher({ [HOGWARTS]: { body: PAGE } })
+        holder.fetcher = fetcher
+
+        await runAudit({ data: authorized })
+
+        expect(fetcher.sent.slice(0, 3)).toEqual([
+            { method: 'GET', url: HOGWARTS },
+            { method: 'GET', url: HOGWARTS },
+            { method: 'GET', url: HOGWARTS },
+        ])
+        expect(fetcher.sent.length).toBeGreaterThan(3)
+    })
+
+    it("never sends the audited host more than 40 requests, even at the asset budget's own cap", async () => {
+        const stylesheets = Array.from(
+            { length: 6 },
+            (_, i) => `<link rel="stylesheet" href="https://hogwarts.test/css/${i}.css">`,
+        ).join('')
+        const scripts = Array.from(
+            { length: 6 },
+            (_, i) => `<script src="https://hogwarts.test/js/${i}.js"></script>`,
+        ).join('')
+        const images = Array.from(
+            { length: 12 },
+            (_, i) => `<img src="https://hogwarts.test/img/${i}.jpg">`,
+        ).join('')
+        const heavyPage = `<!doctype html><html lang="en"><head><title>Great Hall</title>${stylesheets}${scripts}</head><body><h1>Great Hall</h1><p>Four long tables ran the length of it.</p>${images}</body></html>`
+        const fetcher = stubFetcher({ [HOGWARTS]: { body: heavyPage } })
+        holder.fetcher = fetcher
+
+        await runAudit({ data: authorized })
+
+        const toTheAuditedHost = fetcher.sent.filter(
+            (request) => new URL(request.url).hostname === 'hogwarts.test',
+        )
+        expect(toTheAuditedHost.length).toBeLessThanOrEqual(40)
+        // 3 document + 24 budgeted assets + 11 security probes + 2 robots/sitemap, with this page's
+        // markup maxing out every asset slot the budget allows.
+        expect(toTheAuditedHost.length).toBe(40)
     })
 })
 

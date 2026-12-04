@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { auditReportOf } from '../src/lib/audit'
 import { auditScore, gradeOf, scoreFromFindings } from '../src/lib/audit/score'
 import type { AuditFinding, CategoryScore } from '../src/lib/audit/types'
+import type { DnsRecords } from '../src/server/dns'
+import type { RdapRegistration } from '../src/server/rdap'
+import type { CertificateFacts } from '../src/server/tls'
 
 function findingOf(severity: AuditFinding['severity']): AuditFinding {
     return {
@@ -86,5 +90,50 @@ describe('auditScore', () => {
             { category: 'dns', score: null, weight: 10, why: 'DNS Lookup is not audited yet.' },
         ])
         expect(withGap.total).toBe(measuredOnly.total)
+    })
+})
+
+describe('auditReportOf, a document that could not be read', () => {
+    it('still scores DNS, SSL, and Domain from facts that did not need the document at all', () => {
+        const dns: DnsRecords = {
+            a: { ok: true, records: ['192.0.2.10'] },
+            aaaa: { ok: false, gap: 'no AAAA record' },
+            cname: { ok: false, gap: 'no CNAME record' },
+            mx: { ok: false, gap: 'no MX record' },
+            ns: { ok: true, records: ['ns1.hogwarts.test'] },
+            txt: { ok: false, gap: 'no TXT record' },
+            soa: { ok: false, gap: 'no SOA record' },
+        }
+        const certificateFacts: CertificateFacts = {
+            hostname: 'hogwarts.test',
+            notBefore: new Date('2026-01-01T00:00:00Z'),
+            notAfter: new Date('2027-01-01T00:00:00Z'),
+            subjectAltNames: ['hogwarts.test'],
+            protocol: 'TLSv1.3',
+            selfSigned: false,
+        }
+        const registration: RdapRegistration = {
+            statuses: ['active'],
+            expirationDate: new Date('2027-01-01T00:00:00Z'),
+        }
+
+        const report = auditReportOf(
+            'https://hogwarts.test/',
+            '2026-12-04T10:00:00+07:00',
+            null, // the document itself could not be read
+            null, // security never read the home page
+            null, // seo had no document to parse
+            dns,
+            certificateFacts,
+            registration,
+        )
+
+        expect(report.score.categories.map((category) => category.category).sort()).toEqual([
+            'dns',
+            'domain',
+            'ssl',
+        ])
+        expect(report.score.total).not.toBeNull()
+        expect(report.score.grade).not.toBeNull()
     })
 })

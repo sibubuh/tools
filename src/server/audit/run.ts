@@ -6,11 +6,11 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { auditReportOf } from '../../lib/audit'
+import { toAuditJson, toAuditMarkdown } from '../../lib/audit/report'
 import { securityFindingsOf } from '../../lib/audit/security'
 import { seoFindingsOf } from '../../lib/audit/seo'
 import type { AuditFinding, AuditReport } from '../../lib/audit/types'
 import { reportOf } from '../../lib/perf'
-import { toPerfJson, toPerfMarkdown } from '../../lib/perf/report'
 import type { Fetcher, LivePage, PageRef } from '../../lib/types'
 import { type DnsRecords, lookupRecords } from '../dns'
 import { createFetcher } from '../http'
@@ -59,9 +59,10 @@ export const getAudit = createServerFn({ method: 'GET' })
     })
 
 /**
- * A held audit's report as a downloadable file: Markdown or JSON. Null when the audit is unknown,
- * has expired, or never produced a report (the document could not be read at all). The file is the
- * performance category's own report; phase 8 generalises it to all six categories.
+ * A held audit's report as a downloadable file: Markdown or JSON, every category the audit
+ * measured grouped under its own heading, and a category it did not reach stated as not checked
+ * rather than left out. Null when the audit is unknown, has expired, or never produced a report at
+ * all (the document could not be read).
  * @since 0.2.0
  */
 export const getAuditReport = createServerFn({ method: 'GET' })
@@ -69,19 +70,17 @@ export const getAuditReport = createServerFn({ method: 'GET' })
     .handler(async ({ data }): Promise<{ filename: string; type: string; body: string } | null> => {
         const held = heldAudit(data.id)
         if (held === null || !held.ok) return null
-        const performance = held.report.performance
-        if (performance === null) return null
         const name = data.id.slice(0, 8)
         return data.format === 'json'
             ? {
                   filename: `sibubuh-audit-${name}.json`,
                   type: 'application/json',
-                  body: toPerfJson(performance),
+                  body: toAuditJson(held.report),
               }
             : {
                   filename: `sibubuh-audit-${name}.md`,
                   type: 'text/markdown',
-                  body: toPerfMarkdown(performance),
+                  body: toAuditMarkdown(held.report),
               }
     })
 
