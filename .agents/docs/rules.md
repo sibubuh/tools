@@ -78,6 +78,8 @@ Installed (2026-12-04, owner): `@cloudflare/vite-plugin` 1.72.0 and `wrangler` 4
 
 Installed (2026-12-07, owner): `prettier` 3.10.2, pinned exact, under `dependencies`. Approved despite "prefer the platform" above: `/prettier` is the project's third tool and its whole product is formatting with Prettier, not a convenience over a feature the platform already has — there is no platform code formatter.
 
+Installed (2026-12-07, owner): `lucide-react` 1.88.0, pinned exact, under `dependencies`. The icon set for the tool index. Approved over an authored SVG file after the owner was offered both. Every icon is a named import, so the bundle carries only the glyphs a page actually renders; a namespace import would pull the whole set.
+
 Nothing else is installed without a new entry here.
 
 ### Type packages for the scaffold (owner, 2026-11-30)

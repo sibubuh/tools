@@ -39,8 +39,9 @@ export function PrettierPlayground() {
     const [source, setSource] = useState(DEFAULT_SOURCE)
     const [output, setOutput] = useState('')
     const [formatError, setFormatError] = useState<string | null>(null)
+    const [formatting, setFormatting] = useState(true)
     const [shareWarning, setShareWarning] = useState(false)
-    const [clipboardError, setClipboardError] = useState(false)
+    const [copyNotice, setCopyNotice] = useState<'output' | 'link' | 'failed' | null>(null)
 
     useEffect(() => {
         // `location` exists only in the browser; this route also server-renders, where reading it
@@ -57,6 +58,10 @@ export function PrettierPlayground() {
         // a parse), not a value derivable during render. Debounced so a fast typist does not queue
         // a format per keystroke, and cancellable so a superseded run never overwrites a later one.
         let cancelled = false
+        // A copy notice describes the output as it was when the button was pressed; the edit that
+        // triggered this run makes it stale, so it goes before the new run starts.
+        setCopyNotice(null)
+        setFormatting(true)
         const timer = setTimeout(() => {
             // The `import.meta.env.SSR` check is not a runtime guard — an effect never runs during
             // server rendering anyway — it is a compile-time constant Vite folds to `false` here,
@@ -67,6 +72,7 @@ export function PrettierPlayground() {
             import('../lib/prettier/format').then(({ formatSource }) =>
                 formatSource(source, language, values).then((result) => {
                     if (cancelled) return
+                    setFormatting(false)
                     if (result.ok) {
                         setOutput(result.code)
                         setFormatError(null)
@@ -87,9 +93,9 @@ export function PrettierPlayground() {
     async function copyOutput() {
         try {
             await navigator.clipboard.writeText(output)
-            setClipboardError(false)
+            setCopyNotice('output')
         } catch {
-            setClipboardError(true)
+            setCopyNotice('failed')
         }
     }
 
@@ -99,9 +105,9 @@ export function PrettierPlayground() {
         setShareWarning(isShareLinkLong(encoded))
         try {
             await navigator.clipboard.writeText(location.href)
-            setClipboardError(false)
+            setCopyNotice('link')
         } catch {
-            setClipboardError(true)
+            setCopyNotice('failed')
         }
     }
 
@@ -110,7 +116,7 @@ export function PrettierPlayground() {
         setValues(DEFAULT_OPTION_VALUES)
         setSource(DEFAULT_SOURCE)
         setShareWarning(false)
-        setClipboardError(false)
+        setCopyNotice(null)
         history.replaceState(null, '', location.pathname + location.search)
     }
 
@@ -142,7 +148,12 @@ export function PrettierPlayground() {
                         </option>
                     ))}
                 </select>
-                <button type="button" className={button} onClick={copyOutput}>
+                <button
+                    type="button"
+                    className={button}
+                    disabled={output === ''}
+                    onClick={copyOutput}
+                >
                     Copy output
                 </button>
                 <button type="button" className={secondaryButton} onClick={copyLink}>
@@ -159,9 +170,15 @@ export function PrettierPlayground() {
                 </p>
             ) : null}
 
-            {clipboardError ? (
+            {copyNotice === 'failed' ? (
                 <p role="alert" className="rounded bg-critical-surface p-3 text-sm text-critical">
-                    The clipboard could not be written to.
+                    The clipboard could not be written to. Select the text and copy it by hand.
+                </p>
+            ) : copyNotice ? (
+                <p role="status" className="text-sm text-muted">
+                    {copyNotice === 'output'
+                        ? 'Formatted output copied to the clipboard.'
+                        : 'Link copied to the clipboard.'}
                 </p>
             ) : null}
 
@@ -185,14 +202,28 @@ export function PrettierPlayground() {
                     />
                 </div>
                 <div className="flex flex-col gap-2">
-                    <h2 id="prettier-output-label" className={paneLabel}>
-                        Formatted output
-                    </h2>
+                    <div className="flex items-baseline gap-2">
+                        <h2 id="prettier-output-label" className={paneLabel}>
+                            Formatted output
+                        </h2>
+                        {/* The last good output stays on screen while a new one is prepared, so
+                            without this the pane silently shows a result for options or a language
+                            the visitor has already moved on from. */}
+                        {formatting && output !== '' ? (
+                            <span role="status" className="text-sm text-muted">
+                                Formatting…
+                            </span>
+                        ) : null}
+                    </div>
                     <section
                         aria-labelledby="prettier-output-label"
                         className={`${pane} overflow-auto`}
                     >
-                        {source.trim() === '' ? null : output === '' && !formatError ? (
+                        {source.trim() === '' ? (
+                            <p className="text-sm text-muted">
+                                Nothing to format. Add some source and the result appears here.
+                            </p>
+                        ) : output === '' && !formatError ? (
                             <p className="text-sm text-muted">Formatting…</p>
                         ) : (
                             <pre className="whitespace-pre-wrap break-words">{output}</pre>

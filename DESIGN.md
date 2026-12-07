@@ -47,6 +47,12 @@ The site audit's letter grade needs its own token: the severity set above is pin
 | C | `warning` |
 | D, F | `critical` |
 
+### Icons
+
+One set, `lucide-react`, at one size (20px) and one stroke (2). It is used on the tool index and nowhere else: a report is text and evidence, and an icon beside a finding would compete with the severity badge, which is the one glyph on a report page that carries meaning.
+
+An icon here never carries information on its own. Each one sits beside the name it belongs to and is `aria-hidden`, so a reader who cannot see it loses nothing. It exists to make three cards tellable apart in peripheral vision, which is the one job the names alone do slowly.
+
 ### Theme
 
 The theme follows the system: `:root { color-scheme: light dark; }` and each colour is a `light-dark()` pair. There is no override control. A reader who wants a fixed theme sets it in the operating system.
@@ -55,11 +61,11 @@ The theme follows the system: `:root { color-scheme: light dark; }` and each col
 
 ## Layout
 
-The layout is one centred column at every width. Breakpoints only change how a row of items wraps.
+Every page is one centred column at every width, and breakpoints only change how a row of items wraps. The tool index is the one exception: it has no column to read down, only three choices to compare, so it lays them side by side.
 
 | Page | Width | Shape |
 | --- | --- | --- |
-| Tool index (`/`) | `max-w-xl` | One column: an `<h1>`, a one-line description, then one card per tool, each a link with the tool's name and one sentence on what it does. |
+| Tool index (`/`) | `max-w-5xl` | An `<h1>` and a one-line description, then the three tools as a grid: one column below 768px, three above. Each card is a link carrying its icon beside the tool's name, one sentence on what it does, and a two-row summary of what the tool takes and what it gives, pushed to the card's foot with `mt-auto` so the three summaries line up however long the sentences above them run. The summary is the card's reason for existing: the reader is choosing between three tools, and that choice is settled by the input they already have. |
 | Scan form (`/compare`) | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
 | Result (`/compare/$scanId`) | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
 | Site audit form (`/audit`) | `max-w-xl` | One column: the page address, the authorization checkbox, the submit button. |
@@ -90,7 +96,9 @@ Each component lives in `src/components/`. Each is a function of its props.
 - **`CertificatePanel`**: the SSL tab's evidence panel, `DnsRecordTable`'s sibling — the same table shape and tokens, over one certificate's plain facts instead of seven record types: hostname, the validity window, the subject alternative names, the negotiated protocol, and whether the chain is self-signed. Renders inside the SSL tab's panel, above the findings, and only when the handshake produced facts to show — an `http` target or a failed handshake leaves the tab with no panel, the same gap the DNS tab shows for an unaudited category.
 - **`RegistrationPanel`**: the Domain expiration tab's evidence panel, `CertificatePanel`'s sibling — the same table shape and tokens, over one RDAP answer's plain facts: the expiration date and the reported statuses. Renders inside the Domain tab's panel, above the findings, and only when RDAP answered — no answer leaves the tab with no panel, the same gap the SSL tab shows for a failed handshake.
 - **`AuditFindingList`**: one category's findings, worst first, already filtered to the active tab by the caller, with a count line (`aria-live="polite"`) and no filters or paging — a one-page, one-category list is short by construction. Empty reads "Nothing to fix on this page." A category the audit has not checked at all never reaches this component: the page says so instead, in the words "Nothing here is a pass", so silence is never read as a clean result.
-- **`PrettierPlayground`**: the whole formatter page, and the first screen in the suite with more than one button. A toolbar carries the language `<select>`, then Copy output in the filled style every other form reserves for its one primary action, then Copy link in the bordered style, then Reset in the bordered style pushed to the far right — spacing, not colour, is what sets the destructive action apart, because the severity tokens stay pinned to severity. Status messages stack together under the toolbar rather than around the panes: a format error, a failed clipboard write, then a note in muted text when a share link grows long enough that a chat client might cut it. Below them the two panes, each under its own `text-sm font-semibold` label, side by side from `md:` and stacked under it, both on `sunken` with `font-mono`; the output wraps rather than clipping, matching the textarea beside it, and says `Formatting…` in muted text while the first parser downloads. The options panel is a grid of one `<fieldset>` per group, holding a checkbox, a number input or a `<select>` per option, showing only what the chosen language honours, with `items-start` so a group of two does not stretch to the height of a group of nine.
+- **`PrettierPlayground`**: the whole formatter page, and the first screen in the suite with more than one button. A toolbar carries the language `<select>`, then Copy output in the filled style every other form reserves for its one primary action, then Copy link in the bordered style, then Reset in the bordered style pushed to the far right — spacing, not colour, is what sets the destructive action apart, because the severity tokens stay pinned to severity. Copy output is the one control that goes disabled, and it does so whenever there is no output to copy, so the button never promises a clipboard write it cannot make. Status messages stack together under the toolbar rather than around the panes: a format error, then one line for the clipboard — a confirmation naming what was copied, the output or the link, or a `role="alert"` failure that tells the reader to select the text by hand — then a note in muted text when a share link grows long enough that a chat client might cut it. The confirmation clears the moment the source, the language, or an option changes, because it described an output that no longer exists.
+
+Below them the two panes, each under its own `text-sm font-semibold` label, side by side from `md:` and stacked under it, both on `sunken` with `font-mono`; the output wraps rather than clipping, matching the textarea beside it. The output pane carries three states. Empty source reads "Nothing to format" with the way out. A format with nothing on screen yet reads `Formatting…` inside the pane, where the reader is already looking. A format that replaces a result already on screen keeps that result and moves `Formatting…` up beside the pane's label, because the stale result would otherwise be indistinguishable from a finished one — a parser is a download, and the heaviest is measured in megabytes. The options panel is a grid of one `<fieldset>` per group, holding a checkbox, a number input or a `<select>` per option, showing only what the chosen language honours, with `items-start` so a group of two does not stretch to the height of a group of nine.
 
 ## Lists
 

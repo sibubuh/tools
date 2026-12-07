@@ -7,6 +7,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 ### Changed
 
 - The comparison tool moved from `/` to `/compare`; `/` is now an index of the tools in this suite.
+- The tool index lays its three tools side by side from 768px up, each with an icon and a summary of what it takes and what it gives, so the choice between them can be made without opening one.
 
 ### Added
 
