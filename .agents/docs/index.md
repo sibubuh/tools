@@ -44,7 +44,7 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 
 | Path | Holds | Now |
 | --- | --- | --- |
-| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (done: the second tool, all seven phases committed; awaiting the owner's click-through before it archives); `plan-00003-site-audit-tabs.md` (in-progress: the six-tab site audit; phase 0 committed, phases 1–8 pending). |
+| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (done: the second tool, all seven phases committed; awaiting the owner's click-through before it archives); `plan-00003-site-audit-tabs.md` (in-progress: the six-tab site audit; phase 0 committed, phases 1–8 pending); `plan-00004-a-prettier-playground-in-the-browser.md` (in-progress: a browser-only code formatter at `/prettier`; phases 1–5 pending). |
 | `issues/` | Findings that outlive a turn. | `issue-00005-store-does-not-survive-across-worker-isolates.md` (open: a held scan or audit can intermittently vanish between running it and viewing its report on Cloudflare Workers); `issue-00006-dns-rebinding-gap-is-now-live-on-a-public-deployment.md` (open: the deployment fires the named trigger in the DNS-rebinding decision record). |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
 | `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
