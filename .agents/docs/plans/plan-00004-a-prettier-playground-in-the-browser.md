@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-07T13:44:46+07:00
-updated: 2026-12-07T14:10:40+07:00
+updated: 2026-12-07T15:13:56+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -16,7 +16,7 @@ phases:
     status: committed (c793493)
   - id: 3
     title: The playground page and its route
-    status: pending
+    status: committed (9e641fc)
   - id: 4
     title: The human docs
     status: pending
@@ -178,8 +178,11 @@ page: the languages, the options, and that nothing leaves the browser.
 
 `rules.md` records the approved dependency with its date under "Dependencies". `architecture.md`
 carries D1 to D4 as full records. `shape.md` lists `src/lib/prettier/**` and the new route.
-`typescript.md` keeps the two traps: plugin modules export under `default`, and `prettier/standalone`
-is the only entry safe for the client build. This plan's phase statuses take their commit hashes,
+`typescript.md` keeps three traps: plugin modules export under `default`; `prettier/standalone`
+is the only entry safe for the client build; and a dynamic `import()` an effect never reaches during
+server rendering is still discovered and chunked into the SSR build, so keeping a heavy module out
+of the Worker script needs an `import.meta.env.SSR` guard Vite folds at compile time, not runtime
+unreachability. This plan's phase statuses take their commit hashes,
 the document closes, and its row in `index.md` is updated.
 
 - Validation: `pnpm verify` green from a clean tree; `pnpm build` with the Worker script under
