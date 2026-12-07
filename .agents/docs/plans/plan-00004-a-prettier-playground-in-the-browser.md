@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-07T13:44:46+07:00
-updated: 2026-12-07T13:44:46+07:00
+updated: 2026-12-07T14:10:40+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -13,7 +13,7 @@ phases:
     status: committed (0234bd8)
   - id: 2
     title: Formatting in the browser and the state a link carries
-    status: pending
+    status: committed (c793493)
   - id: 3
     title: The playground page and its route
     status: pending
