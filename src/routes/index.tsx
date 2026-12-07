@@ -51,10 +51,9 @@ function ToolIndex() {
     return (
         <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
             <header>
-                <h1 className="text-2xl font-semibold text-ink">sibubuh-tools</h1>
+                <h1 className="text-2xl font-semibold text-ink">Daily Toolkit</h1>
                 <p className="mt-1 text-sm text-muted">
-                    Two tools that read a WordPress site and report what is worth fixing, and one
-                    that formats code in your browser.
+                   a few tools to help my daily work with WordPress, Prettier, and web development in general.
                 </p>
             </header>
 
