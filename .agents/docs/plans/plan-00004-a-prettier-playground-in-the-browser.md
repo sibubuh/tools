@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-07T13:44:46+07:00
-updated: 2026-12-07T15:13:56+07:00
+updated: 2026-12-07T15:37:10+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -19,7 +19,7 @@ phases:
     status: committed (9e641fc)
   - id: 4
     title: The human docs
-    status: pending
+    status: committed (79dd915, 15f00d9)
   - id: 5
     title: The agent docs and the closing sweep
     status: pending
