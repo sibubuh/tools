@@ -1,10 +1,17 @@
 # Reading a report
 
-sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing. This page, and the five it links to, describe the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
+sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing, plus a code formatter. This page links to the documentation for each tool.
 
-For the other tool in the suite, see [Reading a site audit](audit.md), which scores one page across six categories.
+**WordPress tools:**
+- [Reading a report](index.md) (this page): the comparison tool's report comparing two sites, with five categories of findings.
+- [Reading a site audit](audit.md): the site audit tool that scores one page across six categories.
 
-A scan covers five categories. Each has its own page:
+**Code tools:**
+- [Using the Prettier playground](prettier.md): format source code in your browser with Prettier.
+
+## Comparison tool categories
+
+A comparison scan covers five categories of findings. Each has its own page:
 
 - [Content](content.md): pages that say different things, pages missing on one side, and pages with almost no text.
 - [Links](links.md): paths shared by two pages, pages that lead nowhere, and pages that answer with an error.

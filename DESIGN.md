@@ -51,6 +51,8 @@ The site audit's letter grade needs its own token: the severity set above is pin
 
 The theme follows the system: `:root { color-scheme: light dark; }` and each colour is a `light-dark()` pair. There is no override control. A reader who wants a fixed theme sets it in the operating system.
 
+**Prettier playground screens reuse the existing token set.** The two panes and the options fieldsets use `sunken` surface and `font-mono` text from the existing catalogue, the same as the comparison tool's evidence blocks. No new token was added for this tool.
+
 ## Layout
 
 The layout is one centred column at every width. Breakpoints only change how a row of items wraps.
@@ -62,6 +64,7 @@ The layout is one centred column at every width. Breakpoints only change how a r
 | Result (`/compare/$scanId`) | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
 | Site audit form (`/audit`) | `max-w-xl` | One column: the page address, the authorization checkbox, the submit button. |
 | Site audit report (`/audit/$auditId`) | `max-w-5xl` | One column: header, the site audit score, the category tabs, the active category's panel (the measurement table for Performance, the record table for DNS, the certificate panel for SSL), the findings list. |
+| Prettier playground (`/prettier`) | `max-w-6xl` | One column: header, toolbar with language picker and buttons, status messages, then two panes side by side from `md:` up and stacked on smaller screens — source pane and formatted output pane, each with a label and a monospace block. Below that, the options panel as a grid of one `<fieldset>` per group, with `items-start` to prevent short groups from stretching to the height of the tallest one. |
 
 There is no category sidebar and no side-by-side diff at 1280px. Both are not built. The diff is inline at every width.
 
@@ -87,6 +90,7 @@ Each component lives in `src/components/`. Each is a function of its props.
 - **`CertificatePanel`**: the SSL tab's evidence panel, `DnsRecordTable`'s sibling — the same table shape and tokens, over one certificate's plain facts instead of seven record types: hostname, the validity window, the subject alternative names, the negotiated protocol, and whether the chain is self-signed. Renders inside the SSL tab's panel, above the findings, and only when the handshake produced facts to show — an `http` target or a failed handshake leaves the tab with no panel, the same gap the DNS tab shows for an unaudited category.
 - **`RegistrationPanel`**: the Domain expiration tab's evidence panel, `CertificatePanel`'s sibling — the same table shape and tokens, over one RDAP answer's plain facts: the expiration date and the reported statuses. Renders inside the Domain tab's panel, above the findings, and only when RDAP answered — no answer leaves the tab with no panel, the same gap the SSL tab shows for a failed handshake.
 - **`AuditFindingList`**: one category's findings, worst first, already filtered to the active tab by the caller, with a count line (`aria-live="polite"`) and no filters or paging — a one-page, one-category list is short by construction. Empty reads "Nothing to fix on this page." A category the audit has not checked at all never reaches this component: the page says so instead, in the words "Nothing here is a pass", so silence is never read as a clean result.
+- **`PrettierPlayground`**: the whole formatter page. A language `<select>` and three buttons (Copy output, Copy link, Reset) in a toolbar, then alert-role status messages stacked together below. Two panes labeled "Source" and "Formatted output" side by side from `md:` and stacked below, each with `sunken` surface and `font-mono` text, never adding a new token; the output pane scrolls when the formatted result is long. An options panel below as a grid of one `<fieldset>` per group (`global`, `javascript`, `markup`, `experimental`), showing only the options that apply to the chosen language; each `<fieldset>` uses `items-start` so a short group does not stretch vertically. Inside each group, fields render as a checkbox (for boolean options), a number input (for integer options), or a select (for choice options). Three buttons: Copy output (filled primary), Copy link (bordered), Reset (bordered, pushed right). Status messages: format errors in an alert role, clipboard write errors in an alert role, and a note in muted text when a share link exceeds 8000 characters.
 
 ## Lists
 
