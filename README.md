@@ -1,6 +1,6 @@
 # sibubuh-tools
 
-Three tools for a WordPress site and code: compare two sites and get one list of what differs and what to fix, audit one page across six categories, or format code with Prettier.
+Three tools: compare two WordPress sites and get one list of what differs and what to fix, audit one page across six categories, or format a snippet with Prettier.
 
 **Compare two sites** (`/compare`): give it two addresses, and it reads what each site publishes, pairs the pages up, and reports every difference that matters, with the evidence quoted and the fix named. Built for the checks you run before a launch, after a handover, or against a competitor.
 
@@ -12,7 +12,7 @@ See [PRODUCT.md](PRODUCT.md) for what it is for and what it deliberately is not.
 
 ## Status
 
-Early. `/` lists three tools, all built. The comparison tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. The site audit scores one page across six categories, performance among them, and downloads the same way, grouped by category. The prettier playground formats code with Prettier in your browser. What each tool does is in [docs/](docs/index.md).
+Early. `/` lists three tools, all built. The comparison tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. The site audit scores one page across six categories, performance among them, and downloads the same way, grouped by category. The playground formats sixteen languages in the browser and puts the result in a shareable link. What each tool does is in [docs/](docs/index.md).
 
 ## How it reads a site
 

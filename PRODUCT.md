@@ -2,31 +2,26 @@
 
 ## What sibubuh-tools is
 
-A suite of tools that read a WordPress site and tell you what is worth fixing, and a code formatter.
+A suite of tools for the person who looks after a WordPress site: two that read a site and tell you what is worth fixing, and one that formats code.
 
 **Compare two sites** (built). You give it two addresses. It reads what each site publishes, compares them page by page, and produces one list of problems: content that drifted, URLs that will cost you traffic, typos, SEO gaps, and security settings that are missing. Every item on the list says where the problem is, quotes the evidence, and names the fix.
 
 **Audit one page** (built). You give it one address. It reads the page and scores it across six categories (security, performance, SEO, DNS lookup, SSL, and domain expiration) and reports one overall score plus findings that each name a fix.
 
-**Prettier playground** (built). You paste source code, pick a language, and tune Prettier's formatting options. Formats entirely in your browser. Nothing is uploaded to a server.
+**Format code** (built). You paste source and pick a language. It runs Prettier over it in your browser and shows the result beside what you typed, with every one of Prettier's options there to turn. The code never reaches a server.
 
 ## Who it is for
 
-The person responsible for a WordPress site who has to answer a question with a deadline attached, or a developer who wants to format code without leaving the browser.
+The person responsible for a WordPress site who has to answer a question with a deadline attached.
 
-**WordPress tools** are for the person who:
-- **Before a launch** needs to know staging and production are the same site — which pages are missing, which copy drifted, which page lost its meta description between the two.
-- **After a handover** receives a site from another agency and needs to know what is on it, what is broken, what is exposed.
-- **Checking against a competitor** wants their site and yours, side by side, on dimensions that are measurable.
-- **Auditing one page** has no second site to compare against, just one page whose security, performance, SEO, DNS, certificate, and domain registration each need a number and a list of fixes.
+- **Before a launch.** Staging and production should be the same site. Which pages are missing, which copy drifted, which page lost its meta description between the two.
+- **After a handover.** A site arrives from another agency. What is on it, what is broken, what is exposed.
+- **Against a competitor.** Their site and yours, side by side, on the dimensions that are measurable.
+- **Checking one page on its own.** No second site to compare against, just one page whose security, performance, SEO, DNS, certificate, and domain registration each need a number and a list of fixes.
 
 They are not a security researcher and not an SEO consultant. They know WordPress, they are short on time, and they need a list they can work through.
 
-**Prettier playground** is for a developer who:
-- Wants to format code without installing anything, in any language Prettier supports.
-- Is testing Prettier's formatting options to pick the right settings for their project.
-- Needs to format a snippet quickly without opening an editor.
-- Wants to share a formatted example with a link that carries the code and options in the URL.
+The playground is for the same person in a different moment: a snippet to tidy before pasting it into a ticket, or a Prettier setting to try before arguing for it in a pull request. Nothing to install, and nothing left behind on a server.
 
 ## Principles
 
@@ -42,14 +37,9 @@ They are not a security researcher and not an SEO consultant. They know WordPres
 
 ## What it is not
 
-**WordPress tools:**
 - **Not a vulnerability scanner.** It reports what a site discloses about its versions and headers. It does not exploit, and it does not claim a site is vulnerable.
 - **Not an editor.** It never writes to a scanned site. The fixes are yours to make.
 - **Not a monitor.** A scan is a snapshot you ask for, not a watch that runs.
 - **Not a ranking tool.** It checks the SEO facts a page states about itself. It does not predict where anything ranks.
 - **Not a browser.** The suite never renders a page, so it cannot report a Core Web Vital or anything about what a visitor experiences.
-
-**Prettier playground:**
-- **Not a code editor.** It formats; it does not color-highlight, autocomplete, or navigate. Paste your code, pick the formatting options, read the result.
-- **Not a full IDE.** It does not debug, refactor, or compile your code.
-- **Not a `.prettierrc` reader.** It applies Prettier's defaults and your edits to the options panel; it cannot load a configuration file from your project.
+- **Not a replacement for Prettier in your project.** The playground cannot read your `.prettierrc`, so what it shows is Prettier's defaults plus whatever you set in the panel. It settles an argument about a setting; your repository still decides the setting.

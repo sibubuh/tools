@@ -1,10 +1,12 @@
 # Using the Prettier playground
 
-The Prettier playground (`/prettier`) formats source code in your browser using Prettier, a code formatter. Paste source, pick a language, adjust the formatting options, and read the formatted result. Nothing is uploaded to a server.
+The playground (`/prettier`) runs Prettier, the code formatter, on source you paste. Pick a language, adjust the options, read the result beside what you typed.
+
+It formats in your browser. The code never reaches a server, so there is nothing to agree to and nothing stored — closing the tab is the whole cleanup.
 
 ## Languages
 
-The playground supports sixteen languages, each loading its own Prettier parser on demand:
+Sixteen, each loading its own parser the first time you pick it:
 
 - JavaScript / JSX
 - Flow
@@ -18,27 +20,32 @@ The playground supports sixteen languages, each loading its own Prettier parser 
 
 ## Formatting options
 
-Prettier's formatting rules are exposed as options you can adjust. The playground shows only the options that apply to the language you picked — a CSS snippet does not show the semicolon option, for example.
+The panel shows only the options the language you picked actually honours. CSS has no semicolon switch, Markdown has no arrow-function switch, and neither appears while you are formatting one.
 
-The options are grouped into four categories:
+The options are grouped into four panels:
 
-- **Global** options apply to all languages: print width, tab width, tabs vs. spaces, and line ending style.
-- **JavaScript** options apply to JavaScript-family languages (JavaScript, Flow, TypeScript, and their JSON variants): semicolons, quotes, comma placement, arrow function parentheses.
-- **Markup** options apply to HTML and template languages (HTML, Vue, Angular): attribute formatting, whitespace handling.
-- **Experimental** options are newer Prettier features still being refined: ternary operator placement and operator positioning in long expressions.
+- **Global**: print width, tab width, tabs or spaces, line ending, and whether code embedded in another language is formatted too. These apply to every language.
+- **JavaScript**: semicolons, quote style, trailing commas, bracket spacing, arrow function parentheses, and the rest of the JavaScript family's rules. A few of them reach JSON as well.
+- **Markup**: whitespace sensitivity and attribute layout for HTML, Vue and Angular, prose wrapping for Markdown and YAML, and one attribute rule shared with JSX.
+- **Experimental**: newer Prettier behaviour that is still settling — ternary layout and where an operator sits when an expression wraps.
 
-The playground defaults to Prettier's own defaults; your edits are saved in the URL hash so you can share a link with specific options.
+Every option starts at Prettier's own default, so a fresh page formats the way `prettier` on the command line would.
 
 ## Sharing code and options
 
-The "Copy link" button writes your language, source, and any changed formatting options into the URL hash. The resulting link carries everything needed to recreate what you have on screen. Share the link, and a visitor who opens it will see the same code formatted with the same options.
+"Copy link" writes the language, the source, and any option you changed into the page's URL, then copies that URL. Anyone who opens it sees the same code with the same settings.
 
-**The link stays in the URL hash**, which is never sent to the server, so your code never leaves your computer or the visitor's.
+Everything after the `#` in a URL stays in the browser — it is never sent to the server, not even as a request header. So a shared link carries your code to the person you send it to and to nobody else.
+
+Nothing is written to the URL until you click the button. Reloading the page before that loses what you typed.
+
+A very long snippet makes a very long link, and some chat clients and link shorteners cut one short. The page warns you when that becomes likely.
 
 ## What the playground cannot do
 
-- **Syntax highlighting.** The playground shows plain text, not colored syntax.
-- **Range formatting.** You cannot format only part of a file; the whole paste is formatted.
-- **Configuration files.** The playground cannot read a `.prettierrc` file from your project. Adjust the options in the panel instead.
-- **Pragmas.** Comments like `<!-- prettier-ignore -->` are not supported.
-- **Custom plugins.** Only Prettier's built-in plugins are available.
+- **Syntax highlighting.** Both panes are plain monospaced text.
+- **Range formatting.** The whole paste is formatted; you cannot select part of it.
+- **Configuration files.** It cannot read a `.prettierrc` from your project. Set the options in the panel instead.
+- **Pragma options.** Prettier can be told to format only files carrying a `@format` comment, or to add one. Neither switch is offered here. A `prettier-ignore` comment in your source still works — that is part of the language, not a setting.
+- **Plugins.** Only Prettier's built-in languages. A community plugin for PHP or Astro cannot be added.
+- **Seeing how Prettier decided.** The official playground can show the syntax tree and Prettier's internal layout document. This one shows the formatted result only.
