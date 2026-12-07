@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PrettierRouteImport } from './routes/prettier'
 import { Route as AuditIndexRouteImport } from './routes/audit.index'
 import { Route as AuditAuditIdRouteImport } from './routes/audit.$auditId'
 import { Route as CompareIndexRouteImport } from './routes/compare.index'
@@ -18,6 +19,11 @@ import { Route as CompareScanIdRouteImport } from './routes/compare.$scanId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrettierRoute = PrettierRouteImport.update({
+  id: '/prettier',
+  path: '/prettier',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuditIndexRoute = AuditIndexRouteImport.update({
@@ -43,6 +49,7 @@ const CompareScanIdRoute = CompareScanIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/prettier': typeof PrettierRoute
   '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
   '/audit/': typeof AuditIndexRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/prettier': typeof PrettierRoute
   '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
   '/audit': typeof AuditIndexRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/prettier': typeof PrettierRoute
   '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
   '/audit/': typeof AuditIndexRoute
@@ -66,12 +75,24 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/audit/$auditId' | '/compare/$scanId' | '/audit/' | '/compare/'
+    | '/'
+    | '/prettier'
+    | '/audit/$auditId'
+    | '/compare/$scanId'
+    | '/audit/'
+    | '/compare/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/audit/$auditId' | '/compare/$scanId' | '/audit' | '/compare'
+  to:
+    | '/'
+    | '/prettier'
+    | '/audit/$auditId'
+    | '/compare/$scanId'
+    | '/audit'
+    | '/compare'
   id:
     | '__root__'
     | '/'
+    | '/prettier'
     | '/audit/$auditId'
     | '/compare/$scanId'
     | '/audit/'
@@ -80,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PrettierRoute: typeof PrettierRoute
   AuditAuditIdRoute: typeof AuditAuditIdRoute
   CompareScanIdRoute: typeof CompareScanIdRoute
   AuditIndexRoute: typeof AuditIndexRoute
@@ -93,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prettier': {
+      id: '/prettier'
+      path: '/prettier'
+      fullPath: '/prettier'
+      preLoaderRoute: typeof PrettierRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/audit/': {
@@ -128,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PrettierRoute: PrettierRoute,
   AuditAuditIdRoute: AuditAuditIdRoute,
   CompareScanIdRoute: CompareScanIdRoute,
   AuditIndexRoute: AuditIndexRoute,

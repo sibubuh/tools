@@ -1,0 +1,298 @@
+import { useEffect, useState } from 'react'
+import { DEFAULT_LANGUAGE, LANGUAGES, languageById } from '../lib/prettier/languages'
+import type { LanguageId } from '../lib/prettier/languages'
+import { DEFAULT_OPTION_VALUES, type OptionGroup, optionsFor } from '../lib/prettier/options'
+import type { OptionValues, PlaygroundOption } from '../lib/prettier/options'
+import { decodeShare, encodeShare, isShareLinkLong } from '../lib/prettier/share'
+
+const OPTION_GROUPS: OptionGroup[] = ['global', 'javascript', 'markup', 'experimental']
+
+const GROUP_LABEL: Record<OptionGroup, string> = {
+    global: 'Global',
+    javascript: 'JavaScript',
+    markup: 'Markup',
+    experimental: 'Experimental',
+}
+
+// Deliberately unformatted (no spaces, mixed quotes) so the first render visibly does something.
+const DEFAULT_SOURCE = `const houses={'gryffindor':{founder:"Godric Gryffindor",traits:['brave','daring']},'slytherin':{founder:'Salazar Slytherin',traits:["ambitious","cunning"]}}
+function sortStudent(name,house){if(!houses[house]){throw new Error('Unknown house: '+house)}
+return {name:name,house:house,founder:houses[house].founder}}
+`
+
+const button = 'rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50'
+const field = 'rounded border border-rule bg-card p-2 font-mono text-sm'
+const pane = 'min-h-96 rounded border border-rule bg-sunken p-2 font-mono text-sm'
+
+/**
+ * Prettier's standalone build, formatting source pasted in the browser. No server function and no
+ * store: the source, the language, and the options live in React state, and the share link is the
+ * URL hash, so nothing the visitor types ever reaches the network.
+ * @since 0.2.0
+ */
+export function PrettierPlayground() {
+    const [language, setLanguage] = useState<LanguageId>(DEFAULT_LANGUAGE)
+    const [values, setValues] = useState<OptionValues>(DEFAULT_OPTION_VALUES)
+    const [source, setSource] = useState(DEFAULT_SOURCE)
+    const [output, setOutput] = useState('')
+    const [formatError, setFormatError] = useState<string | null>(null)
+    const [shareWarning, setShareWarning] = useState(false)
+    const [clipboardError, setClipboardError] = useState(false)
+
+    useEffect(() => {
+        // `location` exists only in the browser; this route also server-renders, where reading it
+        // during render (rather than inside an effect) would crash the SSR pass.
+        const decoded = decodeShare(location.hash.slice(1))
+        if (!decoded) return
+        setLanguage(decoded.language)
+        setValues(decoded.values)
+        setSource(decoded.source)
+    }, [])
+
+    useEffect(() => {
+        // The one legitimate effect here: formatting is an async side effect (a dynamic import and
+        // a parse), not a value derivable during render. Debounced so a fast typist does not queue
+        // a format per keystroke, and cancellable so a superseded run never overwrites a later one.
+        let cancelled = false
+        const timer = setTimeout(() => {
+            // The `import.meta.env.SSR` check is not a runtime guard — an effect never runs during
+            // server rendering anyway — it is a compile-time constant Vite folds to `false` here,
+            // so its dead branch, the dynamic import and every parser it would pull in, is dropped
+            // from the server build rather than merely left unreached. Without it, the bundler
+            // still discovers the import while building the SSR graph and ships the chunk anyway.
+            if (import.meta.env.SSR) return
+            import('../lib/prettier/format').then(({ formatSource }) =>
+                formatSource(source, language, values).then((result) => {
+                    if (cancelled) return
+                    if (result.ok) {
+                        setOutput(result.code)
+                        setFormatError(null)
+                    } else {
+                        // The last good output stays on screen: blanking it on every half-typed
+                        // keystroke would make the formatter unusable while still mid-edit.
+                        setFormatError(result.message)
+                    }
+                }),
+            )
+        }, 250)
+        return () => {
+            cancelled = true
+            clearTimeout(timer)
+        }
+    }, [source, language, values])
+
+    async function copyOutput() {
+        try {
+            await navigator.clipboard.writeText(output)
+            setClipboardError(false)
+        } catch {
+            setClipboardError(true)
+        }
+    }
+
+    async function copyLink() {
+        const encoded = encodeShare({ language, values, source })
+        location.hash = encoded
+        setShareWarning(isShareLinkLong(encoded))
+        try {
+            await navigator.clipboard.writeText(location.href)
+            setClipboardError(false)
+        } catch {
+            setClipboardError(true)
+        }
+    }
+
+    function reset() {
+        setLanguage(DEFAULT_LANGUAGE)
+        setValues(DEFAULT_OPTION_VALUES)
+        setSource(DEFAULT_SOURCE)
+        setShareWarning(false)
+        setClipboardError(false)
+        history.replaceState(null, '', location.pathname + location.search)
+    }
+
+    function onOptionChange(option: PlaygroundOption, raw: string) {
+        setValues((previous) => nextValues(previous, option, raw))
+    }
+
+    const activeOptions = optionsFor(language)
+
+    return (
+        <main className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+            <header>
+                <h1 className="text-2xl font-semibold text-ink">Prettier playground</h1>
+                <p className="mt-1 text-sm text-muted">
+                    Formats in your browser. Nothing is uploaded.
+                </p>
+            </header>
+
+            <div className="flex flex-wrap items-center gap-2">
+                <select
+                    aria-label="Language"
+                    value={language}
+                    onChange={(e) => setLanguage(languageById(e.target.value)?.id ?? language)}
+                    className={field}
+                >
+                    {LANGUAGES.map((lang) => (
+                        <option key={lang.id} value={lang.id}>
+                            {lang.label}
+                        </option>
+                    ))}
+                </select>
+                <button type="button" className={button} onClick={copyOutput}>
+                    Copy output
+                </button>
+                <button type="button" className={button} onClick={copyLink}>
+                    Copy link
+                </button>
+                <button type="button" className={button} onClick={reset}>
+                    Reset
+                </button>
+            </div>
+
+            {shareWarning ? (
+                <p className="text-sm text-muted">
+                    This link is long and may be truncated by some chat clients or shorteners.
+                </p>
+            ) : null}
+
+            {clipboardError ? (
+                <p role="alert" className="rounded bg-critical-surface p-3 text-sm text-critical">
+                    The clipboard could not be written to.
+                </p>
+            ) : null}
+
+            <div className="grid gap-4 md:grid-cols-2">
+                <textarea
+                    aria-label="Source"
+                    spellCheck={false}
+                    value={source}
+                    onChange={(e) => setSource(e.target.value)}
+                    className={pane}
+                />
+                <section aria-label="Formatted output" className={`${pane} overflow-auto`}>
+                    <pre>{output}</pre>
+                </section>
+            </div>
+
+            {formatError ? (
+                <p role="alert" className="rounded bg-critical-surface p-3 text-sm text-critical">
+                    {formatError}
+                </p>
+            ) : null}
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {OPTION_GROUPS.map((group) => {
+                    const groupOptions = activeOptions.filter((option) => option.group === group)
+                    if (groupOptions.length === 0) return null
+                    return (
+                        <fieldset
+                            key={group}
+                            className="flex flex-col gap-2 rounded border border-rule bg-card p-3"
+                        >
+                            <legend className="text-sm font-semibold text-ink">
+                                {GROUP_LABEL[group]}
+                            </legend>
+                            {groupOptions.map((option) => (
+                                <OptionField
+                                    key={option.key}
+                                    option={option}
+                                    value={values[option.key]}
+                                    onChange={(raw) => onOptionChange(option, raw)}
+                                />
+                            ))}
+                        </fieldset>
+                    )
+                })}
+            </div>
+        </main>
+    )
+}
+
+function OptionField({
+    option,
+    value,
+    onChange,
+}: {
+    option: PlaygroundOption
+    value: string | number | boolean
+    onChange: (raw: string) => void
+}) {
+    const id = `prettier-option-${option.key}`
+    if (option.kind === 'bool') {
+        return (
+            <label htmlFor={id} className="flex items-center gap-2 text-sm text-ink">
+                <input
+                    id={id}
+                    type="checkbox"
+                    checked={value === true}
+                    onChange={(e) => onChange(e.target.checked ? 'true' : 'false')}
+                />
+                {option.label}
+            </label>
+        )
+    }
+    if (option.kind === 'int') {
+        return (
+            <label htmlFor={id} className="flex flex-col gap-1 text-sm text-ink">
+                {option.label}
+                <input
+                    id={id}
+                    type="number"
+                    min={option.min}
+                    max={option.max}
+                    value={String(value)}
+                    onChange={(e) => onChange(e.target.value)}
+                    className={field}
+                />
+            </label>
+        )
+    }
+    return (
+        <label htmlFor={id} className="flex flex-col gap-1 text-sm text-ink">
+            {option.label}
+            <select
+                id={id}
+                value={String(value)}
+                onChange={(e) => onChange(e.target.value)}
+                className={field}
+            >
+                {option.choices.map((choice) => (
+                    <option key={choice.value} value={choice.value}>
+                        {choice.label}
+                    </option>
+                ))}
+            </select>
+        </label>
+    )
+}
+
+/**
+ * Coerces one option field's raw input to the option's own type, keeping the previous value when
+ * the raw string does not parse or an `int` falls outside its `min`/`max`. Never clamps — a share
+ * link drops an out-of-range value for the same reason (`share.ts`): landing on a boundary nobody
+ * chose is worse than ignoring the keystroke.
+ * @since 0.2.0
+ */
+export function nextValues(
+    values: OptionValues,
+    option: PlaygroundOption,
+    raw: string,
+): OptionValues {
+    switch (option.kind) {
+        case 'int': {
+            if (!/^-?\d+$/.test(raw)) return values
+            const parsed = Number(raw)
+            if (parsed < option.min || parsed > option.max) return values
+            return { ...values, [option.key]: parsed }
+        }
+        case 'bool': {
+            if (raw !== 'true' && raw !== 'false') return values
+            return { ...values, [option.key]: raw === 'true' }
+        }
+        case 'choice': {
+            if (!option.choices.some((choice) => choice.value === raw)) return values
+            return { ...values, [option.key]: raw }
+        }
+    }
+}

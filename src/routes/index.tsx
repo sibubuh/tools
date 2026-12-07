@@ -35,6 +35,17 @@ function ToolIndex() {
                     DNS lookup, SSL, and domain expiration.
                 </p>
             </Link>
+
+            <Link
+                to="/prettier"
+                className="flex flex-col gap-1 rounded border border-rule bg-card p-4"
+            >
+                <h2 className="text-lg font-semibold text-ink">Prettier playground</h2>
+                <p className="text-sm text-muted">
+                    Paste source, pick a language, and tune Prettier's options. Formats entirely in
+                    your browser.
+                </p>
+            </Link>
         </main>
     )
 }
