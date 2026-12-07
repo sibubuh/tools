@@ -21,8 +21,11 @@ return {name:name,house:house,founder:houses[house].founder}}
 `
 
 const button = 'rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50'
+const secondaryButton =
+    'rounded border border-rule bg-card px-3 py-1 text-sm text-ink disabled:opacity-50'
 const field = 'rounded border border-rule bg-card p-2 font-mono text-sm'
 const pane = 'min-h-96 rounded border border-rule bg-sunken p-2 font-mono text-sm'
+const paneLabel = 'text-sm font-semibold text-ink'
 
 /**
  * Prettier's standalone build, formatting source pasted in the browser. No server function and no
@@ -142,17 +145,17 @@ export function PrettierPlayground() {
                 <button type="button" className={button} onClick={copyOutput}>
                     Copy output
                 </button>
-                <button type="button" className={button} onClick={copyLink}>
+                <button type="button" className={secondaryButton} onClick={copyLink}>
                     Copy link
                 </button>
-                <button type="button" className={button} onClick={reset}>
+                <button type="button" className={`${secondaryButton} ml-auto`} onClick={reset}>
                     Reset
                 </button>
             </div>
 
-            {shareWarning ? (
-                <p className="text-sm text-muted">
-                    This link is long and may be truncated by some chat clients or shorteners.
+            {formatError ? (
+                <p role="alert" className="rounded bg-critical-surface p-3 text-sm text-critical">
+                    {formatError}
                 </p>
             ) : null}
 
@@ -162,26 +165,45 @@ export function PrettierPlayground() {
                 </p>
             ) : null}
 
-            <div className="grid gap-4 md:grid-cols-2">
-                <textarea
-                    aria-label="Source"
-                    spellCheck={false}
-                    value={source}
-                    onChange={(e) => setSource(e.target.value)}
-                    className={pane}
-                />
-                <section aria-label="Formatted output" className={`${pane} overflow-auto`}>
-                    <pre>{output}</pre>
-                </section>
-            </div>
-
-            {formatError ? (
-                <p role="alert" className="rounded bg-critical-surface p-3 text-sm text-critical">
-                    {formatError}
+            {shareWarning ? (
+                <p className="text-sm text-muted">
+                    This link is long and may be truncated by some chat clients or shorteners.
                 </p>
             ) : null}
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 md:grid-cols-2">
+                <div className="flex flex-col gap-2">
+                    <h2 id="prettier-source-label" className={paneLabel}>
+                        Source
+                    </h2>
+                    <textarea
+                        aria-labelledby="prettier-source-label"
+                        spellCheck={false}
+                        value={source}
+                        onChange={(e) => setSource(e.target.value)}
+                        className={pane}
+                    />
+                </div>
+                <div className="flex flex-col gap-2">
+                    <h2 id="prettier-output-label" className={paneLabel}>
+                        Formatted output
+                    </h2>
+                    <section
+                        aria-labelledby="prettier-output-label"
+                        className={`${pane} overflow-auto`}
+                    >
+                        {source.trim() === '' ? null : output === '' && !formatError ? (
+                            <p className="text-sm text-muted">Formatting…</p>
+                        ) : (
+                            <pre className="whitespace-pre-wrap break-words">{output}</pre>
+                        )}
+                    </section>
+                </div>
+            </div>
+
+            {/* items-start: without it a grid row stretches every fieldset to the tallest one, so
+                a group with two options renders as a box of empty space next to one with nine. */}
+            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {OPTION_GROUPS.map((group) => {
                     const groupOptions = activeOptions.filter((option) => option.group === group)
                     if (groupOptions.length === 0) return null
