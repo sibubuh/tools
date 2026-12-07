@@ -1,7 +1,7 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-07T13:44:46+07:00
-updated: 2026-12-07T15:37:10+07:00
+updated: 2026-12-07T16:19:49+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -22,7 +22,7 @@ phases:
     status: committed (79dd915, 15f00d9)
   - id: 5
     title: The agent docs and the closing sweep
-    status: pending
+    status: committed (ee345db)
 ---
 
 # Plan 00004: a prettier playground in the browser
