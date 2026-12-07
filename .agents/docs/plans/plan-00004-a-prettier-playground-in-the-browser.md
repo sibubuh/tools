@@ -10,7 +10,7 @@ references:
 phases:
   - id: 1
     title: The playground's languages and options
-    status: pending
+    status: committed (0234bd8)
   - id: 2
     title: Formatting in the browser and the state a link carries
     status: pending
