@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useLoaderData } from '@tanstack/react-router'
 import { z } from 'zod'
+import { ExpiredDialog } from '../components/ExpiredDialog'
 import { FindingList } from '../components/FindingList'
 import { PairDiff } from '../components/PairDiff'
 import { ReportDownload } from '../components/ReportDownload'
@@ -39,19 +40,7 @@ function ScanPage() {
     const { scan, diff } = useLoaderData({ from: '/compare/$scanId' })
 
     if (scan === null) {
-        return (
-            <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
-                <h1 className="text-xl font-semibold text-ink">
-                    This scan is unknown or has expired.
-                </h1>
-                <p className="text-sm text-muted">
-                    Results are kept for an hour. Run the scan again.
-                </p>
-                <Link to="/compare" className="underline text-ink">
-                    Start a new scan
-                </Link>
-            </main>
-        )
+        return <ExpiredDialog subject="scan" />
     }
 
     return (

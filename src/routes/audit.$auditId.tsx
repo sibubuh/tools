@@ -6,6 +6,7 @@ import { AuditScoreHeader } from '../components/AuditScoreHeader'
 import { AuditTabs } from '../components/AuditTabs'
 import { CertificatePanel } from '../components/CertificatePanel'
 import { DnsRecordTable } from '../components/DnsRecordTable'
+import { ExpiredDialog } from '../components/ExpiredDialog'
 import { MeasurementTable } from '../components/MeasurementTable'
 import { RegistrationPanel } from '../components/RegistrationPanel'
 import { ReportDownload } from '../components/ReportDownload'
@@ -31,19 +32,7 @@ function AuditPage() {
     const audit = useLoaderData({ from: '/audit/$auditId' })
 
     if (audit === null) {
-        return (
-            <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
-                <h1 className="text-xl font-semibold text-ink">
-                    This audit is unknown or has expired.
-                </h1>
-                <p className="text-sm text-muted">
-                    Results are kept for an hour. Run the audit again.
-                </p>
-                <Link to="/audit" className="underline text-ink">
-                    Audit another page
-                </Link>
-            </main>
-        )
+        return <ExpiredDialog subject="audit" />
     }
 
     // A page we could not read is not a failing page: never a grade, never a score, never an F.

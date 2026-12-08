@@ -37,3 +37,5 @@ The tool reads only what a site publishes. A page that needs a login is not read
 ## Keeping a result
 
 A result stays on the server for one hour. Use Download Markdown or Download JSON on the result page to keep a copy. The Markdown file opens in any editor. The JSON file holds the same findings as data.
+
+Opening a result's link after it expires shows a dialog saying so, and returns you to the tool index a few seconds later. Press the button, or Esc, to go sooner.
