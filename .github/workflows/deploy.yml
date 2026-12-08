@@ -60,6 +60,7 @@ jobs:
           mkdir -p release/server release/dist release/node_modules
           cp server/package.json release/package.json
           cp server/node-server.mjs release/server/node-server.mjs
+          cp server/ecosystem.config.cjs release/server/ecosystem.config.cjs
           cp -R dist/server release/dist/server
           cp -R dist/client release/dist/client
           # pnpm's own node_modules entries are symlinks into its content store; -L
@@ -78,22 +79,7 @@ jobs:
           set -euo pipefail
           ln -sfn "/var/www/tools/releases/$GITHUB_SHA" /var/www/tools/current.tmp
           mv -T /var/www/tools/current.tmp /var/www/tools/current
-          if pm2 jlist | grep -q '"name":"tools"'; then
-            pm2 restart tools
-          else
-            # First-ever deploy: no app named tools exists until this registers one.
-            # 320 MB node_args keeps Node under the 400 MB restart threshold with
-            # headroom on a box that has under a gigabyte free and four other sites
-            # sharing it.
-            export NODE_ENV=production PORT=3100 HOST=127.0.0.1
-            pm2 start /var/www/tools/current/server/node-server.mjs \
-              --name tools \
-              --cwd /var/www/tools/current \
-              -i 1 \
-              --exec-mode fork \
-              --node-args="--max-old-space-size=320" \
-              --max-memory-restart 400M
-          fi
+          pm2 startOrRestart /var/www/tools/current/server/ecosystem.config.cjs
           pm2 save
           EOF
 
@@ -124,5 +110,13 @@ jobs:
           ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" bash -s <<'EOF'
           set -euo pipefail
           cd /var/www/tools/releases
-          ls -1dt */ | tail -n +6 | xargs -r rm -rf
+          # Sorting by mtime alone can put the release `current` points at (set by a
+          # rollback, not by recency) among the ones past the top 5; resolving it and
+          # skipping it from the deletion list keeps the live release safe either way.
+          current=$(readlink -f /var/www/tools/current)
+          ls -1dt */ | sed 's:/$::' | tail -n +6 | while read -r dir; do
+            if [ "$(readlink -f "$dir")" != "$current" ]; then
+              printf '%s\n' "$dir"
+            fi
+          done | xargs -r rm -rf
           EOF
