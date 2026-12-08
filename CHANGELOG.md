@@ -19,7 +19,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A site audit (`/audit`) for one page, scored across six categories (security, performance, SEO, DNS lookup, SSL, and domain expiration); the performance category measures server response time, weight, delivery, and images within a fixed request budget, and reports findings for each.
 - An overall audit score, 0 to 100 with a letter grade, weighted across the categories that could be measured; an unmeasured category is left out of the total rather than scored as zero or full marks.
 - Download a site audit's findings as Markdown or JSON.
-- A Prettier playground (`/prettier`) that formats a pasted snippet in sixteen languages, with every Prettier option the language honours, and a link that carries the code and the changed options in its hash; it runs entirely in the browser, so nothing typed into it reaches a server.
+- A Prettier playground (`/prettier`) that formats a pasted snippet in sixteen languages, with every Prettier option the language honours, and a link that carries the code and the changed options in its hash; it runs entirely in the browser, so nothing typed into it reaches a server. Each option shows its own Prettier default next to the control, so a changed option is visible without pressing Reset.
 - Deploy to Cloudflare Workers with `pnpm deploy:worker`; the SSL scanner category is not available on that platform and is left out of a hosted audit's report, the same way any other unmeasured category is.
 
 ### Fixed

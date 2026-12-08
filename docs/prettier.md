@@ -29,7 +29,7 @@ The options are grouped into four panels:
 - **Markup**: whitespace sensitivity and attribute layout for HTML, Vue and Angular, prose wrapping for Markdown and YAML, and one attribute rule shared with JSX.
 - **Experimental**: newer Prettier behaviour that is still settling — ternary layout and where an operator sits when an expression wraps.
 
-Every option starts at Prettier's own default, so a fresh page formats the way `prettier` on the command line would.
+Every option starts at Prettier's own default, so a fresh page formats the way `prettier` on the command line would. Each control also shows its default next to it, so what you have changed is visible without resetting.
 
 ## Sharing code and options
 

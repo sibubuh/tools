@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES, languageById } from '../src/lib/prettier/languages'
-import { DEFAULT_OPTION_VALUES, OPTIONS, optionsFor } from '../src/lib/prettier/options'
+import {
+    DEFAULT_OPTION_VALUES,
+    OPTIONS,
+    defaultLabel,
+    optionsFor,
+} from '../src/lib/prettier/options'
+import type { OptionKey, PlaygroundOption } from '../src/lib/prettier/options'
+
+/** Looks an option up by key without a non-null assertion; throws if the catalogue ever drops it. */
+function optionByKey(key: OptionKey): PlaygroundOption {
+    const option = OPTIONS.find((candidate) => candidate.key === key)
+    if (!option) throw new Error(`no such option: ${key}`)
+    return option
+}
 
 /**
  * Prettier's own view of its options and parsers, which the catalogue is checked against. This
@@ -79,5 +92,20 @@ describe('options', () => {
         expect(optionsFor('html').map((option) => option.key)).not.toContain(
             'vueIndentScriptAndStyle',
         )
+    })
+
+    it("writes an option's default the way the panel shows it", () => {
+        expect(defaultLabel(optionByKey('printWidth'))).toBe('80')
+        expect(defaultLabel(optionByKey('useTabs'))).toBe('off')
+        expect(defaultLabel(optionByKey('semi'))).toBe('on')
+        // Proves a choice renders its label, not its raw stored value (`lf`).
+        expect(defaultLabel(optionByKey('endOfLine'))).toBe('LF')
+    })
+
+    it("has every choice option's fallback among its own choices", () => {
+        for (const option of OPTIONS) {
+            if (option.kind !== 'choice') continue
+            expect(option.choices.map((choice) => choice.value)).toContain(option.fallback)
+        }
     })
 })

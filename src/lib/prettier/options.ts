@@ -309,3 +309,23 @@ export function optionsFor(languageId: LanguageId): PlaygroundOption[] {
         (option) => option.appliesTo === 'all' || option.appliesTo.includes(languageId),
     )
 }
+
+/**
+ * An option's Prettier default written the way the panel shows it: a number as itself, a boolean as
+ * on/off, and a choice as its own label rather than its stored value.
+ *
+ * @since 0.2.0
+ */
+export function defaultLabel(option: PlaygroundOption): string {
+    switch (option.kind) {
+        case 'int':
+            return String(option.fallback)
+        case 'bool':
+            return option.fallback ? 'on' : 'off'
+        case 'choice':
+            return (
+                option.choices.find((choice) => choice.value === option.fallback)?.label ??
+                option.fallback
+            )
+    }
+}

@@ -1,7 +1,12 @@
 import { useEffect, useState } from 'react'
 import { DEFAULT_LANGUAGE, LANGUAGES, languageById } from '../lib/prettier/languages'
 import type { LanguageId } from '../lib/prettier/languages'
-import { DEFAULT_OPTION_VALUES, type OptionGroup, optionsFor } from '../lib/prettier/options'
+import {
+    DEFAULT_OPTION_VALUES,
+    type OptionGroup,
+    defaultLabel,
+    optionsFor,
+} from '../lib/prettier/options'
 import type { OptionValues, PlaygroundOption } from '../lib/prettier/options'
 import { decodeShare, encodeShare, isShareLinkLong } from '../lib/prettier/share'
 
@@ -282,13 +287,17 @@ function OptionField({
                     onChange={(e) => onChange(e.target.checked ? 'true' : 'false')}
                 />
                 {option.label}
+                <span className="ml-auto text-muted">default: {defaultLabel(option)}</span>
             </label>
         )
     }
     if (option.kind === 'int') {
         return (
             <label htmlFor={id} className="flex flex-col gap-1 text-sm text-ink">
-                {option.label}
+                <span className="flex items-baseline justify-between gap-2">
+                    {option.label}
+                    <span className="text-muted">default {defaultLabel(option)}</span>
+                </span>
                 <input
                     id={id}
                     type="number"
@@ -312,7 +321,9 @@ function OptionField({
             >
                 {option.choices.map((choice) => (
                     <option key={choice.value} value={choice.value}>
-                        {choice.label}
+                        {choice.value === option.fallback
+                            ? `${choice.label} (default)`
+                            : choice.label}
                     </option>
                 ))}
             </select>
