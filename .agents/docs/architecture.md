@@ -777,7 +777,10 @@ platform, so it starts reporting the moment the runtime can open a socket.
 
 `vite.config.ts` drops `cloudflare()` and takes over the bundling it was doing by hand:
 `environments: { ssr: { resolve: { noExternal: true } } }` inlines every dependency into the server
-bundle, so a release stays a directory of files a host can rsync, never an `npm install`. `srvx`
+bundle, so a release stays a directory of files a host can rsync, never an `npm install`. It is
+applied on `command === 'build'` only: the dev server runs SSR through Vite's module runner, which
+evaluates an inlined module as ESM, so inlining CommonJS packages there makes the first render die
+on `module is not defined` inside `react/index.js`. `srvx`
 (1.0.8, MIT, zero dependencies) bridges `node:http` to the built fetch handler, since Start's server
 entry only exports `{ fetch }` and does not itself listen on a port. `wrangler.jsonc`,
 `@cloudflare/vite-plugin`, and `wrangler` are removed outright (no backward compatibility); nothing
