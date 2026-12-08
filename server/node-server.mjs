@@ -2,7 +2,7 @@
 // Loopback only: nginx is the only thing that should be able to reach this process, and the
 // scanner's own address guard is the last line rather than the first.
 import { serve } from 'srvx/node'
-import handler from './server/server.js'
+import handler from '../dist/server/server.js'
 
 serve({
     fetch: handler.fetch,
