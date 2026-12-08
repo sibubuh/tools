@@ -5,6 +5,7 @@ import { Route as CompareScanIdRoute } from '../src/routes/compare.$scanId'
 import { Route as AuditIndexRoute } from '../src/routes/audit.index'
 import { Route as AuditIdRoute } from '../src/routes/audit.$auditId'
 import { Route as PrettierRoute } from '../src/routes/prettier'
+import { Route as MinifyRoute } from '../src/routes/minify'
 
 describe('home route', () => {
     it('declares a component for the index route', () => {
@@ -35,5 +36,11 @@ describe('audit routes', () => {
 describe('prettier route', () => {
     it('declares a component for the prettier playground route', () => {
         expect(PrettierRoute.options.component).toBeDefined()
+    })
+})
+
+describe('minify route', () => {
+    it('declares a component for the minifier route', () => {
+        expect(MinifyRoute.options.component).toBeDefined()
     })
 })

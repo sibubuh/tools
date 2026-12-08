@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { Braces, Gauge, GitCompareArrows } from 'lucide-react'
+import { Braces, Gauge, GitCompareArrows, Minimize2 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export const Route = createFileRoute('/')({
@@ -7,12 +7,12 @@ export const Route = createFileRoute('/')({
 })
 
 type Tool = {
-    to: '/compare' | '/audit' | '/prettier'
+    to: '/compare' | '/audit' | '/prettier' | '/minify'
     icon: LucideIcon
     name: string
     description: string
     // What the reader has to hand, and what they walk away with. The index exists to answer "which
-    // of the three", and that question is decided by the input a reader already has.
+    // one", and that question is decided by the input a reader already has.
     takes: string
     gives: string
 }
@@ -45,6 +45,15 @@ const TOOLS: Tool[] = [
         takes: 'Pasted source, in sixteen languages',
         gives: 'Formatted source, and a link that carries it',
     },
+    {
+        to: '/minify',
+        icon: Minimize2,
+        name: 'Minifier',
+        description:
+            'Paste CSS or JavaScript and squeeze it, with the bytes you saved counted raw and gzipped. Runs entirely in your browser.',
+        takes: 'Pasted CSS or JavaScript',
+        gives: 'Minified source, and the bytes it saved',
+    },
 ]
 
 function ToolIndex() {
@@ -58,7 +67,7 @@ function ToolIndex() {
                 </p>
             </header>
 
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 {TOOLS.map((tool) => (
                     <ToolCard key={tool.to} tool={tool} />
                 ))}
