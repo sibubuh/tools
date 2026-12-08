@@ -1,5 +1,12 @@
+import type { ChangeEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { DEFAULT_LANGUAGE, LANGUAGES, languageById } from '../lib/prettier/languages'
+import {
+    DEFAULT_LANGUAGE,
+    LANGUAGES,
+    isSample,
+    languageById,
+    sampleOf,
+} from '../lib/prettier/languages'
 import type { LanguageId } from '../lib/prettier/languages'
 import {
     DEFAULT_OPTION_VALUES,
@@ -19,12 +26,6 @@ const GROUP_LABEL: Record<OptionGroup, string> = {
     experimental: 'Experimental',
 }
 
-// Deliberately unformatted (no spaces, mixed quotes) so the first render visibly does something.
-const DEFAULT_SOURCE = `const houses={'gryffindor':{founder:"Godric Gryffindor",traits:['brave','daring']},'slytherin':{founder:'Salazar Slytherin',traits:["ambitious","cunning"]}}
-function sortStudent(name,house){if(!houses[house]){throw new Error('Unknown house: '+house)}
-return {name:name,house:house,founder:houses[house].founder}}
-`
-
 const button = 'rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50'
 const secondaryButton =
     'rounded border border-rule bg-card px-3 py-1 text-sm text-ink disabled:opacity-50'
@@ -41,7 +42,7 @@ const paneLabel = 'text-sm font-semibold text-ink'
 export function PrettierPlayground() {
     const [language, setLanguage] = useState<LanguageId>(DEFAULT_LANGUAGE)
     const [values, setValues] = useState<OptionValues>(DEFAULT_OPTION_VALUES)
-    const [source, setSource] = useState(DEFAULT_SOURCE)
+    const [source, setSource] = useState(sampleOf(DEFAULT_LANGUAGE))
     const [output, setOutput] = useState('')
     const [formatError, setFormatError] = useState<string | null>(null)
     const [formatting, setFormatting] = useState(true)
@@ -119,10 +120,19 @@ export function PrettierPlayground() {
     function reset() {
         setLanguage(DEFAULT_LANGUAGE)
         setValues(DEFAULT_OPTION_VALUES)
-        setSource(DEFAULT_SOURCE)
+        setSource(sampleOf(DEFAULT_LANGUAGE))
         setShareWarning(false)
         setCopyNotice(null)
         history.replaceState(null, '', location.pathname + location.search)
+    }
+
+    // Swapping the source unconditionally would delete a visitor's pasted code the moment they
+    // corrected the language picker — the single most common reason to touch this control — so the
+    // sample is replaced only while the pane still holds a catalogue sample or nothing at all.
+    function onLanguageChange(e: ChangeEvent<HTMLSelectElement>) {
+        const next = languageById(e.target.value)?.id ?? language
+        setSource((previous) => sourceForLanguage(previous, next))
+        setLanguage(next)
     }
 
     function onOptionChange(option: PlaygroundOption, raw: string) {
@@ -144,7 +154,7 @@ export function PrettierPlayground() {
                 <select
                     aria-label="Language"
                     value={language}
-                    onChange={(e) => setLanguage(languageById(e.target.value)?.id ?? language)}
+                    onChange={onLanguageChange}
                     className={field}
                 >
                     {LANGUAGES.map((lang) => (
@@ -332,6 +342,15 @@ function OptionField({
             </select>
         </label>
     )
+}
+
+/**
+ * Decides what the Source pane holds after the picker is changed to `next`: the new language's own
+ * sample when `previous` is still a catalogue sample or blank, `previous` untouched otherwise.
+ * @since 0.2.0
+ */
+export function sourceForLanguage(previous: string, next: LanguageId): string {
+    return isSample(previous) || previous.trim() === '' ? sampleOf(next) : previous
 }
 
 /**

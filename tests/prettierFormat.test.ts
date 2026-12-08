@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { formatSource } from '../src/lib/prettier/format'
 import { DEFAULT_OPTION_VALUES } from '../src/lib/prettier/options'
+import { LANGUAGES } from '../src/lib/prettier/languages'
 import type { LanguageId } from '../src/lib/prettier/languages'
 
 const houses =
@@ -85,5 +86,12 @@ describe('formatSource', () => {
     it('reports an unknown language id instead of throwing', async () => {
         const result = await formatSource('', 'hufflepuff' as LanguageId, DEFAULT_OPTION_VALUES)
         expect(result).toEqual({ ok: false, message: 'Unknown language "hufflepuff".' })
+    })
+
+    it('formats every catalogue sample under its own parser', async () => {
+        for (const language of LANGUAGES) {
+            const result = await formatSource(language.sample, language.id, DEFAULT_OPTION_VALUES)
+            expect(result.ok, `${language.id}: ${result.ok ? '' : result.message}`).toBe(true)
+        }
     })
 })

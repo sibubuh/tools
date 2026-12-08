@@ -18,6 +18,8 @@ Sixteen, each loading its own parser the first time you pick it:
 - YAML
 - GraphQL
 
+Each one opens with a short, deliberately messy sample written in that language, so the first thing you see is Prettier doing its job. Switching languages swaps that sample for the new one's — but only while the Source pane still holds a sample. The moment you type or paste your own code, it stays put through every later language change; picking the right language for code you already pasted never costs you the paste.
+
 ## Formatting options
 
 The panel shows only the options the language you picked actually honours. CSS has no semicolon switch, Markdown has no arrow-function switch, and neither appears while you are formatting one.

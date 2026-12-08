@@ -55,6 +55,17 @@ describe('languages', () => {
             expect(known.has(language.parser)).toBe(true)
         }
     })
+
+    it('gives every language a non-empty sample', () => {
+        for (const language of LANGUAGES) {
+            expect(language.sample.trim()).not.toBe('')
+        }
+    })
+
+    it('never repeats a sample string across two languages', () => {
+        const samples = LANGUAGES.map((language) => language.sample)
+        expect(new Set(samples).size).toBe(samples.length)
+    })
 })
 
 describe('options', () => {
