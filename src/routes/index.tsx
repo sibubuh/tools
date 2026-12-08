@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { Braces, Gauge, GitCompareArrows, Minimize2 } from 'lucide-react'
+import { Braces, Gauge, GitCompareArrows, Minimize2, Search } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { useState } from 'react'
 
 export const Route = createFileRoute('/')({
     component: ToolIndex,
@@ -12,19 +13,25 @@ type Tool = {
     name: string
     description: string
     // What the reader has to hand, and what they walk away with. The index exists to answer "which
-    // one", and that question is decided by the input a reader already has.
+    // one", and that question is decided by the input a reader already has — the same four fields
+    // the search field reads.
     takes: string
     gives: string
 }
 
-const TOOLS: Tool[] = [
+/**
+ * The tools the index lists and searches. Exported so `filterTools`'s tests read real data instead
+ * of a duplicate fixture.
+ * @since 0.2.0
+ */
+export const TOOLS: Tool[] = [
     {
         to: '/compare',
         icon: GitCompareArrows,
         name: 'Compare two sites',
         description:
             'Read two WordPress sites and report what differs, what is broken, and what is exposed.',
-        takes: 'Two addresses, or a WordPress export',
+        takes: 'Two addresses, or a WordPress export (WXR)',
         gives: 'Findings in five categories',
     },
     {
@@ -56,23 +63,80 @@ const TOOLS: Tool[] = [
     },
 ]
 
+/**
+ * The tools whose name, description, takes, or gives contains `query`, case-insensitively. A blank
+ * or whitespace-only query returns every tool unchanged.
+ * @since 0.2.0
+ */
+export function filterTools(tools: Tool[], query: string): Tool[] {
+    const needle = query.trim().toLowerCase()
+    if (needle === '') return tools
+    return tools.filter((tool) =>
+        [tool.name, tool.description, tool.takes, tool.gives].some((field) =>
+            field.toLowerCase().includes(needle),
+        ),
+    )
+}
+
 function ToolIndex() {
+    const [query, setQuery] = useState('')
+    const filtered = filterTools(TOOLS, query)
+
     return (
-        <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
-            <header>
-                <h1 className="text-title text-ink">Daily Toolkit</h1>
-                <p className="text-body mt-1 text-muted">
+        <div className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
+            <header className="flex flex-col gap-2">
+                <h1 className="text-display text-4xl text-ink sm:text-5xl">Daily Toolkit</h1>
+                <p className="text-body text-muted">
                     a few tools to help my daily work with WordPress, Prettier, and web development
                     in general.
                 </p>
             </header>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                {TOOLS.map((tool) => (
-                    <ToolCard key={tool.to} tool={tool} />
-                ))}
-            </div>
-        </main>
+            {/* The <search> landmark, not a `role="search"` form: Biome's a11y rule asks for the
+                native element now that one exists. */}
+            <search>
+                <form onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-2">
+                    <div className="relative">
+                        <Search
+                            aria-hidden="true"
+                            size={16}
+                            strokeWidth={2}
+                            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+                        />
+                        <input
+                            type="search"
+                            aria-label="Search tools"
+                            placeholder="Search tools…"
+                            value={query}
+                            onChange={(event) => setQuery(event.target.value)}
+                            className="w-full rounded-lg border border-rule bg-card py-2 pl-9 pr-3 text-sm text-ink"
+                        />
+                    </div>
+                    <p aria-live="polite" className="text-sm text-muted">
+                        Showing {filtered.length} of {TOOLS.length} tools
+                    </p>
+                </form>
+            </search>
+
+            {filtered.length === 0 ? (
+                <p className="text-sm text-muted">
+                    No tools match “{query.trim()}”.{' '}
+                    <button
+                        type="button"
+                        onClick={() => setQuery('')}
+                        className="text-ink underline"
+                    >
+                        Clear the search
+                    </button>
+                </p>
+            ) : (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {filtered.map((tool) => (
+                        <ToolCard key={tool.to} tool={tool} />
+                    ))}
+                </div>
+            )}
+        </div>
     )
 }
 
@@ -81,7 +145,7 @@ function ToolCard({ tool }: { tool: Tool }) {
     return (
         <Link
             to={tool.to}
-            className="group flex flex-col gap-3 rounded border border-rule bg-card p-4 transition-colors hover:border-ink focus-visible:border-ink"
+            className="group flex h-full flex-col gap-3 overflow-hidden rounded-xl border border-rule bg-card p-4 shadow-card transition-colors focus-visible:border-ink"
         >
             <div className="flex items-center gap-2">
                 {/* The name is the label; the icon only makes the three cards tellable apart at a
@@ -90,9 +154,12 @@ function ToolCard({ tool }: { tool: Tool }) {
                     aria-hidden="true"
                     size={20}
                     strokeWidth={2}
-                    className="shrink-0 text-muted transition-colors group-hover:text-ink"
+                    className="shrink-0 text-muted transition-colors group-hover:text-primary"
                 />
-                <h2 className="text-heading text-ink">{tool.name}</h2>
+                {/* bubuh.id's own card behaviour: the title turns text-primary on group-hover. */}
+                <h2 className="text-heading text-ink transition-colors group-hover:text-primary">
+                    {tool.name}
+                </h2>
             </div>
             <p className="text-body text-muted">{tool.description}</p>
             {/* mt-auto: the three summaries line up along one baseline however long the

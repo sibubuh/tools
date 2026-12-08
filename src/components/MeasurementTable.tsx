@@ -76,7 +76,8 @@ export function MeasurementTable({ measurement }: { measurement: PageMeasurement
                 </ol>
             </div>
 
-            <div className="rounded border border-rule bg-card p-3 text-sm">
+            {/* rounded-lg, not rounded-xl: a dense fact box reads wrong at the full card radius. */}
+            <div className="rounded-lg border border-rule bg-card p-3 text-sm">
                 <p className="font-semibold text-ink">
                     This check reads what a page sends. It does not open the page in a browser.
                 </p>

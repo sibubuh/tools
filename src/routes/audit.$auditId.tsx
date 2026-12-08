@@ -38,14 +38,14 @@ function AuditPage() {
     // A page we could not read is not a failing page: never a grade, never a score, never an F.
     if (!audit.ok) {
         return (
-            <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
+            <div className="mx-auto flex max-w-xl flex-col gap-3 p-6">
                 <h1 className="text-title text-ink">The page could not be read</h1>
                 <p className="break-all font-mono text-sm text-ink">{audit.url}</p>
                 <p className="text-sm text-muted">{audit.message}</p>
                 <Link to="/audit" className="underline text-ink">
                     Audit another page
                 </Link>
-            </main>
+            </div>
         )
     }
 
@@ -56,7 +56,7 @@ function AuditPage() {
     const audited = report.score.categories.some((category) => category.category === tab)
 
     return (
-        <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
             <header className="flex flex-col gap-1">
                 <Link to="/audit" className="text-sm text-muted underline">
                     New audit
@@ -126,6 +126,6 @@ function AuditPage() {
                     </p>
                 )}
             </section>
-        </main>
+        </div>
     )
 }

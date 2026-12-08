@@ -106,7 +106,8 @@ export function ScanForm() {
                 </label>
             </fieldset>
 
-            <label className="text-body flex gap-3 rounded border border-rule bg-card p-3 text-ink">
+            {/* font-sans: a control's own label, not prose. */}
+            <label className="text-body font-sans flex gap-3 rounded-xl border border-rule bg-card p-3 text-ink shadow-card">
                 <input
                     type="checkbox"
                     className="mt-1"
@@ -153,7 +154,7 @@ function SiteFieldset({
     onChange: (next: SiteField) => void
 }) {
     return (
-        <fieldset className="flex flex-col gap-2 rounded border border-rule bg-card p-4">
+        <fieldset className="flex flex-col gap-2 rounded-xl border border-rule bg-card p-4 shadow-card">
             <legend className="text-heading px-1 text-ink">{label}</legend>
             <select
                 aria-label={`${label}: how to read it`}

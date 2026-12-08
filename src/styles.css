@@ -15,6 +15,22 @@
         U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Lora Variable, the display face shared with bubuh.id: Latin only, weight axis alone, normal
+   style only (same no-italic rule Inter follows above). */
+@font-face {
+    font-family: "Lora Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 400 700;
+    src: url("@fontsource-variable/lora/files/lora-latin-wght-normal.woff2")
+        format("woff2-variations");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* shortcut: no metric-matched fallback for Lora, so headings reflow slightly when the woff2
+   lands; derive size-adjust/ascent-override from Georgia's metrics if that becomes visible. */
+
 /* A metric-matched stand-in for Inter Variable, over the local system sans, so the swap from
    fallback to the real face does not reflow the page while the woff2 downloads. The three numbers
    below come from Inter's own OS/2 table (unitsPerEm 2048, ascent 1984, descent -494, average
@@ -32,14 +48,29 @@
     line-gap-override: 0%;
 }
 
-/* Tokens. Each colour is a light-dark() pair; the theme follows the system. */
+/* Tokens. Each colour is a light-dark() pair; the theme follows the system.
+   The surface and ink pairs are bubuh.id's own warm-paper palette (hue 70-85) plus its one cool
+   blue accent, so the suite shares the owner's main site's identity rather than inventing a second
+   one. */
 @theme {
-    --color-page: light-dark(#f7f6f3, #15161a);
-    --color-card: light-dark(#ffffff, #1e2026);
-    --color-sunken: light-dark(#eeece7, #101114);
-    --color-ink: light-dark(#1d1f24, #ecebe7);
-    --color-muted: light-dark(#5b5f69, #a3a7b2);
-    --color-rule: light-dark(#cfcdc6, #3a3d46);
+    --color-page: light-dark(oklch(98.5% 0.006 85), oklch(19% 0.012 70));
+    --color-card: light-dark(oklch(100% 0 0), oklch(23% 0.012 70));
+    --color-sunken: light-dark(oklch(95% 0.01 85), oklch(27% 0.012 70));
+    --color-ink: light-dark(oklch(22% 0.012 70), oklch(96% 0.006 85));
+    --color-muted: light-dark(oklch(50% 0.014 70), oklch(72% 0.014 85));
+    --color-rule: light-dark(oklch(90% 0.01 85), oklch(32% 0.012 70));
+
+    --color-primary: light-dark(oklch(55% 0.18 264), oklch(68% 0.16 264));
+    --color-primary-foreground: light-dark(oklch(98% 0.01 85), oklch(20% 0.012 70));
+    --color-accent: light-dark(oklch(94% 0.012 85), oklch(27% 0.012 70));
+
+    /* bubuh.id's own radius scale: rounded-lg and rounded-xl read noticeably larger here than
+       Tailwind's defaults, which is what gives its cards their softer, warmer edge. */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.375rem;
+    --radius-lg: 1rem;
+    --radius-xl: 1.5rem;
+    --radius-2xl: 2rem;
 
     --color-critical: light-dark(#b42318, #ff8a80);
     --color-critical-surface: light-dark(#fde7e4, #3d1714);
@@ -60,30 +91,56 @@
     --color-removed: light-dark(#8a2b2b, #f0a0a0);
 
     --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
+    --font-serif: "Lora Variable", Georgia, "Times New Roman", serif;
     --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+/* bubuh.id's own card shadow: a tight 1px contact shadow plus a soft 32px spread, both tuned low
+   enough to read as lift rather than decoration. Shared by every card-like surface so a report page
+   and the owner's main site read as one family. */
+@utility shadow-card {
+    box-shadow:
+        0 1px 2px oklch(20% 0.02 70 / 0.04),
+        0 12px 32px -16px oklch(20% 0.02 70 / 0.18);
 }
 
 :root {
     color-scheme: light dark;
 }
 
-/* The role scale: six jobs, never a value picked for its own sake. Each sets size, weight, and a
-   line-height tuned to Inter at that size; none sets colour, so a title or a heading still carries
-   severity, grade, or site-accent colour from its call site. */
+/* The role scale: six jobs, never a value picked for its own sake. Each sets size, weight, a
+   line-height tuned to its own face, and — for title/heading/body alone — the serif face Lora
+   carries; none sets colour, so a title or a heading still carries severity, grade, or
+   site-accent colour from its call site. */
 
 /* The page's own name, and a score header's headline number: the one biggest, boldest text in a
-   given context. */
+   given context. Lora, like bubuh.id's own display headings: font-medium (500) and tracking-tight
+   read lighter at this size than the 700-weight sans this role used to carry. */
 @utility text-title {
+    font-family: var(--font-serif);
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
+}
+
+/* The index's own hero, once: Lora at bubuh.id's own display weight and tracking, with
+   `text-wrap: balance` so the sentence does not orphan a single word on its own line. The
+   responsive size step is Tailwind's own `text-4xl sm:text-5xl` at the call site, the same way
+   bubuh.id composes its own hero, rather than baked into this utility. */
+@utility text-display {
+    font-family: var(--font-serif);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
 }
 
 /* A section, a card, a fieldset, or a pane's own name. */
 @utility text-heading {
+    font-family: var(--font-serif);
     font-size: 1.125rem;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.35;
 }
 
@@ -91,6 +148,7 @@
    explanation — never a table row, a badge, or a count. A long findings list stays at the smaller
    size so it keeps scanning as a list; this role is for the copy around it, not in it. */
 @utility text-body {
+    font-family: var(--font-serif);
     font-size: 1rem;
     font-weight: 400;
     line-height: 1.6;

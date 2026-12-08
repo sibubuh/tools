@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { Route } from '../src/routes/index'
+import { Route, TOOLS, filterTools } from '../src/routes/index'
 import { Route as CompareIndexRoute } from '../src/routes/compare.index'
 import { Route as CompareScanIdRoute } from '../src/routes/compare.$scanId'
 import { Route as AuditIndexRoute } from '../src/routes/audit.index'
@@ -42,5 +42,28 @@ describe('prettier route', () => {
 describe('minify route', () => {
     it('declares a component for the minifier route', () => {
         expect(MinifyRoute.options.component).toBeDefined()
+    })
+})
+
+describe('filterTools', () => {
+    it('matches a tool by its name', () => {
+        expect(filterTools(TOOLS, 'minif').map((tool) => tool.to)).toEqual(['/minify'])
+    })
+
+    it('matches a tool only through its takes or gives summary', () => {
+        expect(filterTools(TOOLS, 'WXR').map((tool) => tool.to)).toEqual(['/compare'])
+        expect(filterTools(TOOLS, 'letter grade').map((tool) => tool.to)).toEqual(['/audit'])
+    })
+
+    it('matches case-insensitively', () => {
+        expect(filterTools(TOOLS, 'MINIFY')).toEqual(filterTools(TOOLS, 'minify'))
+    })
+
+    it('returns every tool for a whitespace-only query', () => {
+        expect(filterTools(TOOLS, '   ')).toEqual(TOOLS)
+    })
+
+    it('returns nothing for a query matching no tool', () => {
+        expect(filterTools(TOOLS, 'horcrux')).toEqual([])
     })
 })

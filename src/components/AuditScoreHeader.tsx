@@ -28,7 +28,11 @@ export function AuditScoreHeader({ score }: { score: AuditScore }) {
                     </p>
                 ) : (
                     <p className="mt-1 flex items-baseline gap-3">
-                        <span className="text-title tabular-nums text-ink">{score.total}</span>
+                        {/* font-sans: this is a numeral, not prose — Lora's tabular figures were
+                            not tuned for the score tiles, so the count stays in Inter. */}
+                        <span className="text-title font-sans tabular-nums text-ink">
+                            {score.total}
+                        </span>
                         <span className={`text-heading ${GRADE_TONE[score.grade]}`}>
                             {score.grade}
                         </span>

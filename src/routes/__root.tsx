@@ -1,13 +1,15 @@
-import {
-    HeadContent,
-    Link,
-    Outlet,
-    Scripts,
-    createRootRoute,
-    useRouterState,
-} from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { SiteFooter } from '../components/SiteFooter'
+import { ThemeToggle } from '../components/ThemeToggle'
 import appCss from '../styles.css?url'
+
+// Runs before first paint through the route's own head().scripts, so a reader who picked a theme
+// never sees the system's theme flash before React hydrates and flips it. Idempotent (reading
+// localStorage and assigning colorScheme already is), since TanStack re-appends a head script on
+// the client and dedupes by exact text — running this twice must do nothing new.
+const THEME_SCRIPT =
+    "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.style.colorScheme=t}}catch(e){}"
 
 export const Route = createRootRoute({
     head: () => ({
@@ -17,6 +19,7 @@ export const Route = createRootRoute({
             { title: 'sibubuh Toolkit' },
         ],
         links: [{ rel: 'stylesheet', href: appCss }],
+        scripts: [{ children: THEME_SCRIPT }],
     }),
     shellComponent: RootDocument,
     component: () => <Outlet />,
@@ -24,35 +27,41 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
     return (
-        <html lang="en">
+        // The theme script above sets `color-scheme` on this element before React hydrates, and the
+        // server cannot know what a reader stored, so the two deliberately disagree on exactly one
+        // attribute. Without this, React reports a hydration mismatch on every page load that has a
+        // remembered theme. It suppresses this element's own attributes only, nothing inside it.
+        <html lang="en" suppressHydrationWarning>
             <head>
                 <HeadContent />
             </head>
-            <body className="min-h-screen bg-page text-ink">
-                <HomeBar />
-                {children}
+            <body className="flex min-h-screen flex-col bg-page text-ink">
+                <SiteNav />
+                <main className="flex-1">{children}</main>
+                <SiteFooter />
                 <Scripts />
             </body>
         </html>
     )
 }
 
-function HomeBar() {
-    const pathname = useRouterState({ select: (state) => state.location.pathname })
-    // The homepage does not link to itself; every other route gets the bar, including a route's
-    // pendingComponent and its error screens, since they all render through this one shell.
-    if (pathname === '/') return null
-
+// bubuh.id's own nav, adapted: sticky rather than fixed (bubuh.id's fixed bar relies on an
+// entrance animation and a body padding offset this project has no motion library for), and shown
+// on every route — including `/` — so it, and the "home" it links to, are the first focusable
+// things on every page, pending and error screens included.
+function SiteNav() {
     return (
-        <div className="border-b border-rule px-6 py-2">
-            <Link
-                to="/"
-                className="rounded text-sm text-muted transition-colors hover:text-ink focus-visible:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-                {/* Decorative: the link's accessible name is the destination it names, not the glyph. */}
-                <span aria-hidden="true">{'← '}</span>
-                Daily Toolkit
-            </Link>
-        </div>
+        <nav className="sticky top-0 z-50 border-b border-rule bg-page/85 backdrop-blur-md">
+            <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+                <Link
+                    to="/"
+                    aria-label="sibubuh Toolkit — home"
+                    className="rounded font-sans text-xl font-semibold tracking-tight text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                    SIBUBUH<span className="text-primary">.</span>
+                </Link>
+                <ThemeToggle />
+            </div>
+        </nav>
     )
 }

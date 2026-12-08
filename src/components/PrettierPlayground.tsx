@@ -30,7 +30,8 @@ const button = 'rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacit
 const secondaryButton =
     'rounded border border-rule bg-card px-3 py-1 text-sm text-ink disabled:opacity-50'
 const field = 'rounded border border-rule bg-card p-2 font-mono text-sm'
-const pane = 'min-h-96 rounded border border-rule bg-sunken p-2 font-mono text-sm'
+// rounded-lg, not rounded-xl: a dense monospace block reads wrong at the full card radius.
+const pane = 'min-h-96 rounded-lg border border-rule bg-sunken p-2 font-mono text-sm'
 const paneLabel = 'text-heading text-ink'
 
 /**
@@ -142,7 +143,7 @@ export function PrettierPlayground() {
     const activeOptions = optionsFor(language)
 
     return (
-        <main className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
+        <div className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
             <header>
                 <h1 className="text-title text-ink">Prettier playground</h1>
                 <p className="text-body mt-1 text-muted">
@@ -259,7 +260,7 @@ export function PrettierPlayground() {
                             // Each option is itself a pair — its label row and its control — so the
                             // space between two options has to beat the space inside one, or the
                             // group reads as one ladder of interchangeable rows.
-                            className="flex flex-col gap-4 rounded border border-rule bg-card p-3"
+                            className="flex flex-col gap-4 rounded-xl border border-rule bg-card p-3 shadow-card"
                         >
                             <legend className="text-heading text-ink">{GROUP_LABEL[group]}</legend>
                             {groupOptions.map((option) => (
@@ -274,7 +275,7 @@ export function PrettierPlayground() {
                     )
                 })}
             </div>
-        </main>
+        </div>
     )
 }
 
