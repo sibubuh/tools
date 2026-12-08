@@ -5,9 +5,10 @@ type Theme = 'light' | 'dark'
 
 /**
  * The reader's theme override. Every colour token in `src/styles.css` is a `light-dark()` pair, so
- * flipping `document.documentElement.style.colorScheme` between `'light'` and `'dark'` is the whole
- * mechanism — no second token set, no class to toggle. `localStorage.theme` remembers the choice;
- * its absence means "follow the system".
+ * putting `theme-light` or `theme-dark` on `<html>` is the whole mechanism — no second token set.
+ * The class matters: the release build rewrites those pairs into variables only a rule in the
+ * stylesheet can switch, so an inline `color-scheme` style moves nothing. `localStorage.theme`
+ * remembers the choice; its absence means "follow the system".
  * @since 0.2.0
  */
 export function ThemeToggle() {
@@ -26,7 +27,7 @@ export function ThemeToggle() {
         } catch {
             // Storage disabled: the toggle still flips the page for this visit.
         }
-        document.documentElement.style.colorScheme = next
+        applyTheme(next)
         setTheme(next)
     }
 
@@ -51,6 +52,12 @@ export function ThemeToggle() {
             ) : null}
         </button>
     )
+}
+
+function applyTheme(theme: Theme) {
+    const root = document.documentElement
+    root.classList.toggle('theme-dark', theme === 'dark')
+    root.classList.toggle('theme-light', theme === 'light')
 }
 
 function currentTheme(): Theme {

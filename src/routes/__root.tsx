@@ -9,7 +9,7 @@ import appCss from '../styles.css?url'
 // localStorage and assigning colorScheme already is), since TanStack re-appends a head script on
 // the client and dedupes by exact text — running this twice must do nothing new.
 const THEME_SCRIPT =
-    "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.style.colorScheme=t}}catch(e){}"
+    "try{var t=localStorage.getItem('theme');if(t==='light'||t==='dark'){document.documentElement.classList.add('theme-'+t)}}catch(e){}"
 
 export const Route = createRootRoute({
     head: () => ({
@@ -27,7 +27,7 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
     return (
-        // The theme script above sets `color-scheme` on this element before React hydrates, and the
+        // The theme script above puts a theme class on this element before React hydrates, and the
         // server cannot know what a reader stored, so the two deliberately disagree on exactly one
         // attribute. Without this, React reports a hydration mismatch on every page load that has a
         // remembered theme. It suppresses this element's own attributes only, nothing inside it.

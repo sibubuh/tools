@@ -108,6 +108,23 @@
     color-scheme: light dark;
 }
 
+/* A reader's theme override has to be a class on <html>, not an inline `color-scheme` style.
+   The release build runs the stylesheet through Lightning CSS at browser targets older than
+   `light-dark()`, so every token is rewritten into a pair of guard variables that only a rule in
+   this file can switch — an inline style sets `color-scheme` and nothing else, which is why the
+   colours stayed on the system's theme in production while they followed the toggle in dev.
+   Declaring both values here makes Lightning CSS emit that switch for each class; where
+   `light-dark()` is native these rules are simply what they say. Both carry the same specificity
+   as the `:root` above and the `prefers-color-scheme` block that follows it, so they only win
+   while they stay below both. */
+.theme-light {
+    color-scheme: light;
+}
+
+.theme-dark {
+    color-scheme: dark;
+}
+
 /* The role scale: six jobs, never a value picked for its own sake. Each sets size, weight, a
    line-height tuned to its own face, and — for title/heading/body alone — the serif face Lora
    carries; none sets colour, so a title or a heading still carries severity, grade, or
