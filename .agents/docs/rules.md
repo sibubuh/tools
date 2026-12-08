@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-12-04T19:59:56+07:00
+updated: 2026-12-07T16:15:40+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -75,6 +75,12 @@ Installed (2026-11-30, phase 6): `zod` 4.6.7, pinned exact. It validates the inp
 Installed (2026-12-01, owner): `@vitejs/plugin-react` 6.3.0, pinned exact, a devDependency. `@tanstack/react-start` 1.170.0 pins `@tanstack/start-plugin-core` 1.173.0, which throws from its dev client entry unless `/@react-refresh` resolves; without the plugin `pnpm dev` serves a page that never hydrates. Not a convenience: the dev server has no working alternative that keeps HMR.
 
 Installed (2026-12-04, owner): `@cloudflare/vite-plugin` 1.72.0 and `wrangler` 4.171.0, both pinned exact, both devDependencies, for Cloudflare Workers as a deployment target (`architecture.md`, "Cloudflare Workers is the deployment target"). Not the `@cloudflare/vite-plugin` `2.0.0-rc` line: a release candidate reported to drop `wrangler.jsonc` support.
+
+Installed (2026-12-07, owner): `prettier` 3.10.2, pinned exact, under `dependencies`. Approved despite "prefer the platform" above: `/prettier` is the project's third tool and its whole product is formatting with Prettier, not a convenience over a feature the platform already has — there is no platform code formatter.
+
+Installed (2026-12-07, owner): `lucide-react` 1.88.0, pinned exact, under `dependencies`. The icon set for the tool index. Approved over an authored SVG file after the owner was offered both. Every icon is a named import, so the bundle carries only the glyphs a page actually renders; a namespace import would pull the whole set.
+
+Installed (2026-12-08, owner): `@fontsource-variable/inter` 5.3.1, pinned exact, under `dependencies`. Self-hosts Inter Variable, the interface face `--font-sans` resolves to (`src/styles.css`, `DESIGN.md` "Typography"). `src/styles.css` writes its own `@font-face` against the package's `files/inter-latin-wght-normal.woff2` rather than importing the package's own `index.css`, so only the Latin unicode range and the weight axis ship — the UI's own copy carries nothing outside the one subset, and the product uses no italic and no optical-size tuning.
 
 Nothing else is installed without a new entry here.
 

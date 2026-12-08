@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-04T19:59:56+07:00
+updated: 2026-12-07T16:15:40+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -647,6 +647,109 @@ reported to drop `wrangler.jsonc` support) and `wrangler` 4.171.0.
   The build was verified working as-is on this project's `vite@8.4.0` (Rolldown-powered); no such
   incompatibility was hit, and chasing one that did not occur would be a much larger decision than
   this brief covers.
+
+## Decision: `/prettier` runs entirely in the browser, with no server function and no store (owner, 2026-12-07)
+
+### Context
+
+Prettier's standalone build (`prettier/standalone`) has no Node dependency, so nothing about
+formatting needs the server. `issue-00005` already found that `src/server/store.ts`'s module-level
+`Map` does not survive across Worker isolates, so a tool with no state to hold cannot inherit that
+gap in the first place. The deployment target is Cloudflare Workers, whose free-plan Worker script
+cap is 3 MB gzipped (`shape.md`, `wrangler.jsonc`); Prettier's built plugin chunks alone measure
+well over that, before counting the rest of the app.
+
+### Decision
+
+`/prettier` has no server function and nothing held in `src/server/store.ts`. Formatting runs
+client-side through `formatSource` (`src/lib/prettier/format.ts`), and the playground's whole state
+— language, source, option values — lives in React state and the URL hash (see the next decision),
+never in a request the server sees.
+
+### Consequences
+
+- The tool has no state to lose across a Worker isolate restart: `issue-00005`'s store gap, which
+  affects the scan and audit stores, does not reach `/prettier` at all — the first tool in the
+  suite this is true of.
+- The network boundary (`rules.md`) does not apply to this tool: it makes no request to a scanned
+  site, because it scans nothing; `tests/repo.test.ts`'s `fetch(` pin on `src/server/http.ts` holds
+  unchanged, since this tool adds no `fetch` call anywhere.
+- Roughly 4 MB of parser code (measured: `dist/client/assets/typescript-*.js` at 894.96 kB and
+  `flow-*.js` at 1,821.29 kB alone, after `pnpm build`) never enters `dist/server/`, confirmed by
+  `grep -rl "prettier/standalone\|prettier/plugins" dist/server/` finding nothing; the next decision
+  is what keeps even the client bundle from paying for every language on every visit.
+
+### Rejected alternatives
+
+- **A server function that formats.** It would spend Worker CPU on every edit, with no cap the way
+  the audit's HTTP budget is capped, and it would need the parsers bundled into the Worker script,
+  eating directly into the 3 MB budget the client-side design keeps clear.
+
+## Decision: parsers load on demand, one dynamic `import()` per language (owner, 2026-12-07)
+
+### Context
+
+Built as route chunks, the Flow plugin measures 1,821.29 kB and the TypeScript plugin 894.96 kB
+(`dist/client/assets/`, `pnpm build`). A visitor who pastes CSS and never touches JavaScript or
+TypeScript must not pay to download either.
+
+### Decision
+
+`src/lib/prettier/format.ts`'s `loadPlugin` dynamic-imports each plugin from its own string-literal
+`import()` call (`pluginLoaders`, one entry per `PluginId`), never a computed specifier, so Vite can
+code-split each into its own chunk; `loadStandalone` does the same for `prettier/standalone` itself.
+Each loaded module is cached (`pluginCache`, `standaloneModule`), so a second format of the same
+language loads nothing further.
+
+### Consequences
+
+- The client entry chunk (`dist/client/assets/index-*.js`) stays at 415.05 kB; each language's
+  parser is a separate chunk fetched only the first time that language is picked.
+- A visitor who only ever formats CSS downloads `postcss` (159.89 kB) and never `typescript` or
+  `flow`.
+
+### Rejected alternatives
+
+- **One static import of every plugin.** It collapses every language's parser into a single
+  multi-megabyte route chunk, paid by every visitor regardless of which language they use.
+
+## Decision: the playground's state lives in the URL hash (owner, 2026-12-07)
+
+### Context
+
+A share link has to carry the code a visitor typed, the language, and any option that differs from
+its default — with no server involved at all (the decision above), the link itself is the only
+persistence this tool has.
+
+### Decision
+
+`src/lib/prettier/share.ts` is a pure codec with no DOM access: `encodeShare` writes a
+`URLSearchParams` string (`lang`, `code`, and only the option values that differ from
+`DEFAULT_OPTION_VALUES`), and `decodeShare` validates every field against the catalogues, falling
+back to the default for anything unknown or out of range, returning `null` only when there is no
+`code` field at all. `PrettierPlayground.tsx` writes `location.hash` only when "Copy link" is
+clicked, and reads it once, in an effect on mount.
+
+### Consequences
+
+- The hash never reaches the server: a shared snippet is not sent anywhere, consistent with the
+  tool making no request at all.
+- Only the options that differ from their default are written, so a plain link with no
+  customization stays short.
+- Nothing is persisted until "Copy link" is clicked: a reload before that loses the in-progress
+  work, the same tradeoff as any unsaved form.
+
+### Rejected alternatives
+
+- **A server-stored share id.** It would make a stateless tool stateful, store a visitor's source
+  code on the server, and reintroduce the kind of store `issue-00005`'s gap already affects.
+
+## Decision: `prettier` is a direct dependency (owner, 2026-12-07)
+
+Approved and recorded in `rules.md` ("Dependencies"), pinned exact at 3.10.2. `/prettier`'s whole
+product is formatting with Prettier; no platform feature replaces it, so the "prefer the platform"
+default does not turn this down. The approval and its date live in `rules.md`; this entry exists
+only so the four decisions behind the playground stay grouped together.
 
 ## Pending decisions
 

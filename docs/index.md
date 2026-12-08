@@ -1,8 +1,8 @@
 # Reading a report
 
-sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing. This page, and the five it links to, describe the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
+sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing, plus a formatter for code. This page describes the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
 
-For the other tool in the suite, see [Reading a site audit](audit.md), which scores one page across six categories.
+For the other two tools, see [Reading a site audit](audit.md), which scores one page across six categories, and [Using the Prettier playground](prettier.md), which formats code in your browser.
 
 A scan covers five categories. Each has its own page:
 
@@ -37,3 +37,5 @@ The tool reads only what a site publishes. A page that needs a login is not read
 ## Keeping a result
 
 A result stays on the server for one hour. Use Download Markdown or Download JSON on the result page to keep a copy. The Markdown file opens in any editor. The JSON file holds the same findings as data.
+
+Opening a result's link after it expires shows a dialog saying so, and returns you to the tool index a few seconds later. Press the button, or Esc, to go sooner.

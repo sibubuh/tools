@@ -29,8 +29,29 @@ Each has a surface variant (`-surface`) for backgrounds. Text in each colour hol
 ### Surfaces and text
 
 - **Surfaces**: `page`, `card`, and `sunken` (quoted evidence and the diff). Three levels.
-- **Text**: `ink` for primary text, `muted` for metadata, counts, and URLs. A monospace family (`--font-mono`) for evidence, URLs, and the diff.
+- **Text**: `ink` for primary text, `muted` for metadata, counts, and URLs, set in the interface face (`--font-sans`) at whichever role applies. A monospace family (`--font-mono`) for evidence, URLs, and the diff.
 - **Rules**: `rule` for borders and dividers.
+
+### Typography
+
+Two families, each with a job only the other cannot do. `--font-sans` (Inter Variable, self-hosted, Latin subset, weight axis only — no italic, no optical-size tuning anywhere in this product) carries every heading and every line of body copy; `--font-mono` is unchanged, pinned to quoted evidence, URLs, and the diff. Inter ships with a metric-matched `@font-face` fallback over the local system sans (`size-adjust`, `ascent-override`, `descent-override`), so the page does not reflow when the real face finishes downloading.
+
+A role scale replaces what used to be ad hoc `text-sm`/`text-lg`/`font-semibold` combinations with no logic behind them. Six roles, each a size and a weight a reader can tell apart without reading the words:
+
+| Role | Used for | Size | Weight | Line height |
+| --- | --- | --- | --- | --- |
+| Page title | A page's own `<h1>`, and a score header's headline number | 1.75rem | 700 | 1.2 |
+| Section heading | A section, a card, a fieldset, or a pane's own name (`<h2>`/`<h3>`/`<legend>`) | 1.125rem | 600 | 1.35 |
+| Body | Prose a reader reads start to end: a page's subtitle, a card's description, a form's own explanation | 1rem | 400 | 1.6, capped at a 70ch measure |
+| Label | A control's or a column's own name, not its data: a field label, a table header, a score tile's caption | 0.8125rem | 500 | 1.35 |
+| Metadata | Counts, statuses, and dense table or list rows | 0.75–0.875rem (`text-xs`/`text-sm`) | 400 | Tailwind's default | 
+| Monospace evidence | Quoted evidence, URLs, the diff | `text-sm`/`text-xs`, `--font-mono` | 400 | Tailwind's default |
+
+A role class (`text-title`, `text-heading`, `text-body`, `text-label`) sets size, weight, and line height only — never colour, so a heading still carries severity, grade, or site-accent colour from its own call site. Metadata and the monospace role are not new classes: they are the existing `text-muted`/`text-sm`/`text-xs`/`font-mono` combinations, named here rather than replaced, because nothing about their look was wrong.
+
+**Decision: body moved to 16px, dense rows did not.** `typeset`'s usual 16px body floor collides with this product's first principle, "Density over decoration" — a findings list a hundred rows long has to stay small to stay scannable. So prose and descriptive copy (a page's subtitle, a tool card's description, a form's own explanation) moved to the body role's 16px; a finding's title, evidence, and suggestion, a table row, a badge, a filter link, and a status message stayed at their existing size. The split is by what the text is, not by where it sits: a findings list and a form intro can be inches apart on the same page and still take opposite sides of this line.
+
+Numerals in the score tiles (`ScoreHeader`, `AuditScoreHeader`) and the measurement tables (`MeasurementTable`, `AspectBreakdown`, `PairTable`) carry `tabular-nums`, so a column of figures lines up.
 
 ### Sites and the diff
 
@@ -47,21 +68,34 @@ The site audit's letter grade needs its own token: the severity set above is pin
 | C | `warning` |
 | D, F | `critical` |
 
+### Icons
+
+One set, `lucide-react`, at one size (20px) and one stroke (2). It is used on the tool index and nowhere else: a report is text and evidence, and an icon beside a finding would compete with the severity badge, which is the one glyph on a report page that carries meaning.
+
+An icon here never carries information on its own. Each one sits beside the name it belongs to and is `aria-hidden`, so a reader who cannot see it loses nothing. It exists to make three cards tellable apart in peripheral vision, which is the one job the names alone do slowly.
+
 ### Theme
 
 The theme follows the system: `:root { color-scheme: light dark; }` and each colour is a `light-dark()` pair. There is no override control. A reader who wants a fixed theme sets it in the operating system.
 
+Two browser defaults are themed rather than left as an unexamined default: a reader's own text selection (`::selection`, `ink` on `page`) and the underline offset on every link and diff segment that carries the `underline` utility. Both reuse existing tokens; neither adds a colour.
+
+**Prettier playground screens reuse the existing token set.** The two panes and the options fieldsets use `sunken` surface and `font-mono` text from the existing catalogue, the same as the comparison tool's evidence blocks. No new token was added for this tool.
+
 ## Layout
 
-The layout is one centred column at every width. Breakpoints only change how a row of items wraps.
+Every page is one centred column at every width, and breakpoints only change how a row of items wraps. The tool index is the one exception: it has no column to read down, only three choices to compare, so it lays them side by side.
+
+Every page but the tool index carries a slim bar above its own content: a single link back to the index, reading "Daily Toolkit" (its own `<h1>`), with the same horizontal padding every page's content uses so the two line up. It lives in the root shell, so it is the first focusable thing on every page and shows on a route's pending and error states too, not only its loaded one.
 
 | Page | Width | Shape |
 | --- | --- | --- |
-| Tool index (`/`) | `max-w-xl` | One column: an `<h1>`, a one-line description, then one card per tool, each a link with the tool's name and one sentence on what it does. |
+| Tool index (`/`) | `max-w-5xl` | An `<h1>` and a one-line description, then the three tools as a grid: one column below 768px, three above. Each card is a link carrying its icon beside the tool's name, one sentence on what it does, and a two-row summary of what the tool takes and what it gives, pushed to the card's foot with `mt-auto` so the three summaries line up however long the sentences above them run. The summary is the card's reason for existing: the reader is choosing between three tools, and that choice is settled by the input they already have. |
 | Scan form (`/compare`) | `max-w-xl` | One column: the two site fieldsets, the options, the checkbox, the submit button. |
 | Result (`/compare/$scanId`) | `max-w-5xl` | One column: header, score tiles, the two site cards side by side from 768px, the pages table and its diff, the security matrix, the findings list. |
 | Site audit form (`/audit`) | `max-w-xl` | One column: the page address, the authorization checkbox, the submit button. |
 | Site audit report (`/audit/$auditId`) | `max-w-5xl` | One column: header, the site audit score, the category tabs, the active category's panel (the measurement table for Performance, the record table for DNS, the certificate panel for SSL), the findings list. |
+| Prettier playground (`/prettier`) | `max-w-6xl` | One column: header, toolbar with language picker and buttons, status messages, then two panes side by side from `md:` up and stacked on smaller screens — source pane and formatted output pane, each with a label and a monospace block. Below that, the options panel as a grid of one `<fieldset>` per group, with `items-start` to prevent short groups from stretching to the height of the tallest one. |
 
 There is no category sidebar and no side-by-side diff at 1280px. Both are not built. The diff is inline at every width.
 
@@ -87,6 +121,10 @@ Each component lives in `src/components/`. Each is a function of its props.
 - **`CertificatePanel`**: the SSL tab's evidence panel, `DnsRecordTable`'s sibling — the same table shape and tokens, over one certificate's plain facts instead of seven record types: hostname, the validity window, the subject alternative names, the negotiated protocol, and whether the chain is self-signed. Renders inside the SSL tab's panel, above the findings, and only when the handshake produced facts to show — an `http` target or a failed handshake leaves the tab with no panel, the same gap the DNS tab shows for an unaudited category.
 - **`RegistrationPanel`**: the Domain expiration tab's evidence panel, `CertificatePanel`'s sibling — the same table shape and tokens, over one RDAP answer's plain facts: the expiration date and the reported statuses. Renders inside the Domain tab's panel, above the findings, and only when RDAP answered — no answer leaves the tab with no panel, the same gap the SSL tab shows for a failed handshake.
 - **`AuditFindingList`**: one category's findings, worst first, already filtered to the active tab by the caller, with a count line (`aria-live="polite"`) and no filters or paging — a one-page, one-category list is short by construction. Empty reads "Nothing to fix on this page." A category the audit has not checked at all never reaches this component: the page says so instead, in the words "Nothing here is a pass", so silence is never read as a clean result.
+- **`ExpiredDialog`**: what a held scan or site audit shows once its id is unknown or its one-hour TTL has passed, shared by both result routes. A native `<dialog>` rather than a hand-rolled overlay, because the browser already gives it the focus trap, the backdrop, and Esc for free. A dialog that closed to the dead static page the two routes used to render underneath would be worse than no dialog, so Esc is wired to the same redirect as the countdown and the button — all three close the dialog, and the one `close` event sends the reader home, rather than three separate places deciding to navigate.
+- **`PrettierPlayground`**: the whole formatter page, and the first screen in the suite with more than one button. A toolbar carries the language `<select>`, then Copy output in the filled style every other form reserves for its one primary action, then Copy link in the bordered style, then Reset in the bordered style pushed to the far right — spacing, not colour, is what sets the destructive action apart, because the severity tokens stay pinned to severity. Copy output is the one control that goes disabled, and it does so whenever there is no output to copy, so the button never promises a clipboard write it cannot make. Status messages stack together under the toolbar rather than around the panes: a format error, then one line for the clipboard — a confirmation naming what was copied, the output or the link, or a `role="alert"` failure that tells the reader to select the text by hand — then a note in muted text when a share link grows long enough that a chat client might cut it. The confirmation clears the moment the source, the language, or an option changes, because it described an output that no longer exists.
+
+Below them the two panes, each under its own `text-sm font-semibold` label, side by side from `md:` and stacked under it, both on `sunken` with `font-mono`; the output wraps rather than clipping, matching the textarea beside it. The source pane starts from the chosen language's own sample, deliberately unformatted so the first render already shows the tool working rather than opening on a blank page; changing the language swaps in the new sample only while the pane still holds one, so a visitor's own pasted code is never overwritten by a later pick. The output pane carries three states. Empty source reads "Nothing to format" with the way out. A format with nothing on screen yet reads `Formatting…` inside the pane, where the reader is already looking. A format that replaces a result already on screen keeps that result and moves `Formatting…` up beside the pane's label, because the stale result would otherwise be indistinguishable from a finished one — a parser is a download, and the heaviest is measured in megabytes. The options panel is a grid of one `<fieldset>` per group, holding a checkbox, a number input or a `<select>` per option, showing only what the chosen language honours, with `items-start` so a group of two does not stretch to the height of a group of nine. Each control also carries its own Prettier default beside it, read rather than hidden: muted text in the label row, in the same place and the same words for every kind of control, because a hint that appears on a number and not on the dropdown under it reads as a gap rather than a style. A choice marks its default a second time, `(default)` appended inside the `<select>`'s own option, where the reader meets it while choosing. The hint stays inside the label's accessible name rather than `aria-hidden`, because a sighted reader already gets the same fact for free by looking at the control, and hiding it would leave a screen-reader user as the only one who cannot tell stock from changed.
 
 ## Lists
 
@@ -97,10 +135,10 @@ No virtualization library is used. A long list is capped: the findings list show
 - **No pairs**: "No pages paired. The two sites share no page addresses or titles." The diff section is absent.
 - **No findings in a category**: the count line reads "0 findings" under the filter. The filter stays visible, so the reader can clear it.
 - **A site that could not be read**: its card says how many URLs could not be read, with each URL and the message. The other site's findings still show.
-- **An unknown or expired scan**: "This scan is unknown or has expired." Results are kept for an hour.
+- **An unknown or expired scan**: `ExpiredDialog` ("Components", below), subject "scan".
 - **Loading a result**: "Loading the scan…".
 - **Scan running**: see `ScanForm`. The page shows no progress. The request returns when the whole scan is done, so a large site waits without a bar; the form says so.
-- **An unknown or expired audit**: "This audit is unknown or has expired." Results are kept for an hour, same wording as the scan.
+- **An unknown or expired audit**: `ExpiredDialog`, subject "audit", the same component the scan uses.
 - **A page that could not be read**: the document failed outright, so the report shows the address, the message, and a link back to `/audit` — never a grade, never a score, never a failing letter. A page we could not read is not a failing page.
 - **Loading an audit**: "Reading the audit…".
 - **No findings in a category**: "Nothing to fix on this page."

@@ -1,5 +1,37 @@
 @import "tailwindcss";
 
+/* Inter Variable, the interface face: Latin only (the UI's own copy carries nothing outside it,
+   checked against the "latin" unicode-range below) and the weight axis alone (no italic, no
+   optical-size tuning anywhere in this product). */
+@font-face {
+    font-family: "Inter Variable";
+    font-style: normal;
+    font-display: swap;
+    font-weight: 100 900;
+    src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
+        format("woff2-variations");
+    unicode-range:
+        U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+        U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* A metric-matched stand-in for Inter Variable, over the local system sans, so the swap from
+   fallback to the real face does not reflow the page while the woff2 downloads. The three numbers
+   below come from Inter's own OS/2 table (unitsPerEm 2048, ascent 1984, descent -494, average
+   character width 978 — read with fontTools 4.61.0 off the installed
+   inter-latin-wght-normal.woff2) against Arial's published metrics (unitsPerEm 2048, ascent 1854,
+   descent -434, average character width 913 — @capsizecss/metrics 4.5.0), through the standard
+   derivation: size-adjust from the two average character widths, then ascent and descent re-based
+   on the size-adjusted em square. */
+@font-face {
+    font-family: "Inter Fallback";
+    src: local("Arial"), local("Helvetica"), local("Liberation Sans"), local("Arimo");
+    size-adjust: 107.12%;
+    ascent-override: 90.44%;
+    descent-override: 22.52%;
+    line-gap-override: 0%;
+}
+
 /* Tokens. Each colour is a light-dark() pair; the theme follows the system. */
 @theme {
     --color-page: light-dark(#f7f6f3, #15161a);
@@ -16,8 +48,8 @@
     --color-info: light-dark(#2f5d8c, #9cc4ec);
     --color-info-surface: light-dark(#e6effa, #15263a);
 
-    /* Carries a delivery grade (A-F), never a severity: DESIGN.md pins critical/warning/info to
-       severity alone, so the grade needed its own token rather than borrowing one. */
+    /* Carries a delivery grade (A-F), never a severity: a grade is not pass/fail the way a finding
+       is, so it needed its own token rather than borrowing critical/warning/info. */
     --color-good: light-dark(#116630, #7dd995);
     --color-good-surface: light-dark(#e3f6e9, #123821);
 
@@ -27,9 +59,59 @@
     --color-added: light-dark(#1f6f3f, #8fe0a8);
     --color-removed: light-dark(#8a2b2b, #f0a0a0);
 
+    --font-sans: "Inter Variable", "Inter Fallback", ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
 :root {
     color-scheme: light dark;
+}
+
+/* The role scale: six jobs, never a value picked for its own sake. Each sets size, weight, and a
+   line-height tuned to Inter at that size; none sets colour, so a title or a heading still carries
+   severity, grade, or site-accent colour from its call site. */
+
+/* The page's own name, and a score header's headline number: the one biggest, boldest text in a
+   given context. */
+@utility text-title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+/* A section, a card, a fieldset, or a pane's own name. */
+@utility text-heading {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+/* Prose a reader reads start to end — a page's subtitle, a card's description, a form's own
+   explanation — never a table row, a badge, or a count. A long findings list stays at the smaller
+   size so it keeps scanning as a list; this role is for the copy around it, not in it. */
+@utility text-body {
+    font-size: 1rem;
+    font-weight: 400;
+    line-height: 1.6;
+    max-width: 70ch;
+}
+
+/* A control's or a column's own name, not its data: a field's label, a table header, a score
+   tile's caption. Case and tracking stay whatever the call site already applies. */
+@utility text-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.35;
+}
+
+/* The two browser defaults this product actually touches: a reader's own text selection, and the
+   underline every link and diff segment already carries. Existing tokens only. */
+::selection {
+    background-color: var(--color-ink);
+    color: var(--color-page);
+}
+
+.underline {
+    text-underline-offset: 0.15em;
 }

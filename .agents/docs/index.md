@@ -1,6 +1,6 @@
 # Agents Documentation Index
 
-updated: 2026-12-04T19:59:56+0700
+updated: 2026-12-07T16:15:40+0700
 
 Agent-only documentation. Start at the repo root `AGENTS.md` (workflow rules), then the core documents below. Everything else is reference, history, or contract; navigate from here.
 
@@ -44,10 +44,10 @@ Each file keeps its name for life; an archived file moves unchanged to `archive/
 
 | Path | Holds | Now |
 | --- | --- | --- |
-| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (done: the second tool, all seven phases committed; awaiting the owner's click-through before it archives); `plan-00003-site-audit-tabs.md` (in-progress: the six-tab site audit; phase 0 committed, phases 1–8 pending). |
+| `plans/` | Plan contracts, run phase by phase on the owner's go-ahead. | `plan-00002-page-delivery-check.md` (done: the second tool, all seven phases committed; awaiting the owner's click-through before it archives); `plan-00003-site-audit-tabs.md` (in-progress: the six-tab site audit; phase 0 committed, phases 1–8 pending); `plan-00004-a-prettier-playground-in-the-browser.md` (done: a browser-only code formatter at `/prettier`, all five phases committed; its own close criteria — a live run, `pnpm verify`, and the parsers confirmed absent from the server build — are met, left in `plans/` pending the owner's decision to archive it). |
 | `issues/` | Findings that outlive a turn. | `issue-00005-store-does-not-survive-across-worker-isolates.md` (open: a held scan or audit can intermittently vanish between running it and viewing its report on Cloudflare Workers); `issue-00006-dns-rebinding-gap-is-now-live-on-a-public-deployment.md` (open: the deployment fires the named trigger in the DNS-rebinding decision record). |
 | `roadmap/` | Parked improvements with a named unlock. | `roadmap-00001-post-launch.md` (living: vulnerability data, scan progress streaming, scheduled rescans, and the deployment target, each parked with its unlock). |
-| `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open). |
+| `handover/` | Session compactions. | `handover-00001-close-the-first-plan.md` (partial: the archive move is closed; the owner checks and two checks taken on trust are open); `handover-00002-close-the-prettier-playground-plan.md` (done: the playground's five phases, their commits, and the one open owner call — whether `plan-00004` archives now). |
 | `audit/` | Point-in-time audit reports. | Empty. |
 | `research/` | Point-in-time research. | Empty. |
 | `archive/` | Completed ledger files. | `plan-00001-wordpress-comparison-tool.md` (done: the whole tool, phases 1 to 7 in `35db81c`, `5c65e48`, `8c9961f`, `5e6fe64`, `1c16103`, `38cc95d`, and `9008e5c`; closed by `handover-00001-close-the-first-plan.md`); `issue-00001-test-coupling-and-thin-fixtures.md` (closed: the user-agent and body-cap tests check behaviour instead of implementation detail, and the readme/home-page security fixtures are fuller and realistic); `issue-00002-ignored-log-fixture.md` (closed: `.gitignore` spares `tests/fixtures/**/*.log`, fixed in `4d888f6`); `issue-00003-all-gap-dns-lookup-scores-as-clean-pass.md` (closed: `lookupRecords` returns `null` on an all-gap lookup); `issue-00004-rdap-org-bootstrap-redirect-is-never-followed.md` (closed: `FetchRequest.followOffSiteRedirects` opts `rdap.ts` in to following rdap.org's bootstrap redirect). |

@@ -1,5 +1,6 @@
 import { Link, createFileRoute, useLoaderData } from '@tanstack/react-router'
 import { z } from 'zod'
+import { ExpiredDialog } from '../components/ExpiredDialog'
 import { FindingList } from '../components/FindingList'
 import { PairDiff } from '../components/PairDiff'
 import { ReportDownload } from '../components/ReportDownload'
@@ -39,19 +40,7 @@ function ScanPage() {
     const { scan, diff } = useLoaderData({ from: '/compare/$scanId' })
 
     if (scan === null) {
-        return (
-            <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
-                <h1 className="text-xl font-semibold text-ink">
-                    This scan is unknown or has expired.
-                </h1>
-                <p className="text-sm text-muted">
-                    Results are kept for an hour. Run the scan again.
-                </p>
-                <Link to="/compare" className="underline text-ink">
-                    Start a new scan
-                </Link>
-            </main>
-        )
+        return <ExpiredDialog subject="scan" />
     }
 
     return (
@@ -60,7 +49,7 @@ function ScanPage() {
                 <Link to="/compare" className="text-sm text-muted underline">
                     New scan
                 </Link>
-                <h1 className="text-2xl font-semibold text-ink">
+                <h1 className="text-title text-ink">
                     {scan.sites.a.label} and {scan.sites.b.label}
                 </h1>
                 <p className="text-sm text-muted">
@@ -78,13 +67,13 @@ function ScanPage() {
             </section>
 
             <section aria-labelledby="pairs-heading" className="flex flex-col gap-3">
-                <h2 id="pairs-heading" className="text-lg font-semibold text-ink">
+                <h2 id="pairs-heading" className="text-heading text-ink">
                     Pages
                 </h2>
                 <PairTable scanId={scanId} pairs={scan.pairs} selected={pair} />
                 {diff ? (
                     <div className="flex flex-col gap-2">
-                        <h3 className="text-sm font-semibold text-ink">
+                        <h3 className="text-heading text-ink">
                             Word diff: removed text is struck through, added text is underlined.
                         </h3>
                         <PairDiff segments={diff.segments} truncated={diff.truncated} />
@@ -93,7 +82,7 @@ function ScanPage() {
             </section>
 
             <section aria-labelledby="security-heading" className="flex flex-col gap-3">
-                <h2 id="security-heading" className="text-lg font-semibold text-ink">
+                <h2 id="security-heading" className="text-heading text-ink">
                     Security checks
                 </h2>
                 <SecurityMatrix
@@ -103,7 +92,7 @@ function ScanPage() {
             </section>
 
             <section aria-labelledby="findings-heading" className="flex flex-col gap-3">
-                <h2 id="findings-heading" className="text-lg font-semibold text-ink">
+                <h2 id="findings-heading" className="text-heading text-ink">
                     Findings
                 </h2>
                 <FindingList

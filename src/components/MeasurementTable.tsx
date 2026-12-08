@@ -38,7 +38,7 @@ export function MeasurementTable({ measurement }: { measurement: PageMeasurement
 
             {gaps.length > 0 ? (
                 <div className="flex flex-col gap-1">
-                    <h3 className="text-sm font-semibold text-ink">
+                    <h3 className="text-heading text-ink">
                         {gaps.length} {gaps.length === 1 ? 'gap' : 'gaps'}
                     </h3>
                     <ul className="flex flex-col gap-1 text-sm text-muted">
@@ -53,7 +53,7 @@ export function MeasurementTable({ measurement }: { measurement: PageMeasurement
             ) : null}
 
             <div className="flex flex-col gap-1">
-                <h3 className="text-sm font-semibold text-ink">How to read this measurement</h3>
+                <h3 className="text-heading text-ink">How to read this measurement</h3>
                 <ol className="list-decimal flex flex-col gap-1 pl-5 text-sm text-muted">
                     <li>
                         Measured from this tool's server in one location. A visitor somewhere else
@@ -95,8 +95,10 @@ export function MeasurementTable({ measurement }: { measurement: PageMeasurement
 function Fact({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
     return (
         <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
-            <dd className={`text-ink ${mono ? 'break-all font-mono' : ''}`}>{value}</dd>
+            <dt className="text-label uppercase tracking-wide text-muted">{label}</dt>
+            <dd className={`text-ink tabular-nums ${mono ? 'break-all font-mono' : ''}`}>
+                {value}
+            </dd>
         </div>
     )
 }

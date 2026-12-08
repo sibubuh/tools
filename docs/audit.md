@@ -128,3 +128,5 @@ The audit reads one page, once. It does not crawl, and it does not compare two r
 ## Keeping a result
 
 A result stays on the server for one hour. Use Download Markdown or Download JSON on the report page to keep a copy. Both group every finding under its own category, and name a category that was not measured as not checked rather than leaving it out.
+
+Opening a result's link after it expires shows a dialog saying so, and returns you to the tool index a few seconds later. Press the button, or Esc, to go sooner.

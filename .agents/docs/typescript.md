@@ -1,6 +1,6 @@
 # TypeScript
 
-updated: 2026-11-30T16:50:25+0700
+updated: 2026-12-07T16:15:40+0700
 
 Code contracts and traps for the TypeScript, React, and TanStack Start code. Cross-area rules: `rules.md`. Decisions: `architecture.md`.
 
@@ -20,6 +20,29 @@ The line between pure and I/O is the one structural rule of this codebase, becau
 - `src/lib/**` is pure: no `fetch`, no `fs`, no `process`, no `Date.now()` inside a rule. A rule takes data and returns findings. Every module here has a test file named after it; `compare/index.ts` is tested through `tests/compare.test.ts`.
 - `src/server/**` does the I/O, and all of it to a scanned site goes through `src/server/http.ts` (`rules.md`, "The network boundary").
 - A test never reaches the network. The source adapters take an injected fetcher; the fixtures under `tests/fixtures/` are the sites.
+
+## Traps
+
+- **Prettier's plugin modules export the plugin as `default` under ESM.** The module namespace
+  object itself is not a plugin; an unwrapped `await import('prettier/plugins/...')` silently
+  formats nothing rather than erroring, since `standalone.format` receives a namespace object where
+  it expects a plugin. Read `mod.default ?? mod` (`src/lib/prettier/format.ts`'s `loadPlugin`).
+- **`prettier/standalone` is the only entry safe for a client build.** Bare `prettier` pulls in
+  Node built-ins (`fs`, `path`) that do not exist in the browser. Its types are narrower too:
+  `getSupportInfo()` is declared with no parameters in `standalone.d.ts`, though it accepts options
+  at runtime, and `Options` is not re-exported from `prettier/standalone` at all — derive it with
+  `NonNullable<Parameters<StandaloneModule['format']>[1]>` (`src/lib/prettier/format.ts`) rather
+  than importing bare `prettier` just for a type.
+- **A dynamic `import()` an effect never reaches during server rendering is still discovered and
+  chunked into the SSR build.** Reachability at runtime and inclusion by the bundler are different
+  concerns: Vite's SSR build walks every `import()` it can find while building the module graph,
+  whether or not the code path that calls it ever runs on the server. Keeping a heavy module out of
+  the Worker script needs `if (import.meta.env.SSR) return` guarding the import — a compile-time
+  constant Vite folds to `false` before chunk discovery, not a runtime check reacting to the fact
+  that an effect never fires during SSR. Symptom when missed: every parser chunk appears under
+  `dist/server/assets/` and the Worker script budget is eaten. This was found by building, not by
+  reasoning about where an effect runs; the gate that catches it is
+  `grep -rl "prettier/standalone\|prettier/plugins" dist/server/` after `pnpm build`.
 
 ## Findings
 
