@@ -1,3 +1,8 @@
+// The `.config.cjs` suffix is the whole filename, not a convention: pm2 only recognises a
+// config whose name ends in .config.js, .config.cjs, .config.mjs, .json, or .yaml. Given any
+// other name it reads nothing and dies on `Cannot read properties of undefined (reading
+// 'deploy')`, a stack trace that never mentions the file. Renaming this breaks every deploy.
+//
 // pm2 loads this file with require(), and the release root's package.json declares
 // "type": "module" (server/package.json) — a .js file there would be parsed as ESM and
 // pm2's require() would fail to load it. .cjs forces CommonJS parsing regardless of that
