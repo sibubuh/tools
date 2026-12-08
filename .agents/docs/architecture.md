@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-07T16:15:40+07:00
+updated: 2026-12-08T13:45:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -800,6 +800,56 @@ in the tree refers to the Cloudflare Worker after this.
   account property with no code-level fix; the SSL gap has no API to close; the store gap needs a
   Durable Object, a larger change than the deployment target itself. Moving the target removes all
   three at once instead of patching three different platform ceilings.
+
+## Decision: `/minify` runs entirely in the browser, on `esbuild-wasm`, not on the server (owner, 2026-12-08)
+
+### Context
+
+`/prettier` already proved the shape: a client-side code tool with no server function and no
+store, so the network boundary (`rules.md`) does not apply to it. The owner asked for the other
+half of the same job, minifying a pasted CSS or JavaScript snippet, and the same question came up
+again: run the engine in the visitor's browser, or on the server, where `esbuild` already sits in
+`node_modules` through Vite.
+
+### Decision
+
+The engine is `esbuild-wasm` 0.28.2, reached only through a dynamic `import()` behind
+`import.meta.env.SSR`, the same guard `PrettierPlayground.tsx` uses, so the WebAssembly binary
+never enters the server build. One package, MIT, zero transitive dependencies, and the same
+version `esbuild` already resolves to in `pnpm-lock.yaml`. One engine covers both languages
+through its `loader` field.
+
+The cost accepted is a 14 MB `.wasm` file (about 3 MB brotli), which the dynamic import code-splits
+so it is fetched only on the first minify, and which nginx already serves from `/assets/` with a
+one-year immutable cache.
+
+The gate that the binary stays out of the server build is `grep -rl "wasm_exec" dist/server/`
+finding nothing and no `.wasm` file under `dist/server/`. Plain `grep esbuild dist/server/` is
+useless as a gate: it matches pnpm's own directory names (`react-start@1.170.0_..._esbuild@0.28.2`,
+baked into several chunks by the package manager) and a runtime-detection string one of cheerio's
+own dependencies carries, so it hits in multiple server chunks that contain no esbuild code at all.
+
+### Consequences
+
+- The tool has no state to lose across a server restart, the same property `/prettier` already
+  has: formatting and minifying both run client-side, so neither inherits the in-memory store gap
+  recorded for the scan and audit stores (`issue-00005`).
+- `tests/repo.test.ts`'s `fetch(` pin on `src/server/http.ts` holds unchanged: `/minify` makes no
+  request to a scanned site, because it scans nothing.
+
+### Rejected alternatives
+
+- **`terser` + `csso`.** Far lighter on the wire, about 350 KB gzip against roughly 3 MB brotli for
+  `esbuild.wasm`, but two direct dependencies and six transitive ones (`acorn`, `commander`,
+  `source-map-support`, `@jridgewell/source-map`, `css-tree`, `mdn-data`). terser's browser entry is
+  an unverified bundle whose three Node dependencies would have to be kept out of the client graph,
+  a risk the single zero-dependency package does not carry.
+- **A server function over the `esbuild` already in `node_modules`.** No new dependency, but it
+  would send the visitor's pasted code to the VPS, breaking the promise `/prettier` already makes
+  and that this page inherits. esbuild's native binary also does not survive the server build's
+  `noExternal: true` (`vite.config.ts`), so the release pipeline would have to ship
+  `@esbuild/linux-x64` separately and set `ESBUILD_BINARY_PATH`, a packaging cost with no safety
+  benefit over the client-side choice.
 
 ## Pending decisions
 
