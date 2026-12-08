@@ -18,6 +18,25 @@ jobs:
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_USER: ${{ secrets.VPS_USER }}
     steps:
+      # A missing secret otherwise surfaces minutes later as `ssh: Could not resolve
+      # hostname :` — an empty value expanded into the command, with nothing naming the
+      # secret that was blank. Fail here instead, before the build spends the time.
+      # An environment secret reads as empty in a job that declares no `environment:`,
+      # so this catches a secret stored at the wrong scope as well as a missing one.
+      - name: Check the deploy secrets are set
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$VPS_HOST" ] || missing="$missing VPS_HOST"
+          [ -n "$VPS_USER" ] || missing="$missing VPS_USER"
+          [ -n "$VPS_SSH_KEY" ] || missing="$missing VPS_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "Empty or unset repository secret(s):$missing" >&2
+            echo "Set them under Settings > Secrets and variables > Actions as repository secrets." >&2
+            exit 1
+          fi
+
       - name: Check out the repository
         uses: actions/checkout@v4
 
