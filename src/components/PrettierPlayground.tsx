@@ -287,7 +287,7 @@ function OptionField({
                     onChange={(e) => onChange(e.target.checked ? 'true' : 'false')}
                 />
                 {option.label}
-                <span className="ml-auto text-muted">default: {defaultLabel(option)}</span>
+                <span className="ml-auto text-muted">default {defaultLabel(option)}</span>
             </label>
         )
     }
@@ -312,7 +312,10 @@ function OptionField({
     }
     return (
         <label htmlFor={id} className="flex flex-col gap-1 text-sm text-ink">
-            {option.label}
+            <span className="flex items-baseline justify-between gap-2">
+                {option.label}
+                <span className="text-muted">default {defaultLabel(option)}</span>
+            </span>
             <select
                 id={id}
                 value={String(value)}
