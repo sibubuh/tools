@@ -1,6 +1,6 @@
 # Shape
 
-updated: 2026-12-08T12:21:05+0700
+updated: 2026-12-08T12:27:37+0700
 
 The repository's shape: the layout, the toolchain, and the commands. Read once; return when a path or a command is needed.
 
@@ -14,6 +14,7 @@ Status is what the tree holds today. A row marked "not built" names the `plan-00
 | `.agents/docs/` | built | The agent ledger and core documents (`index.md` is the map). |
 | `.agents/skills/` | built | Project skills: `agent-docs`, `deep-audit`, `ship`. `.claude/skills` links here. |
 | `.claude/` | built | Claude Code settings, the format hook (`hooks/format.sh`), the project agents, and `CLAUDE.md`, a shim that imports the root `AGENTS.md`. |
+| `.github/workflows/deploy.yml` | built | Deploys to the VPS on a push to `main` (and `workflow_dispatch`): `pnpm verify` first, then an SSH upload. Builds the release locally (dist/ and server/ as siblings, srvx's pnpm symlink dereferenced into real files), `rsync`s it to `/var/www/tools/releases/$GITHUB_SHA/`, swaps the `current` symlink atomically, registers or restarts the `tools` pm2 app (`rules.md`, "Deploying to the VPS"), health-checks `https://tools.bubuh.id/`, rolls back the symlink and fails the job on a bad check, and prunes releases beyond the last 5. |
 | `.llms/plans/` | built | Claude Code's own plan-mode scratch files. Git-ignored. Not the ledger; the ledger is `.agents/docs/plans/`. |
 | `README.md`, `PRODUCT.md`, `DESIGN.md` | built | Human docs: what the tool is and how to run it; purpose and principles; tokens and layout. `DESIGN.md` describes the screens as built. |
 | `package.json`, `pnpm-lock.yaml` | built | The package `sibubuh-tools`, version 0.1.0, private, ESM. Every dependency is pinned exactly. Approved dependencies are listed in `rules.md` ("Dependencies"). |

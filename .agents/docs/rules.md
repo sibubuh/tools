@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-12-07T16:15:40+07:00
+updated: 2026-12-08T12:28:07+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -97,9 +97,19 @@ Every made-up value (test fixtures, fixture file and directory names, mock respo
 - IPs come from the documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`).
 - **The one exception**: the typo rules hunt for placeholder text, so `lorem ipsum`, `Hello world!`, and `Sample Page` appear inside the fixtures that test those rules, and nowhere else.
 
+## Deploying to the VPS
+
+`.github/workflows/deploy.yml` deploys on a push to `main` (and `workflow_dispatch`): checkout, install, **`pnpm verify`** before anything touches SSH, assemble a release, `rsync` it to the box, swap it in, and restart.
+
+- **The box.** `tools.bubuh.id` is a VPS also running nginx, postgres on `127.0.0.1:5432`, and four other Node apps under **root's own pm2 daemon**. This app never touches any of that: it runs as a dedicated `deploy` user (not root), with its own pm2 daemon registered as the systemd unit `pm2-deploy`, kept entirely separate from root's pm2 and its four apps.
+- **Layout.** `/var/www/tools/releases/<git sha>/` holds one release each (the layout `server/node-server.mjs`'s own relative import expects: `dist/` and `server/` as siblings at the release root, with the release-root `package.json` copied from `server/package.json`, and `node_modules/srvx/` shipped from the CI checkout so the VPS runs no install). `/var/www/tools/current` is a symlink the workflow repoints atomically (`ln -sfn` then `mv -T`) at the end of each successful deploy, and again on a rollback.
+- **nginx** serves `/assets/` straight from `/var/www/tools/current/dist/client` and reverse-proxies everything else to `127.0.0.1:3100`, the one pm2 app (`tools`) the `deploy` user runs in fork mode with exactly one instance — cluster mode would give each worker its own copy of `src/server/store.ts`'s in-memory map, so a scan id would resolve only on the worker that created it.
+- **The memory cap is not optional.** `tools` runs with `--max-old-space-size=320` and `max_memory_restart: 400M`. `src/server/store.ts` can hold up to 20 scans of two 200-page snapshots at once, on a box measured with under 1 GB of free RAM and its swap already partly used; an uncapped process risks OOMing the host and taking postgres and the four other sites down with it. The cap confines the blast radius to this one app, and a restart only drops results already held in memory.
+- **Secrets the workflow reads**, all GitHub Actions repository secrets, none printed or derived from anything else in the repo: `VPS_SSH_KEY` (the private half of a keypair made only for this deploy, never a developer's own key — its public half lives in `deploy`'s `authorized_keys`), `VPS_HOST` (the box's address), `VPS_USER` (`deploy`). The host's SSH fingerprint is pinned as a literal line inside the workflow file itself, not read from a secret.
+
 ## Secrets
 
-- The project holds no secrets today. A scan needs no credential: the tool reads what a site publishes.
+- The project's own code and stored data hold no secrets. A scan needs no credential: the tool reads what a site publishes. The three GitHub Actions secrets the deploy workflow reads are VPS access, not app data ("Deploying to the VPS", above).
 - Never print a secret; never rewrite a `.env` file without consent.
 - A scan result is not logged beyond its finding count. A scanned site's HTML stays in memory for the scan's TTL and is never written to disk.
 - If a scanned site leaks a secret into a page the scan reads (a key in a comment, a `debug.log` path), the finding names the file and the kind of secret, never its value.

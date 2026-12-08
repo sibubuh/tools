@@ -1,0 +1,128 @@
+name: Deploy to the VPS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy
+  # Cancelling mid-rsync would leave a half-written release on the VPS, so a second
+  # push waits for the one in progress instead of racing it.
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # A red gate must never reach the VPS: this runs before anything touches SSH.
+      - name: Run the verify gate
+        run: pnpm verify
+
+      - name: Write the deploy SSH key
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+          # Pinned to the host key read from the box itself, never a blanket
+          # StrictHostKeyChecking=no.
+          printf '%s\n' "77.216.8.104 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJz8Ymdv8efhuPID4wWJah7iz4bbFLnVEhCl6MU+6wh" > "$HOME/.ssh/known_hosts"
+          echo "SSH_OPTS=-i $HOME/.ssh/deploy_key -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes" >> "$GITHUB_ENV"
+
+      # dist/ and server/ sit as siblings at the release root so node-server.mjs's own
+      # ../dist/server/server.js import resolves, and the release-root package.json
+      # (copied from server/package.json) is what makes Node read that bundle as ESM.
+      - name: Assemble the release payload
+        run: |
+          mkdir -p release/server release/dist release/node_modules
+          cp server/package.json release/package.json
+          cp server/node-server.mjs release/server/node-server.mjs
+          cp -R dist/server release/dist/server
+          cp -R dist/client release/dist/client
+          # pnpm's own node_modules entries are symlinks into its content store; -L
+          # dereferences so the VPS gets real files, not a link to a store that only
+          # exists on this runner.
+          cp -RL node_modules/srvx release/node_modules/srvx
+
+      - name: Upload the release to the VPS
+        run: |
+          rsync -az --delete -e "ssh $SSH_OPTS" \
+            release/ "$VPS_USER@$VPS_HOST:/var/www/tools/releases/$GITHUB_SHA/"
+
+      - name: Swap the release in and (re)start the app
+        run: |
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" bash -s <<EOF
+          set -euo pipefail
+          ln -sfn "/var/www/tools/releases/$GITHUB_SHA" /var/www/tools/current.tmp
+          mv -T /var/www/tools/current.tmp /var/www/tools/current
+          if pm2 jlist | grep -q '"name":"tools"'; then
+            pm2 restart tools
+          else
+            # First-ever deploy: no app named tools exists until this registers one.
+            # 320 MB node_args keeps Node under the 400 MB restart threshold with
+            # headroom on a box that has under a gigabyte free and four other sites
+            # sharing it.
+            export NODE_ENV=production PORT=3100 HOST=127.0.0.1
+            pm2 start /var/www/tools/current/server/node-server.mjs \
+              --name tools \
+              --cwd /var/www/tools/current \
+              -i 1 \
+              --exec-mode fork \
+              --node-args="--max-old-space-size=320" \
+              --max-memory-restart 400M
+          fi
+          pm2 save
+          EOF
+
+      - name: Check the deployed site answers
+        id: health_check
+        run: curl -fsS --retry 5 --retry-delay 2 https://tools.bubuh.id/
+
+      # Rollback must not hide the failure: it still exits 1 so the job stays red.
+      - name: Roll back on a failed health check
+        if: failure() && steps.health_check.outcome == 'failure'
+        run: |
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" bash -s <<'EOF'
+          set -euo pipefail
+          previous=$(ls -1dt /var/www/tools/releases/*/ | sed -n '2p')
+          if [ -z "$previous" ]; then
+            echo "no previous release to roll back to" >&2
+            exit 1
+          fi
+          ln -sfn "${previous%/}" /var/www/tools/current.tmp
+          mv -T /var/www/tools/current.tmp /var/www/tools/current
+          pm2 restart tools
+          EOF
+          exit 1
+
+      - name: Prune old releases
+        if: success()
+        run: |
+          ssh $SSH_OPTS "$VPS_USER@$VPS_HOST" bash -s <<'EOF'
+          set -euo pipefail
+          cd /var/www/tools/releases
+          ls -1dt */ | tail -n +6 | xargs -r rm -rf
+          EOF
