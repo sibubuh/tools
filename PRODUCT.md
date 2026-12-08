@@ -8,13 +8,15 @@ web
 
 ## What sibubuh-tools is
 
-A suite of tools for the person who looks after a WordPress site: two that read a site and tell you what is worth fixing, and one that formats code.
+A suite of tools for the person who looks after a WordPress site: two that read a site and tell you what is worth fixing, and two that work on a snippet of code.
 
 **Compare two sites** (built). You give it two addresses. It reads what each site publishes, compares them page by page, and produces one list of problems: content that drifted, URLs that will cost you traffic, typos, SEO gaps, and security settings that are missing. Every item on the list says where the problem is, quotes the evidence, and names the fix.
 
 **Audit one page** (built). You give it one address. It reads the page and scores it across six categories (security, performance, SEO, DNS lookup, SSL, and domain expiration) and reports one overall score plus findings that each name a fix.
 
 **Format code** (built). You paste source and pick a language. It runs Prettier over it in your browser and shows the result beside what you typed, with every one of Prettier's options there to turn. The code never reaches a server.
+
+**Minify code** (built). You paste CSS or JavaScript and pick a language. It shrinks it in your browser and shows how many bytes that saved, raw and gzipped, beside what you typed. The code never reaches a server.
 
 ## Who it is for
 
@@ -27,7 +29,7 @@ The person responsible for a WordPress site who has to answer a question with a 
 
 They are not a security researcher and not an SEO consultant. They know WordPress, they are short on time, and they need a list they can work through.
 
-The playground is for the same person in a different moment: a snippet to tidy before pasting it into a ticket, or a Prettier setting to try before arguing for it in a pull request. Nothing to install, and nothing left behind on a server.
+The two code tools are for the same person in a different moment: a snippet to tidy before pasting it into a ticket, a Prettier setting to try before arguing for it in a pull request, or a quick check of how much a theme's `<style>` block or a plugin's footer script would shrink. Nothing to install, and nothing left behind on a server.
 
 ## Positioning
 
@@ -53,7 +55,7 @@ therefore about what was actually seen.
 ## Operating Context
 
 The suite is a hosted web app at `tools.bukhori.workers.dev`, and the same app runs locally. There is
-no account, no sign-in, and no history: a visitor arrives at an index of three tools and uses one.
+no account, no sign-in, and no history: a visitor arrives at an index of four tools and uses one.
 
 A scan or an audit is a snapshot the user asks for. Its result is held for one hour and then gone;
 what survives is the Markdown or JSON the user downloads, which is the artefact that travels into a
@@ -85,6 +87,7 @@ are for its own parsers, one the first time a language is picked.
 - **Not a ranking tool.** It checks the SEO facts a page states about itself. It does not predict where anything ranks.
 - **Not a browser.** The suite never renders a page, so it cannot report a Core Web Vital or anything about what a visitor experiences.
 - **Not a replacement for Prettier in your project.** The playground cannot read your `.prettierrc`, so what it shows is Prettier's defaults plus whatever you set in the panel. It settles an argument about a setting; your repository still decides the setting.
+- **Not a replacement for the minifier in your build.** The minifier shrinks the one snippet you paste. It does not bundle, resolve an import, read a project's configuration, or produce a source map. It settles "how much would this save"; your build still decides what actually ships.
 
 ## Evidence on Hand
 

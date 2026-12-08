@@ -69,7 +69,8 @@ export function AuditForm() {
                 />
             </label>
 
-            <label className="text-body flex gap-3 rounded border border-rule bg-card p-3 text-ink">
+            {/* font-sans: a control's own label, not prose. */}
+            <label className="text-body font-sans flex gap-3 rounded-xl border border-rule bg-card p-3 text-ink shadow-card">
                 <input
                     type="checkbox"
                     className="mt-1"

@@ -44,7 +44,7 @@ function ScanPage() {
     }
 
     return (
-        <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
+        <div className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
             <header className="flex flex-col gap-1">
                 <Link to="/compare" className="text-sm text-muted underline">
                     New scan
@@ -102,6 +102,6 @@ function ScanPage() {
                     severity={severity}
                 />
             </section>
-        </main>
+        </div>
     )
 }

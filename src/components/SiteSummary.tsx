@@ -22,7 +22,7 @@ export function SiteSummary({
                 ? 'sitemap'
                 : 'no inventory read'
     return (
-        <article className="flex flex-col gap-2 rounded-md bg-card p-4">
+        <article className="flex flex-col gap-2 rounded-xl border border-rule bg-card p-4 shadow-card">
             <h2 className={`text-label uppercase tracking-wide ${tone}`}>{title}</h2>
             <p className="break-all font-mono text-sm text-ink">{site.label}</p>
             <p className="text-sm text-ink">

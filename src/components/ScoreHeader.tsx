@@ -32,7 +32,9 @@ function Stat({ label, value, tone }: { label: string; value: number | string; t
     return (
         <div className="rounded-md bg-card p-4">
             <p className="text-label uppercase tracking-wide text-muted">{label}</p>
-            <p className={`text-title tabular-nums mt-1 ${tone}`}>{value}</p>
+            {/* font-sans: this is a numeral, not prose — Lora's tabular figures were not tuned for
+                the score tiles, so the count stays in Inter. */}
+            <p className={`text-title font-sans tabular-nums mt-1 ${tone}`}>{value}</p>
         </div>
     )
 }
