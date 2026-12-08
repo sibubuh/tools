@@ -14,6 +14,11 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # The VPS credentials are environment secrets, not repository secrets, so without this
+    # line every one of them reads as an empty string and the job fails far downstream with
+    # no mention of a secret. It also gives the environment's own protection rules a place
+    # to apply, and records each run on the environment's deployment history.
+    environment: DEPLOY PRODUCTION
     env:
       VPS_HOST: ${{ secrets.VPS_HOST }}
       VPS_USER: ${{ secrets.VPS_USER }}
