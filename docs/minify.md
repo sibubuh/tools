@@ -1,6 +1,6 @@
-# Using the minify playground
+# Using the minifier
 
-The playground (`/minify`) runs a minifier on CSS or JavaScript you paste. Pick a language, adjust the options, read the result beside what you typed, and see how many bytes it saved.
+The minifier (`/minify`) shrinks CSS or JavaScript you paste. Pick a language, adjust the options, read the result beside what you typed, and see how many bytes it saved.
 
 It minifies in your browser. The code never reaches a server, so there is nothing to agree to and nothing stored, the same promise the Prettier playground makes.
 
@@ -43,7 +43,7 @@ The byte counts are the text itself, encoded as UTF-8, not a file written to dis
 
 Nothing is written to the URL until you click the button.
 
-## What the playground cannot do
+## What the minifier cannot do
 
 - **Bundle.** It minifies the one snippet you pasted. It does not resolve an `import` or follow a reference to another file.
 - **Read a project's configuration.** No `.browserslistrc`, no build config. Set the options in the panel instead.

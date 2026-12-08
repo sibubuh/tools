@@ -8,13 +8,13 @@ Four tools: compare two WordPress sites and get one list of what differs and wha
 
 **Prettier playground** (`/prettier`): paste source code, pick a language, and tune Prettier's formatting options. Formats entirely in your browser; nothing is uploaded to a server.
 
-**Minify playground** (`/minify`): paste CSS or JavaScript and see how many bytes a minifier saves. Runs entirely in your browser; nothing is uploaded to a server.
+**Minifier** (`/minify`): paste CSS or JavaScript and see how many bytes a minifier saves. Runs entirely in your browser; nothing is uploaded to a server.
 
 See [PRODUCT.md](PRODUCT.md) for what it is for and what it deliberately is not.
 
 ## Status
 
-Early. `/` lists four tools, all built. The comparison tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. The site audit scores one page across six categories, performance among them, and downloads the same way, grouped by category. The Prettier playground formats sixteen languages in the browser and puts the result in a shareable link. The minify playground minifies CSS and JavaScript in the browser and reports the bytes saved. What each tool does is in [docs/](docs/index.md).
+Early. `/` lists four tools, all built. The comparison tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. The site audit scores one page across six categories, performance among them, and downloads the same way, grouped by category. The Prettier playground formats sixteen languages in the browser and puts the result in a shareable link. The minifier shrinks CSS and JavaScript in the browser and reports the bytes saved. What each tool does is in [docs/](docs/index.md).
 
 ## How it reads a site
 

@@ -2,7 +2,7 @@
 
 sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing, plus a formatter and a minifier for code. This page describes the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
 
-For the other three tools, see [Reading a site audit](audit.md), which scores one page across six categories, [Using the Prettier playground](prettier.md), which formats code in your browser, and [Using the minify playground](minify.md), which minifies CSS and JavaScript in your browser.
+For the other three tools, see [Reading a site audit](audit.md), which scores one page across six categories, [Using the Prettier playground](prettier.md), which formats code in your browser, and [Using the minifier](minify.md), which minifies CSS and JavaScript in your browser.
 
 A scan covers five categories. Each has its own page:
 
