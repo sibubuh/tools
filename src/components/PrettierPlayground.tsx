@@ -256,7 +256,10 @@ export function PrettierPlayground() {
                     return (
                         <fieldset
                             key={group}
-                            className="flex flex-col gap-2 rounded border border-rule bg-card p-3"
+                            // Each option is itself a pair — its label row and its control — so the
+                            // space between two options has to beat the space inside one, or the
+                            // group reads as one ladder of interchangeable rows.
+                            className="flex flex-col gap-4 rounded border border-rule bg-card p-3"
                         >
                             <legend className="text-heading text-ink">{GROUP_LABEL[group]}</legend>
                             {groupOptions.map((option) => (
