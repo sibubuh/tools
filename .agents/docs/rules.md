@@ -1,6 +1,6 @@
 # Rules
 
-updated: 2026-12-07T16:15:40+07:00
+updated: 2026-12-08T12:35:36+07:00
 
 The cross-area rules behind `AGENTS.md`. TypeScript and React contracts: `typescript.md`. Reasoning and decisions: `architecture.md`. Read the section a change touches before touching it.
 
@@ -74,13 +74,13 @@ Installed (2026-11-30, phase 6): `zod` 4.6.7, pinned exact. It validates the inp
 
 Installed (2026-12-01, owner): `@vitejs/plugin-react` 6.3.0, pinned exact, a devDependency. `@tanstack/react-start` 1.170.0 pins `@tanstack/start-plugin-core` 1.173.0, which throws from its dev client entry unless `/@react-refresh` resolves; without the plugin `pnpm dev` serves a page that never hydrates. Not a convenience: the dev server has no working alternative that keeps HMR.
 
-Installed (2026-12-04, owner): `@cloudflare/vite-plugin` 1.72.0 and `wrangler` 4.171.0, both pinned exact, both devDependencies, for Cloudflare Workers as a deployment target (`architecture.md`, "Cloudflare Workers is the deployment target"). Not the `@cloudflare/vite-plugin` `2.0.0-rc` line: a release candidate reported to drop `wrangler.jsonc` support.
-
 Installed (2026-12-07, owner): `prettier` 3.10.2, pinned exact, under `dependencies`. Approved despite "prefer the platform" above: `/prettier` is the project's third tool and its whole product is formatting with Prettier, not a convenience over a feature the platform already has — there is no platform code formatter.
 
 Installed (2026-12-07, owner): `lucide-react` 1.88.0, pinned exact, under `dependencies`. The icon set for the tool index. Approved over an authored SVG file after the owner was offered both. Every icon is a named import, so the bundle carries only the glyphs a page actually renders; a namespace import would pull the whole set.
 
 Installed (2026-12-08, owner): `@fontsource-variable/inter` 5.3.1, pinned exact, under `dependencies`. Self-hosts Inter Variable, the interface face `--font-sans` resolves to (`src/styles.css`, `DESIGN.md` "Typography"). `src/styles.css` writes its own `@font-face` against the package's `files/inter-latin-wght-normal.woff2` rather than importing the package's own `index.css`, so only the Latin unicode range and the weight axis ship — the UI's own copy carries nothing outside the one subset, and the product uses no italic and no optical-size tuning.
+
+Installed (2026-12-08, owner): `srvx` 1.0.8, pinned exact, under `dependencies` rather than `devDependencies`: it ships inside the server bundle to bridge `node:http` to the built fetch handler at runtime (`server/node-server.mjs`), unlike a build-time-only tool.
 
 Nothing else is installed without a new entry here.
 
@@ -97,9 +97,20 @@ Every made-up value (test fixtures, fixture file and directory names, mock respo
 - IPs come from the documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`).
 - **The one exception**: the typo rules hunt for placeholder text, so `lorem ipsum`, `Hello world!`, and `Sample Page` appear inside the fixtures that test those rules, and nowhere else.
 
+## Deploying to the VPS
+
+`.github/workflows/deploy.yml` deploys on a push to `main` (and `workflow_dispatch`): checkout, install, **`pnpm verify`** before anything touches SSH, assemble a release, `rsync` it to the box, swap it in, and restart.
+
+- **The box.** `tools.bubuh.id` is a VPS also running nginx, postgres on `127.0.0.1:5432`, and four other Node apps under **root's own pm2 daemon**. This app never touches any of that: it runs as a dedicated `deploy` user (not root), with its own pm2 daemon registered as the systemd unit `pm2-deploy`, kept entirely separate from root's pm2 and its four apps.
+- **Layout.** `/var/www/tools/releases/<git sha>/` holds one release each (the layout `server/node-server.mjs`'s own relative import expects: `dist/` and `server/` as siblings at the release root, with the release-root `package.json` copied from `server/package.json`, and `node_modules/srvx/` shipped from the CI checkout so the VPS runs no install). `/var/www/tools/current` is a symlink the workflow repoints atomically (`ln -sfn` then `mv -T`) at the end of each successful deploy, and again on a rollback.
+- **nginx** serves `/assets/` straight from `/var/www/tools/current/dist/client` and reverse-proxies everything else to `127.0.0.1:3100`, the one pm2 app (`tools`) the `deploy` user runs in fork mode with exactly one instance — cluster mode would give each worker its own copy of `src/server/store.ts`'s in-memory map, so a scan id would resolve only on the worker that created it.
+- **The app starts from a pm2 config file, not CLI flags.** The pm2 version installed on the box (7.0.3) has no `--exec-mode` or `--fork` option, and the one flag it does accept for mode selection, `-i 1`, starts the app in cluster mode anyway — the one mode `tools` must never run in (see the nginx bullet above). `server/ecosystem.config.cjs` sets `exec_mode: 'fork'` and `instances: 1` directly, where pm2 reads them correctly; the `.cjs` extension matters because the release-root `package.json` declares `"type": "module"` and pm2 loads its config with `require()`, which would fail on a `.js` file there. The workflow's "Swap the release in and (re)start the app" step runs `pm2 startOrRestart /var/www/tools/current/server/ecosystem.config.cjs` after the symlink swap — one call that registers the app on a first deploy and restarts it on every one after, idempotent either way — followed by `pm2 save`.
+- **The memory cap is not optional.** `tools` runs with `node_args: '--max-old-space-size=320'` and `max_memory_restart: '400M'`, both set in `server/ecosystem.config.cjs`. `src/server/store.ts` can hold up to 20 scans of two 200-page snapshots at once, on a box measured with under 1 GB of free RAM and its swap already partly used; an uncapped process risks OOMing the host and taking postgres and the four other sites down with it. The cap confines the blast radius to this one app, and a restart only drops results already held in memory.
+- **Secrets the workflow reads**, all GitHub Actions repository secrets, none printed or derived from anything else in the repo: `VPS_SSH_KEY` (the private half of a keypair made only for this deploy, never a developer's own key — its public half lives in `deploy`'s `authorized_keys`), `VPS_HOST` (the box's address), `VPS_USER` (`deploy`). The host's SSH fingerprint is pinned as a literal line inside the workflow file itself, not read from a secret.
+
 ## Secrets
 
-- The project holds no secrets today. A scan needs no credential: the tool reads what a site publishes.
+- The project's own code and stored data hold no secrets. A scan needs no credential: the tool reads what a site publishes. The three GitHub Actions secrets the deploy workflow reads are VPS access, not app data ("Deploying to the VPS", above).
 - Never print a secret; never rewrite a `.env` file without consent.
 - A scan result is not logged beyond its finding count. A scanned site's HTML stays in memory for the scan's TTL and is never written to disk.
 - If a scanned site leaks a secret into a page the scan reads (a key in a comment, a `debug.log` path), the finding names the file and the kind of secret, never its value.

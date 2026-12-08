@@ -588,6 +588,10 @@ host it redirects an RDAP lookup to"; `rules.md` ("Read-only HTTP", "A redirect 
 
 ## Decision: Cloudflare Workers is the deployment target, with the SSL tab accepted as absent there (owner, 2026-12-04)
 
+**Superseded (owner, 2026-12-08):** see "the deployment target moves from Cloudflare Workers to the
+owner's VPS", below. The record stays as the history of what was decided and why; the Workers-shaped
+build it describes (`@cloudflare/vite-plugin`, `wrangler.jsonc`) is removed from the tree.
+
 ### Context
 
 `roadmap-00001` (R-4) parked the deployment target with no unlock named. The owner approved
@@ -750,6 +754,49 @@ Approved and recorded in `rules.md` ("Dependencies"), pinned exact at 3.10.2. `/
 product is formatting with Prettier; no platform feature replaces it, so the "prefer the platform"
 default does not turn this down. The approval and its date live in `rules.md`; this entry exists
 only so the four decisions behind the playground stay grouped together.
+
+## Decision: the deployment target moves from Cloudflare Workers to the owner's VPS (owner, 2026-12-08)
+
+### Context
+
+Cloudflare Workers was breaking the product in three measured ways. **`issue-00007`:** a Worker
+invocation on this account stops at 50 subrequests, but one audit costs 60–130, so categories
+silently vanish from a hosted audit and the performance score is read off assets that never
+answered. **The SSL category cannot exist on Workers at all:** no Cloudflare API exposes a peer
+certificate, which the "Cloudflare Workers is the deployment target" decision above already accepted
+as the platform's limit, not a bug to work around. **`issue-00005`:** the in-memory result store does
+not survive across isolates, so a scan id can stop resolving between the submit and the reload.
+
+### Decision
+
+The deployment target becomes a long-lived Node process, removing all three limits at once: no
+subrequest ceiling, `node:tls` works so `inspectCertificate` starts returning facts instead of a gap,
+and one process means one store. No product change was needed to earn this:
+`src/server/audit/run.ts:138` already degrades the SSL category to `null` rather than gating on a
+platform, so it starts reporting the moment the runtime can open a socket.
+
+`vite.config.ts` drops `cloudflare()` and takes over the bundling it was doing by hand:
+`environments: { ssr: { resolve: { noExternal: true } } }` inlines every dependency into the server
+bundle, so a release stays a directory of files a host can rsync, never an `npm install`. `srvx`
+(1.0.8, MIT, zero dependencies) bridges `node:http` to the built fetch handler, since Start's server
+entry only exports `{ fetch }` and does not itself listen on a port. `wrangler.jsonc`,
+`@cloudflare/vite-plugin`, and `wrangler` are removed outright (no backward compatibility); nothing
+in the tree refers to the Cloudflare Worker after this.
+
+### Consequences
+
+- The built server entry's filename changes from `dist/server/index.js` (an artifact of
+  `@cloudflare/vite-plugin`'s own `rollupOptions.input`) to `dist/server/server.js`, named from the
+  entry's own basename once no platform plugin forces it.
+- Provisioning the VPS process (pm2, one fork-mode instance so the store stays one process) and
+  wiring a deploy path are later phases of the same plan, not yet built.
+
+### Rejected alternatives
+
+- **Staying on Cloudflare Workers and working around each limit.** The subrequest ceiling is an
+  account property with no code-level fix; the SSL gap has no API to close; the store gap needs a
+  Durable Object, a larger change than the deployment target itself. Moving the target removes all
+  three at once instead of patching three different platform ceilings.
 
 ## Pending decisions
 
