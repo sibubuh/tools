@@ -80,6 +80,8 @@ Installed (2026-12-07, owner): `prettier` 3.10.2, pinned exact, under `dependenc
 
 Installed (2026-12-07, owner): `lucide-react` 1.88.0, pinned exact, under `dependencies`. The icon set for the tool index. Approved over an authored SVG file after the owner was offered both. Every icon is a named import, so the bundle carries only the glyphs a page actually renders; a namespace import would pull the whole set.
 
+Installed (2026-12-08, owner): `@fontsource-variable/inter` 5.3.1, pinned exact, under `dependencies`. Self-hosts Inter Variable, the interface face `--font-sans` resolves to (`src/styles.css`, `DESIGN.md` "Typography"). `src/styles.css` writes its own `@font-face` against the package's `files/inter-latin-wght-normal.woff2` rather than importing the package's own `index.css`, so only the Latin unicode range and the weight axis ship — the UI's own copy carries nothing outside the one subset, and the product uses no italic and no optical-size tuning.
+
 Nothing else is installed without a new entry here.
 
 ### Type packages for the scaffold (owner, 2026-11-30)

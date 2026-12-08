@@ -31,8 +31,8 @@ export function ScoreHeader({ findings, pairs }: { findings: Finding[]; pairs: P
 function Stat({ label, value, tone }: { label: string; value: number | string; tone: string }) {
     return (
         <div className="rounded-md bg-card p-4">
-            <p className="text-xs uppercase tracking-wide text-muted">{label}</p>
-            <p className={`mt-1 text-2xl font-semibold ${tone}`}>{value}</p>
+            <p className="text-label uppercase tracking-wide text-muted">{label}</p>
+            <p className={`text-title tabular-nums mt-1 ${tone}`}>{value}</p>
         </div>
     )
 }

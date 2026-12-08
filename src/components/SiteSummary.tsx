@@ -23,7 +23,7 @@ export function SiteSummary({
                 : 'no inventory read'
     return (
         <article className="flex flex-col gap-2 rounded-md bg-card p-4">
-            <h2 className={`text-sm font-semibold uppercase tracking-wide ${tone}`}>{title}</h2>
+            <h2 className={`text-label uppercase tracking-wide ${tone}`}>{title}</h2>
             <p className="break-all font-mono text-sm text-ink">{site.label}</p>
             <p className="text-sm text-ink">
                 {site.pageCount} {site.pageCount === 1 ? 'page' : 'pages'}, read through{' '}

@@ -31,7 +31,7 @@ const secondaryButton =
     'rounded border border-rule bg-card px-3 py-1 text-sm text-ink disabled:opacity-50'
 const field = 'rounded border border-rule bg-card p-2 font-mono text-sm'
 const pane = 'min-h-96 rounded border border-rule bg-sunken p-2 font-mono text-sm'
-const paneLabel = 'text-sm font-semibold text-ink'
+const paneLabel = 'text-heading text-ink'
 
 /**
  * Prettier's standalone build, formatting source pasted in the browser. No server function and no
@@ -144,8 +144,8 @@ export function PrettierPlayground() {
     return (
         <main className="mx-auto flex max-w-6xl flex-col gap-6 p-6">
             <header>
-                <h1 className="text-2xl font-semibold text-ink">Prettier playground</h1>
-                <p className="mt-1 text-sm text-muted">
+                <h1 className="text-title text-ink">Prettier playground</h1>
+                <p className="text-body mt-1 text-muted">
                     Formats in your browser. Nothing is uploaded.
                 </p>
             </header>
@@ -258,9 +258,7 @@ export function PrettierPlayground() {
                             key={group}
                             className="flex flex-col gap-2 rounded border border-rule bg-card p-3"
                         >
-                            <legend className="text-sm font-semibold text-ink">
-                                {GROUP_LABEL[group]}
-                            </legend>
+                            <legend className="text-heading text-ink">{GROUP_LABEL[group]}</legend>
                             {groupOptions.map((option) => (
                                 <OptionField
                                     key={option.key}
@@ -289,7 +287,7 @@ function OptionField({
     const id = `prettier-option-${option.key}`
     if (option.kind === 'bool') {
         return (
-            <label htmlFor={id} className="flex items-center gap-2 text-sm text-ink">
+            <label htmlFor={id} className="text-label flex items-center gap-2 text-ink">
                 <input
                     id={id}
                     type="checkbox"
@@ -303,7 +301,7 @@ function OptionField({
     }
     if (option.kind === 'int') {
         return (
-            <label htmlFor={id} className="flex flex-col gap-1 text-sm text-ink">
+            <label htmlFor={id} className="text-label flex flex-col gap-1 text-ink">
                 <span className="flex items-baseline justify-between gap-2">
                     {option.label}
                     <span className="text-muted">default {defaultLabel(option)}</span>

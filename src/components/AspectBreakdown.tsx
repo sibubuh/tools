@@ -21,7 +21,7 @@ export function AspectBreakdown({ score }: { score: PerfScore }) {
             <ul className="flex flex-col gap-3">
                 {score.aspects.map((aspect) => (
                     <li key={aspect.aspect} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center justify-between text-sm tabular-nums">
                             <span className="text-ink">
                                 {ASPECT_LABEL[aspect.aspect]}{' '}
                                 <span className="text-muted">weight {aspect.weight}</span>

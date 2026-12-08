@@ -39,7 +39,7 @@ function AuditPage() {
     if (!audit.ok) {
         return (
             <main className="mx-auto flex max-w-xl flex-col gap-3 p-6">
-                <h1 className="text-xl font-semibold text-ink">The page could not be read</h1>
+                <h1 className="text-title text-ink">The page could not be read</h1>
                 <p className="break-all font-mono text-sm text-ink">{audit.url}</p>
                 <p className="text-sm text-muted">{audit.message}</p>
                 <Link to="/audit" className="underline text-ink">
@@ -61,7 +61,7 @@ function AuditPage() {
                 <Link to="/audit" className="text-sm text-muted underline">
                     New audit
                 </Link>
-                <h1 className="break-all text-2xl font-semibold text-ink">{report.url}</h1>
+                <h1 className="text-title break-all text-ink">{report.url}</h1>
                 <ReportDownload id={auditId} fetchReport={getAuditReport} />
             </header>
 
@@ -72,14 +72,14 @@ function AuditPage() {
             {tab === 'performance' && report.performance !== null ? (
                 <>
                     <section aria-labelledby="breakdown-heading" className="flex flex-col gap-3">
-                        <h2 id="breakdown-heading" className="text-lg font-semibold text-ink">
+                        <h2 id="breakdown-heading" className="text-heading text-ink">
                             How this score was reached
                         </h2>
                         <AspectBreakdown score={report.performance.score} />
                     </section>
 
                     <section aria-labelledby="measurement-heading" className="flex flex-col gap-3">
-                        <h2 id="measurement-heading" className="text-lg font-semibold text-ink">
+                        <h2 id="measurement-heading" className="text-heading text-ink">
                             Measurement
                         </h2>
                         <MeasurementTable measurement={report.performance.measurement} />
@@ -89,7 +89,7 @@ function AuditPage() {
 
             {tab === 'dns' && report.dns !== null ? (
                 <section aria-labelledby="dns-heading" className="flex flex-col gap-3">
-                    <h2 id="dns-heading" className="text-lg font-semibold text-ink">
+                    <h2 id="dns-heading" className="text-heading text-ink">
                         Records
                     </h2>
                     <DnsRecordTable records={report.dns} />
@@ -98,7 +98,7 @@ function AuditPage() {
 
             {tab === 'ssl' && report.ssl !== null ? (
                 <section aria-labelledby="ssl-heading" className="flex flex-col gap-3">
-                    <h2 id="ssl-heading" className="text-lg font-semibold text-ink">
+                    <h2 id="ssl-heading" className="text-heading text-ink">
                         Certificate
                     </h2>
                     <CertificatePanel facts={report.ssl} />
@@ -107,7 +107,7 @@ function AuditPage() {
 
             {tab === 'domain' && report.domain !== null ? (
                 <section aria-labelledby="domain-heading" className="flex flex-col gap-3">
-                    <h2 id="domain-heading" className="text-lg font-semibold text-ink">
+                    <h2 id="domain-heading" className="text-heading text-ink">
                         Registration
                     </h2>
                     <RegistrationPanel registration={report.domain} />
@@ -115,7 +115,7 @@ function AuditPage() {
             ) : null}
 
             <section aria-labelledby="findings-heading" className="flex flex-col gap-3">
-                <h2 id="findings-heading" className="text-lg font-semibold text-ink">
+                <h2 id="findings-heading" className="text-heading text-ink">
                     Findings
                 </h2>
                 {audited ? (

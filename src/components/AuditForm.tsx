@@ -48,8 +48,8 @@ export function AuditForm() {
     return (
         <form onSubmit={onSubmit} noValidate className="mx-auto flex max-w-xl flex-col gap-6 p-6">
             <header>
-                <h1 className="text-2xl font-semibold text-ink">Site audit</h1>
-                <p className="mt-1 text-sm text-muted">
+                <h1 className="text-title text-ink">Site audit</h1>
+                <p className="text-body mt-1 text-muted">
                     Read one page and score it across six categories: security, performance, SEO,
                     DNS lookup, SSL, and domain expiration. This reads the page over the network —
                     it does not open it in a browser, so it cannot report Core Web Vitals or what a
@@ -57,7 +57,7 @@ export function AuditForm() {
                 </p>
             </header>
 
-            <label className="flex flex-col gap-1 text-sm text-ink">
+            <label className="text-label flex flex-col gap-1 text-ink">
                 Page address
                 <input
                     aria-label="Page address"
@@ -69,7 +69,7 @@ export function AuditForm() {
                 />
             </label>
 
-            <label className="flex gap-3 rounded border border-rule bg-card p-3 text-sm text-ink">
+            <label className="text-body flex gap-3 rounded border border-rule bg-card p-3 text-ink">
                 <input
                     type="checkbox"
                     className="mt-1"

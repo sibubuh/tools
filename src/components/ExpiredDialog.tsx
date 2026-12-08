@@ -52,7 +52,7 @@ export function ExpiredDialog({ subject }: { subject: 'audit' | 'scan' }) {
             className="rounded border border-rule bg-card p-6 text-ink backdrop:bg-ink/40"
         >
             <div className="flex flex-col gap-3">
-                <h2 id="expired-heading" className="text-xl font-semibold">
+                <h2 id="expired-heading" className="text-heading">
                     This {subject} has expired.
                 </h2>
                 <p className="text-sm text-muted">

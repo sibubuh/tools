@@ -51,8 +51,8 @@ function ToolIndex() {
     return (
         <main className="mx-auto flex max-w-5xl flex-col gap-8 p-6">
             <header>
-                <h1 className="text-2xl font-semibold text-ink">Daily Toolkit</h1>
-                <p className="mt-1 text-sm text-muted">
+                <h1 className="text-title text-ink">Daily Toolkit</h1>
+                <p className="text-body mt-1 text-muted">
                     a few tools to help my daily work with WordPress, Prettier, and web development
                     in general.
                 </p>
@@ -83,9 +83,9 @@ function ToolCard({ tool }: { tool: Tool }) {
                     strokeWidth={2}
                     className="shrink-0 text-muted transition-colors group-hover:text-ink"
                 />
-                <h2 className="text-lg font-semibold text-ink">{tool.name}</h2>
+                <h2 className="text-heading text-ink">{tool.name}</h2>
             </div>
-            <p className="text-sm text-muted">{tool.description}</p>
+            <p className="text-body text-muted">{tool.description}</p>
             {/* mt-auto: the three summaries line up along one baseline however long the
                 descriptions above them run. */}
             <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-rule border-t pt-3 text-sm">

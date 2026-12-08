@@ -24,7 +24,7 @@ export function PairTable({
     return (
         <table className="w-full table-fixed text-left text-sm">
             <caption className="sr-only">Matched page pairs</caption>
-            <thead className="text-xs uppercase tracking-wide text-muted">
+            <thead className="text-label uppercase tracking-wide text-muted">
                 <tr>
                     <th scope="col" className="w-1/2 py-2 font-semibold text-site-a">
                         Site A page
@@ -48,7 +48,7 @@ export function PairTable({
                                 params={{ scanId }}
                                 search={(prev) => ({ ...prev, pair: index })}
                                 aria-current={selected === index ? 'true' : undefined}
-                                className="underline aria-[current=true]:font-semibold"
+                                className="underline tabular-nums aria-[current=true]:font-semibold"
                             >
                                 {Math.round(pair.similarity * 100)}%
                             </Link>

@@ -21,15 +21,15 @@ export function AuditScoreHeader({ score }: { score: AuditScore }) {
     return (
         <section aria-label="Site audit score" className="flex flex-col gap-4">
             <header>
-                <p className="text-xs uppercase tracking-wide text-muted">Site audit score</p>
+                <p className="text-label uppercase tracking-wide text-muted">Site audit score</p>
                 {score.total === null || score.grade === null ? (
                     <p className="mt-1 text-sm text-muted">
                         No score: fewer than two categories of this page could be measured.
                     </p>
                 ) : (
                     <p className="mt-1 flex items-baseline gap-3">
-                        <span className="text-4xl font-semibold text-ink">{score.total}</span>
-                        <span className={`text-2xl font-semibold ${GRADE_TONE[score.grade]}`}>
+                        <span className="text-title tabular-nums text-ink">{score.total}</span>
+                        <span className={`text-heading ${GRADE_TONE[score.grade]}`}>
                             {score.grade}
                         </span>
                     </p>
@@ -39,7 +39,7 @@ export function AuditScoreHeader({ score }: { score: AuditScore }) {
             <ul className="flex flex-col gap-3">
                 {score.categories.map((category) => (
                     <li key={category.category} className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center justify-between text-sm tabular-nums">
                             <span className="text-ink">{CATEGORY_LABEL[category.category]}</span>
                             <span className="text-muted">
                                 {category.score === null

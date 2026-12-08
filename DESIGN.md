@@ -29,8 +29,29 @@ Each has a surface variant (`-surface`) for backgrounds. Text in each colour hol
 ### Surfaces and text
 
 - **Surfaces**: `page`, `card`, and `sunken` (quoted evidence and the diff). Three levels.
-- **Text**: `ink` for primary text, `muted` for metadata, counts, and URLs. A monospace family (`--font-mono`) for evidence, URLs, and the diff.
+- **Text**: `ink` for primary text, `muted` for metadata, counts, and URLs, set in the interface face (`--font-sans`) at whichever role applies. A monospace family (`--font-mono`) for evidence, URLs, and the diff.
 - **Rules**: `rule` for borders and dividers.
+
+### Typography
+
+Two families, each with a job only the other cannot do. `--font-sans` (Inter Variable, self-hosted, Latin subset, weight axis only — no italic, no optical-size tuning anywhere in this product) carries every heading and every line of body copy; `--font-mono` is unchanged, pinned to quoted evidence, URLs, and the diff. Inter ships with a metric-matched `@font-face` fallback over the local system sans (`size-adjust`, `ascent-override`, `descent-override`), so the page does not reflow when the real face finishes downloading.
+
+A role scale replaces what used to be ad hoc `text-sm`/`text-lg`/`font-semibold` combinations with no logic behind them. Six roles, each a size and a weight a reader can tell apart without reading the words:
+
+| Role | Used for | Size | Weight | Line height |
+| --- | --- | --- | --- | --- |
+| Page title | A page's own `<h1>`, and a score header's headline number | 1.75rem | 700 | 1.2 |
+| Section heading | A section, a card, a fieldset, or a pane's own name (`<h2>`/`<h3>`/`<legend>`) | 1.125rem | 600 | 1.35 |
+| Body | Prose a reader reads start to end: a page's subtitle, a card's description, a form's own explanation | 1rem | 400 | 1.6, capped at a 70ch measure |
+| Label | A control's or a column's own name, not its data: a field label, a table header, a score tile's caption | 0.8125rem | 500 | 1.35 |
+| Metadata | Counts, statuses, and dense table or list rows | 0.75–0.875rem (`text-xs`/`text-sm`) | 400 | Tailwind's default | 
+| Monospace evidence | Quoted evidence, URLs, the diff | `text-sm`/`text-xs`, `--font-mono` | 400 | Tailwind's default |
+
+A role class (`text-title`, `text-heading`, `text-body`, `text-label`) sets size, weight, and line height only — never colour, so a heading still carries severity, grade, or site-accent colour from its own call site. Metadata and the monospace role are not new classes: they are the existing `text-muted`/`text-sm`/`text-xs`/`font-mono` combinations, named here rather than replaced, because nothing about their look was wrong.
+
+**Decision: body moved to 16px, dense rows did not.** `typeset`'s usual 16px body floor collides with this product's first principle, "Density over decoration" — a findings list a hundred rows long has to stay small to stay scannable. So prose and descriptive copy (a page's subtitle, a tool card's description, a form's own explanation) moved to the body role's 16px; a finding's title, evidence, and suggestion, a table row, a badge, a filter link, and a status message stayed at their existing size. The split is by what the text is, not by where it sits: a findings list and a form intro can be inches apart on the same page and still take opposite sides of this line.
+
+Numerals in the score tiles (`ScoreHeader`, `AuditScoreHeader`) and the measurement tables (`MeasurementTable`, `AspectBreakdown`, `PairTable`) carry `tabular-nums`, so a column of figures lines up.
 
 ### Sites and the diff
 
@@ -56,6 +77,8 @@ An icon here never carries information on its own. Each one sits beside the name
 ### Theme
 
 The theme follows the system: `:root { color-scheme: light dark; }` and each colour is a `light-dark()` pair. There is no override control. A reader who wants a fixed theme sets it in the operating system.
+
+Two browser defaults are themed rather than left as an unexamined default: a reader's own text selection (`::selection`, `ink` on `page`) and the underline offset on every link and diff segment that carries the `underline` utility. Both reuse existing tokens; neither adds a colour.
 
 **Prettier playground screens reuse the existing token set.** The two panes and the options fieldsets use `sunken` surface and `font-mono` text from the existing catalogue, the same as the comparison tool's evidence blocks. No new token was added for this tool.
 

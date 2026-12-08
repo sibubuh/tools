@@ -33,7 +33,7 @@ export function SecurityMatrix({
         <>
             <table className="w-full table-fixed text-left text-sm">
                 <caption className="sr-only">Security checks by site</caption>
-                <thead className="text-xs uppercase tracking-wide text-muted">
+                <thead className="text-label uppercase tracking-wide text-muted">
                     <tr>
                         <th scope="col" className="w-1/2 py-2 font-semibold">
                             Check

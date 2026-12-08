@@ -58,8 +58,8 @@ export function ScanForm() {
     return (
         <form onSubmit={onSubmit} noValidate className="mx-auto flex max-w-xl flex-col gap-6 p-6">
             <header>
-                <h1 className="text-2xl font-semibold text-ink">Compare two WordPress sites</h1>
-                <p className="mt-1 text-sm text-muted">
+                <h1 className="text-title text-ink">Compare two WordPress sites</h1>
+                <p className="text-body mt-1 text-muted">
                     Read one site and another, and report what differs, what is broken, and what is
                     exposed.
                 </p>
@@ -69,8 +69,8 @@ export function ScanForm() {
             <SiteFieldset label="Site B" value={siteB} onChange={setSiteB} />
 
             <fieldset className="flex flex-col gap-3">
-                <legend className="text-sm font-semibold text-ink">How to read</legend>
-                <label className="flex flex-col gap-1 text-sm text-ink">
+                <legend className="text-heading text-ink">How to read</legend>
+                <label className="text-label flex flex-col gap-1 text-ink">
                     Pair pages by
                     <select
                         className="rounded border border-rule bg-card p-2"
@@ -81,7 +81,7 @@ export function ScanForm() {
                         <option value="fuzzy">Title (two different sites)</option>
                     </select>
                 </label>
-                <label className="flex flex-col gap-1 text-sm text-ink">
+                <label className="text-label flex flex-col gap-1 text-ink">
                     Inventory source
                     <select
                         className="rounded border border-rule bg-card p-2"
@@ -93,7 +93,7 @@ export function ScanForm() {
                         <option value="sitemap">Sitemap only</option>
                     </select>
                 </label>
-                <label className="flex flex-col gap-1 text-sm text-ink">
+                <label className="text-label flex flex-col gap-1 text-ink">
                     Pages per site (1 to 200)
                     <input
                         type="number"
@@ -106,7 +106,7 @@ export function ScanForm() {
                 </label>
             </fieldset>
 
-            <label className="flex gap-3 rounded border border-rule bg-card p-3 text-sm text-ink">
+            <label className="text-body flex gap-3 rounded border border-rule bg-card p-3 text-ink">
                 <input
                     type="checkbox"
                     className="mt-1"
@@ -154,7 +154,7 @@ function SiteFieldset({
 }) {
     return (
         <fieldset className="flex flex-col gap-2 rounded border border-rule bg-card p-4">
-            <legend className="px-1 text-sm font-semibold text-ink">{label}</legend>
+            <legend className="text-heading px-1 text-ink">{label}</legend>
             <select
                 aria-label={`${label}: how to read it`}
                 className="rounded border border-rule bg-page p-2 text-sm"
