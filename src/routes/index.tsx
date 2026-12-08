@@ -53,7 +53,8 @@ function ToolIndex() {
             <header>
                 <h1 className="text-2xl font-semibold text-ink">Daily Toolkit</h1>
                 <p className="mt-1 text-sm text-muted">
-                   a few tools to help my daily work with WordPress, Prettier, and web development in general.
+                    a few tools to help my daily work with WordPress, Prettier, and web development
+                    in general.
                 </p>
             </header>
 
