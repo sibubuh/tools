@@ -8,7 +8,7 @@ web
 
 ## What sibubuh-tools is
 
-A suite of tools for the person who looks after a WordPress site: two that read a site and tell you what is worth fixing, and two that work on a snippet of code.
+A suite of tools for the person who looks after a WordPress site: two that read a site and tell you what is worth fixing, two that work on a snippet of code, and one that shrinks an image.
 
 **Compare two sites** (built). You give it two addresses. It reads what each site publishes, compares them page by page, and produces one list of problems: content that drifted, URLs that will cost you traffic, typos, SEO gaps, and security settings that are missing. Every item on the list says where the problem is, quotes the evidence, and names the fix.
 
@@ -17,6 +17,8 @@ A suite of tools for the person who looks after a WordPress site: two that read 
 **Format code** (built). You paste source and pick a language. It runs Prettier over it in your browser and shows the result beside what you typed, with every one of Prettier's options there to turn. The code never reaches a server.
 
 **Minify code** (built). You paste CSS or JavaScript and pick a language. It shrinks it in your browser and shows how many bytes that saved, raw and gzipped, beside what you typed. The code never reaches a server.
+
+**Convert images** (built). You drop in one or more images and pick a quality. It converts each to WebP in your browser and shows how many bytes that saved beside what you dropped in. The image never reaches a server.
 
 ## Who it is for
 
@@ -55,7 +57,7 @@ therefore about what was actually seen.
 ## Operating Context
 
 The suite is a hosted web app at `tools.bukhori.workers.dev`, and the same app runs locally. There is
-no account, no sign-in, and no history: a visitor arrives at an index of four tools and uses one.
+no account, no sign-in, and no history: a visitor arrives at an index of five tools and uses one.
 
 A scan or an audit is a snapshot the user asks for. Its result is held for one hour and then gone;
 what survives is the Markdown or JSON the user downloads, which is the artefact that travels into a

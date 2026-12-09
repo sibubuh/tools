@@ -1,6 +1,6 @@
 # Architecture
 
-updated: 2026-12-08T13:45:00+07:00
+updated: 2026-12-09T11:40:00+07:00
 
 Decision records, approved deviations, and pending decisions. A behaviour change lands its record here in the same commit (`rules.md`, "Where a fact lives"). A record says what was decided, when, by whom, what it costs, and what was rejected.
 
@@ -850,6 +850,64 @@ own dependencies carries, so it hits in multiple server chunks that contain no e
   `noExternal: true` (`vite.config.ts`), so the release pipeline would have to ship
   `@esbuild/linux-x64` separately and set `ESBUILD_BINARY_PATH`, a packaging cost with no safety
   benefit over the client-side choice.
+
+## Decision: `/webp` converts on the browser's own canvas, not a WASM encoder and not the server (owner, 2026-12-09)
+
+### Context
+
+`/prettier` and `/minify` already proved the shape: a client-side code tool with no server function
+and no store, so the network boundary (`rules.md`) does not apply to it, because the tool makes no
+request to a scanned site. The owner asked for a third such tool, converting a dropped image to
+WebP, and the same question came up again: run the engine in the visitor's browser, on a WASM
+encoder shipped as a new dependency, or on the server, where a native image library could run.
+
+### Decision
+
+The engine is the platform alone: `createImageBitmap(file, { imageOrientation: 'from-image' })` →
+`<canvas>` → `canvas.toBlob(resolve, 'image/webp', quality / 100)` (`src/lib/webp/convert.ts`). Zero
+new dependencies and zero extra bytes downloaded; the "nothing is uploaded" promise `/prettier` and
+`/minify` already make holds here by construction, since no library is shipped to make it true.
+
+What the canvas costs is recorded as the accepted price, not an oversight:
+
+- **Lossy only.** `canvas.toBlob` has no WebP lossless mode; `quality` only ever controls a lossy
+  encode.
+- **EXIF is dropped.** The canvas carries pixels, not metadata. `imageOrientation: 'from-image'`
+  bakes a phone photo's orientation into the decoded pixels before the metadata that described it is
+  discarded, but nothing else in EXIF survives the trip.
+- **An animated GIF converts its first frame only.** `createImageBitmap` reads one frame from an
+  animated source; nothing this tool calls reads the rest.
+
+`@jsquash/webp`, a WebAssembly build of libwebp, buys all three back — true lossless, EXIF
+preservation, animated WebP out — for a new dependency measured at roughly 300 KB, shipped to every
+visitor the way `esbuild-wasm` ships to `/minify`. The owner chose not to pay it for a tool whose
+whole job is shrinking an image before it goes into a WordPress post, a case lossy compression
+already serves.
+
+### Consequences
+
+- `docs/webp.md` states the three limits above plainly, in its own "What the converter cannot do"
+  section, plus a fourth the tool never attempted (no resizing), rather than a visitor discovering
+  any of them by comparing file sizes.
+- The tool has no state to lose across a server restart, the same property `/prettier` and
+  `/minify` already have; `issue-00005`'s store gap does not reach it.
+- `tests/repo.test.ts`'s `fetch(` pin on `src/server/http.ts` holds unchanged: `/webp` makes no
+  request to a scanned site, because it scans nothing.
+- `src/lib/webp/convert.ts` carries no unit test: `createImageBitmap` and `<canvas>` do not exist in
+  this project's `node`-environment unit tests, so a live run is the only proof (`AGENTS.md`,
+  "Validation").
+
+### Rejected alternatives
+
+- **`@jsquash/webp`.** Buys back WebP lossless, EXIF preservation, and animated WebP, at the cost of
+  a new ~300 KB dependency every visitor downloads, for a tool whose job the canvas already does at
+  lossy quality. The owner chose not to pay it.
+- **A server-side encoder** (a native image library run from a server function). It would send the
+  visitor's image to the server, breaking the "nothing is uploaded" promise `/prettier` and
+  `/minify` already make and that this tool inherits; it would also need a native binary shipped
+  through the server build, the same packaging cost `esbuild`'s own binary does not survive
+  `noExternal: true` (`vite.config.ts`), which `/minify`'s own decision record turned down for the
+  identical reason.
 
 ## Pending decisions
 

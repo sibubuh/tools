@@ -1,7 +1,7 @@
 ---
-status: in-progress
+status: done
 created: 2026-12-09T09:20:50+07:00
-updated: 2026-12-09T10:30:41+07:00
+updated: 2026-12-09T11:40:00+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -200,9 +200,9 @@ resizing.
 | `webpNameOf` over a plain name, no extension, a dotfile, a double extension, an already-`.webp` name | `tests/webpFiles.test.ts` | done |
 | `clampQuality` over the ends, a fraction, and `NaN` | `tests/webpQuality.test.ts` | done |
 | `/webp` has a component | `tests/home.test.ts` | done |
-| Live: three files convert, transparency survives, quality moves the figures, downloads save | `run` skill, phase 2 | n/a until phase 2 |
-| Live: a dropped PDF is listed with its reason and does not stop the rest | `run` skill, phase 2 | n/a until phase 2 |
-| Live: twenty files convert and memory settles back afterwards | `run` skill, phase 2 | n/a until phase 2 |
+| Live: three files convert, transparency survives, quality moves the figures, downloads save | `run` skill, phase 2 | done |
+| Live: a dropped PDF is listed with its reason and does not stop the rest | `run` skill, phase 2 | done |
+| Live: twenty files convert and memory settles back afterwards | `run` skill, phase 2 | done |
 | The canvas code is absent from the server build | `pnpm build` + grep, phase 2 | done |
 
 ## Traps to clear
@@ -241,3 +241,25 @@ with what the owner has to decide or check.
 The plan closes when `/webp` converts a batch in a live run, the figures are real, the downloads
 save under the right names, `pnpm verify` is green, and the canvas code is confirmed absent from
 the server build. It then moves unchanged to `.agents/docs/archive/`.
+
+**Close review (phase 3, 2026-12-09):**
+
+- `/webp` converts a batch in a live run — **met**: three files (a transparent PNG, a JPEG, a GIF)
+  converted, 430 KB → 41 KB at the default quality; twenty 1600×900 PNGs (45.1 MB) converted in 2.0
+  seconds, 20 of 20, console clean.
+- The figures are real — **met**: the output's magic bytes are `RIFF`/`WEBP`, not merely the blob's
+  claimed type; transparency survived (a transparent corner stayed alpha 0, the opaque centre
+  stayed 255); quality 15 moved the same three files to 26 KB total.
+- The downloads save under the right names — **met for a single download**; **not proven for
+  `downloadAll`**. The live run used headless Chrome with `Page.setDownloadBehavior: allow`, which
+  bypasses the multi-download permission prompt a real browser shows before letting a page save
+  several files without a click per file. `downloadAll` firing `saveBlob` in a synchronous loop has
+  never been exercised against that prompt. Filed as `issue-00008` rather than closed quietly,
+  since it outlives this turn and needs a real, non-headless run to settle.
+- `pnpm verify` is green — confirmed at this phase's own gate.
+- The canvas code is confirmed absent from the server build — **met**, at phase 2's own gate
+  (`grep -rn "createImageBitmap(" dist/server/` finding nothing).
+
+One animated-GIF limit (`docs/webp.md`, "An animated GIF converts its first frame only") is stated
+as established `createImageBitmap` behaviour, not as something this plan's live run observed: no
+animated GIF was part of the three- or twenty-file runs above.
