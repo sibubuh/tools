@@ -11,7 +11,8 @@ import type { MinifyLanguageId } from '../lib/minify/languages'
 import { DEFAULT_MINIFY_VALUES, minifyDefaultLabel, minifyOptionsFor } from '../lib/minify/options'
 import type { MinifyOption, MinifyOptionGroup, MinifyOptionValues } from '../lib/minify/options'
 import { decodeMinifyShare, encodeMinifyShare } from '../lib/minify/share'
-import { byteLength, gzipLength, savingPercent } from '../lib/minify/size'
+import { byteLength, gzipLength } from '../lib/minify/size'
+import { savingPercent } from '../lib/size'
 
 const OPTION_GROUPS: MinifyOptionGroup[] = ['minify', 'output']
 

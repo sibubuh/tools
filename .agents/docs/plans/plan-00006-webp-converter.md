@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-09T09:20:50+07:00
-updated: 2026-12-09T09:20:50+07:00
+updated: 2026-12-09T10:04:35+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -13,7 +13,7 @@ phases:
     status: pending
   - id: 1
     title: The domain layer and the conversion
-    status: pending
+    status: committed
   - id: 2
     title: The page
     status: pending
