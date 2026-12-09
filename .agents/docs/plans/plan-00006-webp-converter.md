@@ -19,7 +19,7 @@ phases:
     status: committed (69c146f)
   - id: 3
     title: Docs and the ledger
-    status: pending
+    status: committed (d7e8a26)
 ---
 
 # Plan 00006: convert images to WebP at `/webp`
