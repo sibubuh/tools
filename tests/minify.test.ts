@@ -7,8 +7,9 @@ import * as esbuild from 'esbuild-wasm'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MINIFY_LANGUAGES, minifySampleOf } from '../src/lib/minify/languages'
 import { DEFAULT_MINIFY_VALUES } from '../src/lib/minify/options'
-import { byteLength, savingPercent } from '../src/lib/minify/size'
+import { byteLength } from '../src/lib/minify/size'
 import { toTransformOptions } from '../src/lib/minify/transform'
+import { savingPercent } from '../src/lib/size'
 
 /** The saving the page's own size bar would report for this output, in whole percent. */
 function savingOn(languageId: 'css' | 'javascript', output: string): number {

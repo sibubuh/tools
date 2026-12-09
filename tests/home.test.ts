@@ -6,6 +6,7 @@ import { Route as AuditIndexRoute } from '../src/routes/audit.index'
 import { Route as AuditIdRoute } from '../src/routes/audit.$auditId'
 import { Route as PrettierRoute } from '../src/routes/prettier'
 import { Route as MinifyRoute } from '../src/routes/minify'
+import { Route as WebpRoute } from '../src/routes/webp'
 
 describe('home route', () => {
     it('declares a component for the index route', () => {
@@ -42,6 +43,12 @@ describe('prettier route', () => {
 describe('minify route', () => {
     it('declares a component for the minifier route', () => {
         expect(MinifyRoute.options.component).toBeDefined()
+    })
+})
+
+describe('webp route', () => {
+    it('declares a component for the webp converter route', () => {
+        expect(WebpRoute.options.component).toBeDefined()
     })
 })
 

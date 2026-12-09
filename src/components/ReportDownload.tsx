@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { saveBlob } from '../lib/download'
 
 type Format = 'md' | 'json'
 type Report = { filename: string; type: string; body: string }
@@ -30,12 +31,7 @@ export function ReportDownload({
                 setFailed(true)
                 return
             }
-            const url = URL.createObjectURL(new Blob([report.body], { type: report.type }))
-            const link = document.createElement('a')
-            link.href = url
-            link.download = report.filename
-            link.click()
-            setTimeout(() => URL.revokeObjectURL(url), 1000)
+            saveBlob(new Blob([report.body], { type: report.type }), report.filename)
         } catch {
             setFailed(true)
         } finally {
