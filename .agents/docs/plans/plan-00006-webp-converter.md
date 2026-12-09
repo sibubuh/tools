@@ -10,10 +10,10 @@ references:
 phases:
   - id: 0
     title: File the plan
-    status: pending
+    status: committed (49ab2b3)
   - id: 1
     title: The domain layer and the conversion
-    status: committed
+    status: committed (cf75434)
   - id: 2
     title: The page
     status: pending
