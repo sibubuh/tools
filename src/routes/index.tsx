@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { Braces, Gauge, GitCompareArrows, Minimize2, Search } from 'lucide-react'
+import { Braces, Gauge, GitCompareArrows, ImageDown, Minimize2, Search } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -8,7 +8,7 @@ export const Route = createFileRoute('/')({
 })
 
 type Tool = {
-    to: '/compare' | '/audit' | '/prettier' | '/minify'
+    to: '/compare' | '/audit' | '/prettier' | '/minify' | '/webp'
     icon: LucideIcon
     name: string
     description: string
@@ -60,6 +60,15 @@ export const TOOLS: Tool[] = [
             'Paste CSS or JavaScript and squeeze it, with the bytes you saved counted raw and gzipped. Runs entirely in your browser.',
         takes: 'Pasted CSS or JavaScript',
         gives: 'Minified source, and the bytes it saved',
+    },
+    {
+        to: '/webp',
+        icon: ImageDown,
+        name: 'WebP converter',
+        description:
+            'Converts images to WebP and shows what each one saved. Runs entirely in your browser.',
+        takes: 'PNG, JPEG, GIF, BMP, or AVIF files',
+        gives: 'WebP files, and the bytes you saved',
     },
 ]
 

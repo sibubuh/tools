@@ -168,8 +168,11 @@ and `filterTools` picks it up with no change. Icon `ImageDown` from `lucide-reac
 present in 1.88.0 and imported by name so only that glyph ships. The grid stays
 `sm:grid-cols-2 lg:grid-cols-3`; five cards fill it better than four did.
 
-- Validation: `pnpm verify`, a live run, and `grep -rl "createImageBitmap" dist/server/` finding
-  nothing.
+- Validation: `pnpm verify`, a live run, and `grep -rn "createImageBitmap(" dist/server/` finding
+  nothing. The call shape, not the bare word: `src/lib/webp/files.ts`'s own doc comment names
+  `createImageBitmap` in prose to explain why SVG is excluded, and that comment legitimately ships
+  in the server bundle since `files.ts` is pure. Matching the call is what actually proves the
+  canvas engine itself is absent.
 - Commit: `feat(webp): add the WebP converter page`
 
 ### Phase 3 — Docs and the ledger
@@ -190,17 +193,17 @@ resizing.
 
 | Case | Where | Status |
 | --- | --- | --- |
-| `formatBytes` across 999 B, 1 KB, 1023 KB, 1 MB, and the rounding between | `tests/size.test.ts` | pending |
-| `savingPercent` including `before === 0` and a result that grew | `tests/size.test.ts` | pending |
-| `rejectionFor` accepts each catalogue type | `tests/webpFiles.test.ts` | pending |
-| `rejectionFor` rejects a PDF, an SVG, and a file over the cap, naming the file | `tests/webpFiles.test.ts` | pending |
-| `webpNameOf` over a plain name, no extension, a dotfile, a double extension, an already-`.webp` name | `tests/webpFiles.test.ts` | pending |
-| `clampQuality` over the ends, a fraction, and `NaN` | `tests/webpQuality.test.ts` | pending |
-| `/webp` has a component | `tests/home.test.ts` | pending |
+| `formatBytes` across 999 B, 1 KB, 1023 KB, 1 MB, and the rounding between | `tests/size.test.ts` | done |
+| `savingPercent` including `before === 0` and a result that grew | `tests/size.test.ts` | done |
+| `rejectionFor` accepts each catalogue type | `tests/webpFiles.test.ts` | done |
+| `rejectionFor` rejects a PDF, an SVG, and a file over the cap, naming the file | `tests/webpFiles.test.ts` | done |
+| `webpNameOf` over a plain name, no extension, a dotfile, a double extension, an already-`.webp` name | `tests/webpFiles.test.ts` | done |
+| `clampQuality` over the ends, a fraction, and `NaN` | `tests/webpQuality.test.ts` | done |
+| `/webp` has a component | `tests/home.test.ts` | done |
 | Live: three files convert, transparency survives, quality moves the figures, downloads save | `run` skill, phase 2 | n/a until phase 2 |
 | Live: a dropped PDF is listed with its reason and does not stop the rest | `run` skill, phase 2 | n/a until phase 2 |
 | Live: twenty files convert and memory settles back afterwards | `run` skill, phase 2 | n/a until phase 2 |
-| The canvas code is absent from the server build | `pnpm build` + grep, phase 2 | pending |
+| The canvas code is absent from the server build | `pnpm build` + grep, phase 2 | done |
 
 ## Traps to clear
 
