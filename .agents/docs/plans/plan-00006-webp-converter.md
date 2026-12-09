@@ -1,7 +1,7 @@
 ---
 status: in-progress
 created: 2026-12-09T09:20:50+07:00
-updated: 2026-12-09T10:04:35+07:00
+updated: 2026-12-09T10:30:41+07:00
 references:
   - .agents/docs/architecture.md
   - .agents/docs/rules.md
@@ -16,7 +16,7 @@ phases:
     status: committed (cf75434)
   - id: 2
     title: The page
-    status: pending
+    status: committed (69c146f)
   - id: 3
     title: Docs and the ledger
     status: pending
