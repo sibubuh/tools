@@ -49,7 +49,10 @@ export function ExpiredDialog({ subject }: { subject: 'audit' | 'scan' }) {
             ref={dialogRef}
             aria-labelledby="expired-heading"
             onClose={() => navigate({ to: '/' })}
-            className="rounded border border-rule bg-card p-6 text-ink backdrop:bg-ink/40"
+            // `m-auto` is what centres it: a modal dialog is centred by the browser's own
+            // `margin: auto`, which Tailwind's preflight resets to `0` and would otherwise leave
+            // the dialog pinned to the top-left corner of the viewport.
+            className="m-auto max-w-[min(28rem,calc(100vw-2rem))] rounded border border-rule bg-card p-6 text-ink backdrop:bg-ink/40"
         >
             <div className="flex flex-col gap-3">
                 <h2 id="expired-heading" className="text-heading">
