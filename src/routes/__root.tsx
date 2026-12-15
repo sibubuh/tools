@@ -2,6 +2,7 @@ import { HeadContent, Link, Outlet, Scripts, createRootRoute } from '@tanstack/r
 import type { ReactNode } from 'react'
 import { SiteFooter } from '../components/SiteFooter'
 import { ThemeToggle } from '../components/ThemeToggle'
+import iconUrl from '../icon.webp?url'
 import appCss from '../styles.css?url'
 
 // Runs before first paint through the route's own head().scripts, so a reader who picked a theme
@@ -18,7 +19,11 @@ export const Route = createRootRoute({
             { name: 'viewport', content: 'width=device-width, initial-scale=1' },
             { title: 'sibubuh Toolkit' },
         ],
-        links: [{ rel: 'stylesheet', href: appCss }],
+        links: [
+            { rel: 'stylesheet', href: appCss },
+            // `type` saves a browser that cannot decode WebP from fetching the file to find out.
+            { rel: 'icon', type: 'image/webp', href: iconUrl },
+        ],
         scripts: [{ children: THEME_SCRIPT }],
     }),
     shellComponent: RootDocument,
@@ -58,7 +63,7 @@ function SiteNav() {
                     aria-label="sibubuh Toolkit — home"
                     className="rounded font-sans text-xl font-semibold tracking-tight text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                    SIBUBUH<span className="text-primary">.</span>
+                    SIBUBUH <span className="text-primary">Toolkit.</span>
                 </Link>
                 <ThemeToggle />
             </div>

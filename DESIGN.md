@@ -79,6 +79,8 @@ The site audit's letter grade needs its own token: the severity set above is pin
 
 One set, `lucide-react`, at one stroke (2) and two sizes: 20px on the tool index cards, where an icon has to be told apart in peripheral vision across three choices, and 16px on every other control that carries one — the theme toggle's `Sun`/`Moon`, the tool index's `Search`, and the footer's `ArrowUpRight`. A report page carries none: it is text and evidence, and an icon beside a finding would compete with the severity badge, which is the one glyph on a report page that carries meaning.
 
+The favicon is the exception to the one set: it is the product's own mark rather than a `lucide-react` glyph, and it is the only icon that appears outside the page.
+
 An icon here never carries information on its own. Each one sits beside the name or control it belongs to and is `aria-hidden`, so a reader who cannot see it loses nothing.
 
 ### Theme
