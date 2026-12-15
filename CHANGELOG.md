@@ -32,6 +32,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - A light/dark theme toggle, remembered across visits; the system theme stays the default until a reader picks one, and the pick applies before the page's first paint so there is no flash of the other theme.
 - A search field on the tool index that filters the tools live by name, description, takes, and gives, with a count of what is showing.
 - A one-line footer on every page: the "SIBUBUH." wordmark and a link to bubuh.id.
+- A favicon, so a tab holding one of these tools carries the product's own mark instead of the browser's blank default.
 
 ### Fixed
 
