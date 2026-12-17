@@ -1,9 +1,16 @@
 import { z } from 'zod'
+import { MINIFY_LANGUAGES } from '../lib/minify/languages'
+import type { MinifyLanguageId } from '../lib/minify/languages'
+import { minifySource } from '../lib/minify/minify'
+import type { MinifyOptionValues } from '../lib/minify/options'
+import { DEFAULT_MINIFY_VALUES, minifyOptionsFor } from '../lib/minify/options'
+import { byteLength, gzipLength } from '../lib/minify/size'
 import { formatSource } from '../lib/prettier/format'
 import type { LanguageId } from '../lib/prettier/languages'
 import { LANGUAGES } from '../lib/prettier/languages'
 import type { OptionValues } from '../lib/prettier/options'
 import { DEFAULT_OPTION_VALUES, optionsFor } from '../lib/prettier/options'
+import { formatBytes, savingPercent } from '../lib/size'
 import type { ToolEntry } from './stdio'
 
 const LANGUAGE_IDS = LANGUAGES.map((language) => language.id) as [LanguageId, ...LanguageId[]]
@@ -37,6 +44,50 @@ async function formatCode(args: z.infer<typeof formatCodeInput>): Promise<string
     return outcome.code
 }
 
+const MINIFY_LANGUAGE_IDS = MINIFY_LANGUAGES.map((language) => language.id) as [
+    MinifyLanguageId,
+    ...MinifyLanguageId[],
+]
+
+const minifyCodeInput = z.object({
+    source: z.string().min(1),
+    language: z.enum(MINIFY_LANGUAGE_IDS),
+    options: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
+})
+
+// The same filtering `valuesFor` does for the formatter: an option the CSS transform ignores, or a
+// key no option owns, never reaches esbuild.
+function minifyValuesFor(
+    language: MinifyLanguageId,
+    given: Record<string, unknown> | undefined,
+): MinifyOptionValues {
+    const values: MinifyOptionValues = { ...DEFAULT_MINIFY_VALUES }
+    if (!given) return values
+    for (const option of minifyOptionsFor(language)) {
+        const value = given[option.key]
+        if (value !== undefined) values[option.key] = value as MinifyOptionValues[typeof option.key]
+    }
+    return values
+}
+
+async function minifyCode(args: z.infer<typeof minifyCodeInput>): Promise<string> {
+    const outcome = await minifySource(
+        args.source,
+        args.language,
+        minifyValuesFor(args.language, args.options),
+    )
+    if (!outcome.ok) throw new Error(outcome.message)
+
+    // The size line the playground shows beside the output: minified code alone gives a caller no
+    // way to tell a real saving from a rounding error.
+    const before = byteLength(args.source)
+    const after = byteLength(outcome.code)
+    const gzipped = await gzipLength(outcome.code)
+    const saving = `${formatBytes(before)} → ${formatBytes(after)} (${savingPercent(before, after)}% smaller)`
+    const gzip = gzipped === null ? '' : `, ${formatBytes(gzipped)} gzipped`
+    return `${outcome.code.trimEnd()}\n\n${saving}${gzip}`
+}
+
 /**
  * The tools this server reports to `tools/list` and dispatches from `tools/call`.
  *
@@ -49,5 +100,12 @@ export const TOOLS: ToolEntry[] = [
             'Formats source code with Prettier, in any language the /prettier playground supports, applying only the options that language honours.',
         input: formatCodeInput,
         run: formatCode,
+    },
+    {
+        name: 'minify_code',
+        description:
+            'Minifies a CSS or JavaScript snippet with esbuild, reporting the byte count before and after and the gzipped size.',
+        input: minifyCodeInput,
+        run: minifyCode,
     },
 ]

@@ -42,14 +42,14 @@ Requires Node 22 and pnpm 10.
 
 ## Use it from Claude Code
 
-The formatter is also reachable as an MCP tool, over stdio, from Claude Code or any other MCP client:
+The code tools are also reachable over MCP, on stdio, from Claude Code or any other MCP client:
 
 ```sh
 pnpm build:mcp
 claude mcp add sibubuh -s project -- node "$PWD/dist/mcp/server.js"
 ```
 
-`.mcp.json` at the repository root already names the server, so a project-scoped install needs nothing more. `/mcp` lists it once added, and it offers one tool today: `format_code`, the same formatter `/prettier` runs. It works on your own machine and sends nothing anywhere.
+`.mcp.json` at the repository root already names the server, so a project-scoped install needs nothing more. `/mcp` lists it once added. It offers two tools today — `format_code` and `minify_code`, the same formatter and minifier `/prettier` and `/minify` run. Both work on your own machine and send nothing anywhere.
 
 ## Deployment
 

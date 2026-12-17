@@ -61,7 +61,10 @@ describe('the MCP stdio dispatcher', () => {
         send({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
         await vi.waitFor(() => expect(messages()).toHaveLength(1))
         const { tools } = messages()[0].result
-        expect(tools.map((tool: { name: string }) => tool.name)).toEqual(['format_code'])
+        expect(tools.map((tool: { name: string }) => tool.name)).toEqual([
+            'format_code',
+            'minify_code',
+        ])
         expect(tools[0].inputSchema.type).toBe('object')
         expect([...tools[0].inputSchema.required].sort()).toEqual(['language', 'source'])
     })
@@ -94,6 +97,28 @@ describe('the MCP stdio dispatcher', () => {
         const { result } = messages()[0]
         expect(result.isError).toBeUndefined()
         expect(result.content[0].text.trim()).toBe(`const spell = { name: 'Lumos', kind: 'charm' }`)
+    })
+
+    it('minifies code through minify_code and reports what it saved', async () => {
+        const { send, messages } = harness()
+        send({
+            jsonrpc: '2.0',
+            id: 9,
+            method: 'tools/call',
+            params: {
+                name: 'minify_code',
+                arguments: {
+                    source: '.cryptex {\n    color: #ff0000;\n    margin: 0px 0px 0px 0px;\n}\n',
+                    language: 'css',
+                },
+            },
+        })
+        await vi.waitFor(() => expect(messages()).toHaveLength(1), { timeout: 10_000 })
+        const { result } = messages()[0]
+        expect(result.isError).toBeUndefined()
+        expect(result.content[0].text).toMatch(
+            /^\.cryptex\{color:red;margin:0\}\n\n\d+ B → \d+ B \(\d+% smaller\), \d+ B gzipped$/,
+        )
     })
 
     it('reports an unknown tool as a failed tool and an unknown method as a protocol error', async () => {

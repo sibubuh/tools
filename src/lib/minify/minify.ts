@@ -18,11 +18,15 @@ let starting: Promise<EsbuildModule> | null = null
 async function loadEsbuild(): Promise<EsbuildModule> {
     if (!starting) {
         starting = (async () => {
-            const [esbuild, { default: wasmURL }] = await Promise.all([
-                import('esbuild-wasm'),
-                import('esbuild-wasm/esbuild.wasm?url'),
-            ])
-            await esbuild.initialize({ wasmURL })
+            const esbuild = await import('esbuild-wasm')
+            // Only the browser build has to be handed the binary's URL. In Node the package drives
+            // the wasm through a child process of its own, where `initialize` is neither needed nor
+            // allowed — and the `?url` specifier below is a bundler's, which Node cannot resolve.
+            // Guarding the import rather than the call is what keeps Node from ever reaching it.
+            if (typeof window !== 'undefined') {
+                const { default: wasmURL } = await import('esbuild-wasm/esbuild.wasm?url')
+                await esbuild.initialize({ wasmURL })
+            }
             return esbuild
         })()
     }
@@ -51,9 +55,9 @@ function describeError(error: unknown): string {
  * Minifies `source` as `languageId` with the panel's values. Never throws: a syntax error or an
  * unknown language id both come back as `{ ok: false, message }`.
  *
- * Browser only. The module is reached through a dynamic `import()` behind `import.meta.env.SSR`
- * so the WebAssembly binary stays out of the server build, which inlines every dependency it can
- * see.
+ * Runs in the browser and in Node, on the entry `esbuild-wasm` picks for each. The module is
+ * reached through a dynamic `import()` so the WebAssembly binary stays out of the app's server
+ * build, which inlines every dependency it can see.
  *
  * @since 0.2.0
  */
