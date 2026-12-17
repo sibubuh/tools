@@ -19,7 +19,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 - Five categories of findings: content, links, typos, SEO, and security, each with its evidence quoted and a suggested fix.
 - A result page with a score header, the two sites, the matched pages with a word diff, a security matrix, and filters for category and severity.
 - Download a scan's findings as Markdown or JSON.
-- Documentation for each category, in `docs/`.
+- Documentation for each category, in `docs/`, and a page for calling the tools from an agent over MCP: what each tool takes, the limits that bind the two that read a site, why neither belongs on a permission allowlist, and what the MCP surface deliberately does not offer.
 - A site audit (`/audit`) for one page, scored across six categories (security, performance, SEO, DNS lookup, SSL, and domain expiration); the performance category measures server response time, weight, delivery, and images within a fixed request budget, and reports findings for each.
 - An overall audit score, 0 to 100 with a letter grade, weighted across the categories that could be measured; an unmeasured category is left out of the total rather than scored as zero or full marks.
 - Download a site audit's findings as Markdown or JSON.
@@ -37,6 +37,8 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- The audit and compare pages work again when the app is run from source. Adding the MCP server put the code that reads a site within reach of the browser, where the parts of it that resolve DNS and read certificates cannot run at all; the page stopped responding to anything, so the audit button appeared to do nothing and the theme toggle sat blank. The published site was never affected.
+- Submitting the audit or the scan form before the page has finished loading no longer throws the form away. Until then the browser handled the submit itself, which reloaded the same page with an empty query string and lost the address that had just been typed, with nothing on screen to say why. The button now waits for the page to be ready before it can be pressed.
 - A site audit no longer fails outright when its TLS handshake or its DNS lookup cannot even start (an option a runtime's `node:tls` or `node:dns` shim does not support); the SSL or DNS category is left out of the report instead, the way an unreachable one already was.
 
 ### Security

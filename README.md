@@ -55,6 +55,8 @@ Four tools. `format_code` and `minify_code` are the same formatter and minifier 
 
 Those last two need a word of care. The web forms ask a person to tick a box confirming they are authorized to scan the site; over MCP that box becomes a field an agent fills in, which is a weaker thing. Leave `audit_site` and `compare_sites` off your permission allowlist, so every call stops and asks you first. Scan only sites you are authorized to scan.
 
+Each tool's inputs, the limits that bind it, and what it will not do are in [Using the tools from Claude Code](docs/mcp.md).
+
 ## Deployment
 
 The app deploys to Cloudflare Workers:

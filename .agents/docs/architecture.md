@@ -955,6 +955,30 @@ The result still passes through `holdAudit`/`holdScan`, and the returned text le
 
 - **An id plus a `get_audit`/`get_scan` follow-up, mirroring the routes.** The split exists because a browser *navigates* between the form and the result page. MCP has no navigation, so the second tool buys a client nothing and costs it a round trip, a tool slot in every listing, and a way to hold an id that has since expired.
 
+## Decision: a module that defines a server function exports nothing else (2026-12-17)
+
+### Context
+
+Giving the MCP server the web app's own runners looked free: `audit` and `scanSites` already existed, already went through the one fetcher, and already carried every network rule. Exporting them where they sat — `src/server/audit/run.ts` and `src/server/scan.ts` — reused them without a wrapper layer, and the suite stayed green through all of it.
+
+It was not free. A page that calls a server function imports the module that defines it, so the bundler builds the browser a copy of that module with each handler body replaced by an RPC stub and the rest dead-code eliminated. A runner exported beside its server function is not dead: the export has to survive, and so does every import it needs. `audit` reaches the resolver and the TLS layer, `scanSites` reaches the resolver through the fetcher, and Node's own modules behind those are stubs in a browser that throw on property access. The throw happened while the client entry was still evaluating, so React never hydrated — on every page, not only `/audit`. The symptom was a form that looked ordinary and, when submitted, reloaded the same path with a bare `?`: the browser handling a submit no listener was attached to, discarding what had been typed. Production hid it, because Rollup's tree-shaking is thorough enough to drop the runner from the real build; only the dev server, which does not tree-shake across modules, ever showed it.
+
+### Decision
+
+A module that defines a server function exports its server functions and the types the pages read, and nothing more. Work a second surface needs lives in its own module, reached from inside a handler: `src/server/audit/audit.ts` and `src/server/scanSites.ts`. The one live reference is then inside a body the client never receives, and the import goes with it.
+
+`tests/repo.test.ts` holds this as a tree-wide rule rather than a convention, since nothing about the mistake is visible in a type error, a lint, or a passing unit suite.
+
+### Alternatives
+
+- **Keep the export and accept it.** Rejected: it was already broken in dev, which is where the tool is developed, and it rests on a bundler's tree-shaking being thorough enough — an invariant nothing checks and a dependency bump can change.
+- **Have the MCP server hold its own copy of each runner.** Rejected for the reason the MCP decision record gives: two copies of the audit drift, and the copy that drifts is the one no form exercises.
+- **Mark the server modules server-only so the client never loads them.** Not available: the pages have to import these modules, since that is where the RPC stubs live.
+
+### Consequences
+
+One more module per surface, and an import hop from `run.ts` to `audit.ts`. In exchange, what reaches the browser is decided by a rule a test enforces, rather than by how well a bundler happens to eliminate dead code.
+
 ## Pending decisions
 
 - **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.

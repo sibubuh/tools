@@ -1,29 +1,25 @@
 // The scan's server functions: run a scan, read a held scan, read one pair's diff. Each validates
 // its input with zod as its first step; a server function is a public endpoint whatever the form
 // does. The authorization is refused here, in the
-// schema, so a request without it never reaches the network.
+// schema, so a request without it never reaches the network. The scan itself lives in
+// `scanSites.ts`, reached only from inside a handler: a module that defines a server function is
+// loaded by the browser too, so anything it exports is something the browser must import.
 
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import type { PagePair } from '../lib/compare'
-import { compare } from '../lib/compare'
 import { type DiffSegment, diffSegments, isOverDiffCap } from '../lib/compare/content'
 import { toJson, toMarkdown } from '../lib/report'
 import type {
-    Fetcher,
     Finding,
     MatchMode,
     PageRecord,
     ScanError,
-    ScanInput,
     ScanNotice,
-    SiteInput,
     SiteSnapshot,
 } from '../lib/types'
-import { fetchSite } from './fetchSite'
-import { createFetcher } from './http'
+import { scanSites } from './scanSites'
 import { type HeldScan, heldScan, holdScan } from './store'
-import { checkSecurity } from './security'
 import { MAX_WXR_BYTES } from './sources/wxr'
 
 const siteInput = z.discriminatedUnion('kind', [
@@ -146,79 +142,6 @@ export const getReport = createServerFn({ method: 'GET' })
         }
     })
 
-/**
- * A finished scan, as `holdScan` takes it: everything a held scan carries but the id and the time
- * the store stamps on it.
- * @since 0.2.0
- */
-export type Scanned = Omit<HeldScan, 'id' | 'createdAt'>
-
-/**
- * Reads both sites and compares them. Both are read at once, sharing one fetcher, so the six
- * concurrent requests are shared between them as the network rules require. Exported so a second
- * delivery surface runs the same scan the server function does, rather than a copy of it.
- * @since 0.2.0
- */
-export async function scanSites(input: ScanInput): Promise<Scanned> {
-    const fetcher = createFetcher()
-    const options = { maxPages: input.maxPages, source: input.source }
-    const [a, b] = await Promise.all([
-        readSide('a', input.siteA, fetcher, options),
-        readSide('b', input.siteB, fetcher, options),
-    ])
-    const result = compare(a, b, input.match)
-    return {
-        authorizedAt: new Date().toISOString(),
-        match: input.match,
-        source: input.source,
-        maxPages: input.maxPages,
-        a,
-        b,
-        findings: [...result.findings, ...securityOf(a), ...securityOf(b)].sort(byId),
-        pairs: result.pairs,
-    }
-}
-
-// One site failing does not fail the scan: a failure is an error on that site's snapshot, and the
-// other site's findings still come back.
-async function readSide(
-    site: 'a' | 'b',
-    input: SiteInput,
-    fetcher: Fetcher,
-    options: { maxPages: number; source: 'auto' | 'rest' | 'sitemap' },
-): Promise<SiteSnapshot> {
-    try {
-        const snapshot = await fetchSite(fetcher, input, options)
-        if (snapshot.kind !== 'live') return snapshot
-        const security = await checkSecurity(fetcher, snapshot.origin, site)
-        return {
-            ...snapshot,
-            security: security.findings,
-            securityRead: security.read,
-            errors: [...snapshot.errors, ...security.errors],
-        }
-    } catch (error) {
-        const message = error instanceof Error ? error.message : String(error)
-        const errors = [{ url: input.kind === 'url' ? input.origin : '(export)', message }]
-        return input.kind === 'url'
-            ? {
-                  kind: 'live',
-                  origin: input.origin,
-                  source: null,
-                  pages: [],
-                  security: [],
-                  securityRead: false,
-                  errors,
-                  notices: [],
-              }
-            : { kind: 'wxr', siteUrl: null, pages: [], errors, notices: [] }
-    }
-}
-
-function securityOf(snapshot: SiteSnapshot): Finding[] {
-    return snapshot.kind === 'live' ? snapshot.security : []
-}
-
 function viewOf(held: HeldScan): ScanView {
     return {
         id: held.id,
@@ -253,8 +176,4 @@ function siteView(snapshot: SiteSnapshot): SiteView {
               errors: snapshot.errors,
               notices: snapshot.notices,
           }
-}
-
-function byId(x: Finding, y: Finding): number {
-    return x.id < y.id ? -1 : x.id > y.id ? 1 : 0
 }

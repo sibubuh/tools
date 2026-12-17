@@ -69,6 +69,36 @@ describe('the source tree', () => {
         expect(hits.sort()).toEqual(['src/server/dns.ts', 'src/server/http.ts'])
     })
 
+    // The browser loads its own copy of a module that defines a server function, with the handler
+    // bodies replaced by RPC stubs, and keeps whatever that copy still exports — along with every
+    // import that export needs. One runner exported beside its server function is enough to drag
+    // the resolver and the TLS layer into the client, where Node's own modules behind them throw on
+    // first touch and take hydration down with them. Only the server functions and the types the
+    // pages read leave these modules; a runner a second surface needs lives in its own file.
+    it('exports nothing but server functions and types from a module that defines one', () => {
+        const allowed = /^export (type |interface |const \w+ = createServerFn\()/
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('createServerFn('))
+            .flatMap((file) =>
+                readFileSync(file, 'utf8')
+                    .split('\n')
+                    .filter((line) => line.startsWith('export') && !allowed.test(line))
+                    .map((line) => `${relative(ROOT, file)}: ${line.trim()}`),
+            )
+        expect(hits).toEqual([])
+    })
+
+    // A form here carries no `action` and no `name` on any field, so the browser's own submit is a
+    // trap rather than a fallback: pressed before React attaches its handler, it navigates away and
+    // throws away everything typed. Every submit control stays disabled until the handler exists.
+    it('gates every submit control on the handler behind it being attached', () => {
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('type="submit"'))
+            .filter((file) => !readFileSync(file, 'utf8').includes('useHydrated'))
+            .map((file) => relative(ROOT, file))
+        expect(hits).toEqual([])
+    })
+
     it('names the off-site redirect opt-in only where it is wired up', () => {
         const hits = files
             .filter((file) => readFileSync(file, 'utf8').includes('followOffSiteRedirects'))

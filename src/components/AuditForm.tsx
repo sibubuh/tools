@@ -2,6 +2,7 @@ import { useServerFn } from '@tanstack/react-start'
 import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { runAudit } from '../server/audit/run'
+import { useHydrated } from './useHydrated'
 
 /**
  * The site audit's form: one page address and the authorization checkbox. Submitting audits the
@@ -13,6 +14,7 @@ export function AuditForm() {
     const [authorized, setAuthorized] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const ready = useHydrated()
     const navigate = useNavigate()
     const run = useServerFn(runAudit)
 
@@ -92,7 +94,7 @@ export function AuditForm() {
 
             <button
                 type="submit"
-                disabled={pending}
+                disabled={pending || !ready}
                 className="rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50"
             >
                 {pending ? 'Auditing the page…' : 'Audit the page'}
