@@ -40,6 +40,21 @@ pnpm verify     # format, lint, typecheck, test, build
 
 Requires Node 22 and pnpm 10.
 
+## Use it from Claude Code
+
+The code tools are also reachable over MCP, on stdio, from Claude Code or any other MCP client:
+
+```sh
+pnpm build:mcp
+claude mcp add sibubuh -s project -- node "$PWD/dist/mcp/server.js"
+```
+
+`.mcp.json` at the repository root already names the server, so a project-scoped install needs nothing more. `/mcp` lists it once added.
+
+Four tools. `format_code` and `minify_code` are the same formatter and minifier `/prettier` and `/minify` run, and work entirely on your own machine. `audit_site` and `compare_sites` read sites over the network, the same way the web tools do: `GET` and `HEAD` only, a capped number of requests, and nothing that logs in or submits.
+
+Those last two need a word of care. The web forms ask a person to tick a box confirming they are authorized to scan the site; over MCP that box becomes a field an agent fills in, which is a weaker thing. Leave `audit_site` and `compare_sites` off your permission allowlist, so every call stops and asks you first. Scan only sites you are authorized to scan.
+
 ## Deployment
 
 The app deploys to Cloudflare Workers:

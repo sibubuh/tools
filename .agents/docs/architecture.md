@@ -909,6 +909,52 @@ already serves.
   `noExternal: true` (`vite.config.ts`), which `/minify`'s own decision record turned down for the
   identical reason.
 
+## Decision: the MCP server speaks hand-rolled JSON-RPC, not `@modelcontextprotocol/sdk` (owner, 2026-12-17)
+
+### Context
+
+The owner asked for this suite's own tools to be callable from the Claude Code CLI, not only from a browser: an agent working inside a WordPress repository should be able to format a snippet, minify a stylesheet, or audit a site without a round trip through the UI. Nothing MCP-related existed in the tree before this. The question was the one `/prettier`, `/minify`, and `/webp` each already answered for their own engine: reach for the obvious library, or for what the platform already does.
+
+### Decision
+
+`src/mcp/server.ts` speaks MCP over stdio with no SDK. `src/mcp/stdio.ts` buffers newline-delimited UTF-8 frames on an injected stream, dispatches `initialize`, `notifications/initialized`, `ping`, `tools/list`, and `tools/call`, and writes JSON-RPC responses back — about 150 lines, generic over a tool table it is handed rather than wired to this project's own tools. `src/mcp/tools.ts` is that table: one entry per tool, each a name, a description, a zod input schema, and a `run`. The `inputSchema` reported to `tools/list` comes from `z.toJSONSchema(input, { io: 'input' })`, which zod 4.6.7 already ships, so one schema per tool produces both the protocol's JSON Schema and the runtime validation with nothing to keep in sync by hand.
+
+The server is built by its own Vite config (`vite.mcp.config.ts`) rather than a flag on `vite.config.ts`: `tanstackStart()` owns the environments and the builder there, and the app's SSR build inlines every dependency, which is the opposite of what a Node process launched from a path needs.
+
+### Consequences
+
+- Given up, and worth naming so it can be pushed back on: HTTP and SSE transport, resources, prompts, sampling, progress notifications, and automatic tracking of protocol revisions. Each is additive, and the cost of adding one is a change to `stdio.ts` alone, not to the tool table.
+- `initialize` echoes the client's `protocolVersion` back unchecked rather than validating it against a supported list. A tools-only server has no revision-specific surface to validate against; the shortcut carries its own comment naming when to upgrade.
+- A new tool is one more entry in `tools.ts`. `stdio.ts` needs no change to carry it.
+- A diagnostic written to stdout would corrupt the protocol stream, so the module writes JSON-RPC and nothing else; anything else goes to stderr.
+
+### Rejected alternatives
+
+- **`@modelcontextprotocol/sdk` 1.32.2.** It carries 17 runtime dependencies — `express`, `hono`, `@hono/node-server`, `cors`, `jose`, `ajv`, `eventsource`, `pkce-challenge` among them — and not one of them serves a stdio, tools-only server. Its HTTP transport, its auth layer, and its own schema validation all exist for a surface this server does not expose. It would replace roughly 150 lines of newline-delimited JSON-RPC in a project whose dependency rule already turns down a package that saves a few lines over what the platform does (`rules.md`, "Dependencies").
+- **A WebP tool alongside the others.** `toWebp` converts on the browser's own canvas, and no installed dependency can encode WebP in a Node process. Shipping one would mean `sharp` or `@jsquash/webp`, reversing this document's own decision on `/webp` for a surface nobody has asked for yet. `/webp` stays browser-only and has no MCP tool.
+
+## Decision: an MCP tool returns its whole report in one call (owner, 2026-12-17)
+
+### Context
+
+The web app runs a scan or an audit, holds the result in memory under an id, and navigates the browser to a page that reads it back. The obvious translation to MCP is the same split: a `run_audit` tool returning an id, and a `get_audit` tool fetching the report. The question was whether that split carries any weight away from a browser.
+
+### Decision
+
+`audit_site` and `compare_sites` block and return the finished report as text, rendered by `toAuditMarkdown` and `toMarkdown` — the same renderers the download buttons use. There is no follow-up tool.
+
+The result still passes through `holdAudit`/`holdScan`, and the returned text leads with the id, so the MCP path stays the web path rather than a parallel one, and a result stays referenceable while it lives.
+
+### Consequences
+
+- The id a tool returns resolves only inside the MCP process. The web app runs in a different process with a store of its own, so an id from one cannot be opened in the other. Neither is a database, and this does not make one.
+- An audit is a bounded ~40 requests and finishes in seconds, which a single blocking call handles. A scan of two large sites takes longer; if a client's own timeout ever becomes the limit, that is the signal to revisit this, not the tool count.
+- `compare_sites` takes two origins and no WXR branch. A multi-megabyte WordPress export passed as a JSON-RPC string argument is the wrong shape for the transport — `MAX_WXR_BYTES` would be reached by the frame before the validator ever saw it.
+
+### Rejected alternatives
+
+- **An id plus a `get_audit`/`get_scan` follow-up, mirroring the routes.** The split exists because a browser *navigates* between the form and the result page. MCP has no navigation, so the second tool buys a client nothing and costs it a round trip, a tool slot in every listing, and a way to hold an id that has since expired.
+
 ## Pending decisions
 
 - **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.

@@ -146,11 +146,20 @@ export const getReport = createServerFn({ method: 'GET' })
         }
     })
 
-type Scanned = Omit<HeldScan, 'id' | 'createdAt'>
+/**
+ * A finished scan, as `holdScan` takes it: everything a held scan carries but the id and the time
+ * the store stamps on it.
+ * @since 0.2.0
+ */
+export type Scanned = Omit<HeldScan, 'id' | 'createdAt'>
 
-// Both sites are read at once. They share one fetcher, so the six concurrent requests are shared
-// between them, as the network rules require.
-async function scanSites(input: ScanInput): Promise<Scanned> {
+/**
+ * Reads both sites and compares them. Both are read at once, sharing one fetcher, so the six
+ * concurrent requests are shared between them as the network rules require. Exported so a second
+ * delivery surface runs the same scan the server function does, rather than a copy of it.
+ * @since 0.2.0
+ */
+export async function scanSites(input: ScanInput): Promise<Scanned> {
     const fetcher = createFetcher()
     const options = { maxPages: input.maxPages, source: input.source }
     const [a, b] = await Promise.all([

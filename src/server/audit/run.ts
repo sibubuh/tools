@@ -84,12 +84,16 @@ export const getAuditReport = createServerFn({ method: 'GET' })
               }
     })
 
-// One fresh fetcher per audit: an audit is one site, and the measurement, the security probes, and
-// the SEO reads together stay well inside the network boundary, with no other scan or audit to
-// share slots with. The DNS records are read first and alone: they go to the resolver, never to
-// the audited site, so they cost nothing against the HTTP budget and can run before any request
-// reaches the site at all.
-async function audit(
+/**
+ * Audits one page and returns the result, held by the caller. One fresh fetcher per audit: an audit
+ * is one site, and the measurement, the security probes, and the SEO reads together stay well
+ * inside the network boundary, with no other scan or audit to share slots with. The DNS records are
+ * read first and alone: they go to the resolver, never to the audited site, so they cost nothing
+ * against the HTTP budget and can run before any request reaches the site at all. Exported so a
+ * second delivery surface runs the same audit the server function does, rather than a copy of it.
+ * @since 0.2.0
+ */
+export async function audit(
     url: string,
 ): Promise<
     { url: string; ok: true; report: AuditReport } | { url: string; ok: false; message: string }
