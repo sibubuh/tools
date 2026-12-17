@@ -40,6 +40,17 @@ pnpm verify     # format, lint, typecheck, test, build
 
 Requires Node 22 and pnpm 10.
 
+## Use it from Claude Code
+
+The formatter is also reachable as an MCP tool, over stdio, from Claude Code or any other MCP client:
+
+```sh
+pnpm build:mcp
+claude mcp add sibubuh -s project -- node "$PWD/dist/mcp/server.js"
+```
+
+`.mcp.json` at the repository root already names the server, so a project-scoped install needs nothing more. `/mcp` lists it once added, and it offers one tool today: `format_code`, the same formatter `/prettier` runs. It works on your own machine and sends nothing anywhere.
+
 ## Deployment
 
 The app deploys to Cloudflare Workers:

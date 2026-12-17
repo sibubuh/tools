@@ -7,6 +7,7 @@
     "scripts": {
         "dev": "vite dev",
         "build": "vite build",
+        "build:mcp": "vite build --config vite.mcp.config.ts",
         "start": "vite preview",
         "test": "vitest run",
         "test:watch": "vitest",
@@ -15,7 +16,8 @@
         "format:check": "biome format .",
         "typecheck": "tsc --noEmit",
         "verify": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build",
-        "start:node": "node server/node-server.mjs"
+        "start:node": "node server/node-server.mjs",
+        "mcp": "node dist/mcp/server.js"
     },
     "dependencies": {
         "@fontsource-variable/inter": "5.3.1",
