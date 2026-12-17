@@ -3,6 +3,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import type { MatchMode, SiteInput } from '../lib/types'
 import { runScan } from '../server/scan'
+import { useHydrated } from './useHydrated'
 
 type SiteField = { mode: 'url'; origin: string } | { mode: 'wxr'; xml: string | null; name: string }
 
@@ -20,6 +21,7 @@ export function ScanForm() {
     const [authorized, setAuthorized] = useState(false)
     const [pending, setPending] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const ready = useHydrated()
     const navigate = useNavigate()
     const run = useServerFn(runScan)
 
@@ -129,7 +131,7 @@ export function ScanForm() {
 
             <button
                 type="submit"
-                disabled={pending}
+                disabled={pending || !ready}
                 className="rounded bg-ink px-4 py-2 font-semibold text-page disabled:opacity-50"
             >
                 {pending ? 'Reading both sites…' : 'Run the scan'}

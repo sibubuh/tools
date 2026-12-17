@@ -69,6 +69,17 @@ describe('the source tree', () => {
         expect(hits.sort()).toEqual(['src/server/dns.ts', 'src/server/http.ts'])
     })
 
+    // A form here carries no `action` and no `name` on any field, so the browser's own submit is a
+    // trap rather than a fallback: pressed before React attaches its handler, it navigates away and
+    // throws away everything typed. Every submit control stays disabled until the handler exists.
+    it('gates every submit control on the handler behind it being attached', () => {
+        const hits = files
+            .filter((file) => readFileSync(file, 'utf8').includes('type="submit"'))
+            .filter((file) => !readFileSync(file, 'utf8').includes('useHydrated'))
+            .map((file) => relative(ROOT, file))
+        expect(hits).toEqual([])
+    })
+
     it('names the off-site redirect opt-in only where it is wired up', () => {
         const hits = files
             .filter((file) => readFileSync(file, 'utf8').includes('followOffSiteRedirects'))

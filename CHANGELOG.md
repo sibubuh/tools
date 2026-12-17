@@ -37,6 +37,7 @@ All notable changes to this project are recorded here. The format follows [Keep 
 
 ### Fixed
 
+- Submitting the audit or the scan form before the page has finished loading no longer throws the form away. Until then the browser handled the submit itself, which reloaded the same page with an empty query string and lost the address that had just been typed, with nothing on screen to say why. The button now waits for the page to be ready before it can be pressed.
 - A site audit no longer fails outright when its TLS handshake or its DNS lookup cannot even start (an option a runtime's `node:tls` or `node:dns` shim does not support); the SSL or DNS category is left out of the report instead, the way an unreachable one already was.
 
 ### Security
