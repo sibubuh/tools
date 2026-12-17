@@ -10,7 +10,12 @@ import type { LanguageId } from '../lib/prettier/languages'
 import { LANGUAGES } from '../lib/prettier/languages'
 import type { OptionValues } from '../lib/prettier/options'
 import { DEFAULT_OPTION_VALUES, optionsFor } from '../lib/prettier/options'
+import { toAuditMarkdown } from '../lib/audit/report'
+import { toMarkdown } from '../lib/report'
 import { formatBytes, savingPercent } from '../lib/size'
+import { audit } from '../server/audit/run'
+import { scanSites } from '../server/scan'
+import { holdAudit, holdScan } from '../server/store'
 import type { ToolEntry } from './stdio'
 
 const LANGUAGE_IDS = LANGUAGES.map((language) => language.id) as [LanguageId, ...LanguageId[]]
@@ -88,12 +93,73 @@ async function minifyCode(args: z.infer<typeof minifyCodeInput>): Promise<string
     return `${outcome.code.trimEnd()}\n\n${saving}${gzip}`
 }
 
-/**
- * The tools this server reports to `tools/list` and dispatches from `tools/call`.
- *
- * @since 0.2.0
- */
-export const TOOLS: ToolEntry[] = [
+// The form's own wording, carried over so a caller reads the same refusal a person would. A field
+// an agent fills in is a weaker assertion than a person ticking a box, which is why the networked
+// tools are meant to stop at the client's own permission prompt on every call.
+const AUTHORIZED = z.literal(true, {
+    error: 'Refused until the owner confirms they are authorized to scan this site.',
+})
+
+// A survey an agent starts unattended should be smaller than one a person is watching, so this is a
+// quarter of what the form allows.
+const MCP_MAX_PAGES = 50
+
+const auditSiteInput = z.object({
+    url: z.url({ protocol: /^https?$/ }),
+    authorized: AUTHORIZED,
+})
+
+const compareSitesInput = z.object({
+    originA: z.url({ protocol: /^https?$/ }),
+    originB: z.url({ protocol: /^https?$/ }),
+    match: z.enum(['strict', 'fuzzy']).default('fuzzy'),
+    source: z.enum(['auto', 'rest', 'sitemap']).default('auto'),
+    maxPages: z.number().int().min(1).max(MCP_MAX_PAGES).default(20),
+    authorized: AUTHORIZED,
+})
+
+// A client may issue parallel `tools/call` requests. Two scans running at once would make the
+// fetcher's budget of six concurrent requests a twelve-request one against sites that never agreed
+// to either, so whatever reaches the network waits its turn.
+let turn: Promise<unknown> = Promise.resolve()
+
+function inTurn<T>(run: () => Promise<T>): Promise<T> {
+    const next = turn.then(run, run)
+    turn = next.then(
+        () => undefined,
+        () => undefined,
+    )
+    return next
+}
+
+async function auditSite(args: z.infer<typeof auditSiteInput>): Promise<string> {
+    const result = await inTurn(() => audit(args.url))
+    const id = holdAudit(result)
+    if (!result.ok) throw new Error(`${args.url} could not be audited: ${result.message}`)
+    return `Audit ${id}\n\n${toAuditMarkdown(result.report)}`
+}
+
+async function compareSites(args: z.infer<typeof compareSitesInput>): Promise<string> {
+    const scanned = await inTurn(() =>
+        scanSites({
+            siteA: { kind: 'url', origin: args.originA },
+            siteB: { kind: 'url', origin: args.originB },
+            match: args.match,
+            source: args.source,
+            maxPages: args.maxPages,
+            authorized: true,
+        }),
+    )
+    const id = holdScan(scanned)
+    const meta = {
+        siteA: args.originA,
+        siteB: args.originB,
+        createdAt: scanned.authorizedAt,
+    }
+    return `Scan ${id}\n\n${toMarkdown(scanned.findings, meta)}`
+}
+
+const LOCAL_TOOLS: ToolEntry[] = [
     {
         name: 'format_code',
         description:
@@ -109,3 +175,43 @@ export const TOOLS: ToolEntry[] = [
         run: minifyCode,
     },
 ]
+
+/**
+ * The tools that fetch a site the owner does not own. Every one of them asserts authorization in
+ * its own schema and is subject to the fetcher's own refusals; `tests/mcp.test.ts` holds that
+ * invariant over this list, so a tool added here without the assertion fails the suite.
+ *
+ * @since 0.2.0
+ */
+export const NETWORK_TOOLS: ToolEntry[] = [
+    {
+        name: 'audit_site',
+        description:
+            'Audits one page of a site you are authorized to audit, scoring security, performance, SEO, DNS, SSL, and domain expiration. Reads the site over the network with GET and HEAD only, within a fixed request budget.',
+        input: auditSiteInput,
+        run: auditSite,
+    },
+    {
+        name: 'compare_sites',
+        description:
+            'Compares two sites you are authorized to scan — content, links, typos, SEO, and security — and reports what differs and what to fix. Reads both over the network with GET and HEAD only, within a fixed request budget.',
+        input: compareSitesInput,
+        run: compareSites,
+    },
+]
+
+/**
+ * The tools this server reports to `tools/list` and dispatches from `tools/call`, read fresh so the
+ * environment decides what is on offer.
+ *
+ * `SIBUBUH_ALLOW_PRIVATE_HOSTS` lifts the fetcher's refusal of a loopback or private address — a
+ * developer's escape for pointing the tool at a WordPress on their own machine. Handed to a caller
+ * that chooses its own targets, that escape turns this server into a probe of the developer's own
+ * network, so while it is set the tools that reach the network are not offered at all.
+ *
+ * @since 0.2.0
+ */
+export function tools(): ToolEntry[] {
+    if (process.env.SIBUBUH_ALLOW_PRIVATE_HOSTS === '1') return LOCAL_TOOLS
+    return [...LOCAL_TOOLS, ...NETWORK_TOOLS]
+}

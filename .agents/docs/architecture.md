@@ -933,6 +933,28 @@ The server is built by its own Vite config (`vite.mcp.config.ts`) rather than a 
 - **`@modelcontextprotocol/sdk` 1.32.2.** It carries 17 runtime dependencies — `express`, `hono`, `@hono/node-server`, `cors`, `jose`, `ajv`, `eventsource`, `pkce-challenge` among them — and not one of them serves a stdio, tools-only server. Its HTTP transport, its auth layer, and its own schema validation all exist for a surface this server does not expose. It would replace roughly 150 lines of newline-delimited JSON-RPC in a project whose dependency rule already turns down a package that saves a few lines over what the platform does (`rules.md`, "Dependencies").
 - **A WebP tool alongside the others.** `toWebp` converts on the browser's own canvas, and no installed dependency can encode WebP in a Node process. Shipping one would mean `sharp` or `@jsquash/webp`, reversing this document's own decision on `/webp` for a surface nobody has asked for yet. `/webp` stays browser-only and has no MCP tool.
 
+## Decision: an MCP tool returns its whole report in one call (owner, 2026-12-17)
+
+### Context
+
+The web app runs a scan or an audit, holds the result in memory under an id, and navigates the browser to a page that reads it back. The obvious translation to MCP is the same split: a `run_audit` tool returning an id, and a `get_audit` tool fetching the report. The question was whether that split carries any weight away from a browser.
+
+### Decision
+
+`audit_site` and `compare_sites` block and return the finished report as text, rendered by `toAuditMarkdown` and `toMarkdown` — the same renderers the download buttons use. There is no follow-up tool.
+
+The result still passes through `holdAudit`/`holdScan`, and the returned text leads with the id, so the MCP path stays the web path rather than a parallel one, and a result stays referenceable while it lives.
+
+### Consequences
+
+- The id a tool returns resolves only inside the MCP process. The web app runs in a different process with a store of its own, so an id from one cannot be opened in the other. Neither is a database, and this does not make one.
+- An audit is a bounded ~40 requests and finishes in seconds, which a single blocking call handles. A scan of two large sites takes longer; if a client's own timeout ever becomes the limit, that is the signal to revisit this, not the tool count.
+- `compare_sites` takes two origins and no WXR branch. A multi-megabyte WordPress export passed as a JSON-RPC string argument is the wrong shape for the transport — `MAX_WXR_BYTES` would be reached by the frame before the validator ever saw it.
+
+### Rejected alternatives
+
+- **An id plus a `get_audit`/`get_scan` follow-up, mirroring the routes.** The split exists because a browser *navigates* between the form and the result page. MCP has no navigation, so the second tool buys a client nothing and costs it a round trip, a tool slot in every listing, and a way to hold an id that has since expired.
+
 ## Pending decisions
 
 - **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.

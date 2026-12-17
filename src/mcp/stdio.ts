@@ -87,7 +87,9 @@ export function serve(
         }
         const parsed = tool.input.safeParse(args)
         if (!parsed.success) {
-            toolFailure(id, parsed.error.message)
+            // `error.message` is the raw issue array as JSON. A refusal is the one message a caller
+            // most needs to read, so it goes out as prose with the offending field named.
+            toolFailure(id, z.prettifyError(parsed.error))
             return
         }
         try {

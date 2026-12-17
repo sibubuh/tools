@@ -2,9 +2,24 @@
 // collecting the lines written back. No child process, no network.
 
 import { Readable, Writable } from 'node:stream'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { Fetcher } from '../src/lib/types'
+import { stubFetcher } from './support/stub'
+
+// The networked tools reach `createFetcher` through the same runners the web app's own server
+// functions call, so stubbing it here is what keeps the suite off the network entirely.
+const holder = vi.hoisted(() => ({ fetcher: null as Fetcher | null }))
+
+vi.mock('../src/server/http', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('../src/server/http')>()),
+    createFetcher: () => {
+        if (holder.fetcher === null) throw new Error('the test set no fetcher')
+        return holder.fetcher
+    },
+}))
+
 import { serve } from '../src/mcp/stdio'
-import { TOOLS } from '../src/mcp/tools'
+import { NETWORK_TOOLS, tools } from '../src/mcp/tools'
 
 function harness() {
     const input = new Readable({ read() {} })
@@ -15,7 +30,7 @@ function harness() {
             callback()
         },
     })
-    serve(TOOLS, { name: 'sibubuh-tools', version: '0.1.0' }, input, output)
+    serve(tools(), { name: 'sibubuh-tools', version: '0.1.0' }, input, output)
     return {
         send: (frame: unknown) => input.push(`${JSON.stringify(frame)}\n`),
         sendRaw: (text: string) => input.push(text),
@@ -60,13 +75,18 @@ describe('the MCP stdio dispatcher', () => {
         const { send, messages } = harness()
         send({ jsonrpc: '2.0', id: 3, method: 'tools/list' })
         await vi.waitFor(() => expect(messages()).toHaveLength(1))
-        const { tools } = messages()[0].result
-        expect(tools.map((tool: { name: string }) => tool.name)).toEqual([
+        const { result } = messages()[0]
+        expect(result.tools.map((tool: { name: string }) => tool.name)).toEqual([
             'format_code',
             'minify_code',
+            'audit_site',
+            'compare_sites',
         ])
-        expect(tools[0].inputSchema.type).toBe('object')
-        expect([...tools[0].inputSchema.required].sort()).toEqual(['language', 'source'])
+        expect(result.tools[0].inputSchema.type).toBe('object')
+        expect([...result.tools[0].inputSchema.required].sort()).toEqual(['language', 'source'])
+        const auditSchema = result.tools[2].inputSchema
+        expect([...auditSchema.required].sort()).toEqual(['authorized', 'url'])
+        expect(auditSchema.properties.authorized).toEqual({ type: 'boolean', const: true })
     })
 
     it('parses a frame split across two stdin chunks as one message', async () => {
@@ -150,5 +170,85 @@ describe('the MCP stdio dispatcher', () => {
         const [message] = messages()
         expect(message.result.isError).toBe(true)
         expect(message.error).toBeUndefined()
+    })
+})
+
+describe('the networked tools', () => {
+    afterEach(() => {
+        holder.fetcher = null
+        delete process.env.SIBUBUH_ALLOW_PRIVATE_HOSTS
+    })
+
+    it('refuses an audit that does not assert authorization, without sending a request', async () => {
+        const fetcher = stubFetcher({})
+        holder.fetcher = fetcher
+        const { send, messages } = harness()
+        send({
+            jsonrpc: '2.0',
+            id: 10,
+            method: 'tools/call',
+            params: { name: 'audit_site', arguments: { url: 'https://hogwarts.test/' } },
+        })
+        await vi.waitFor(() => expect(messages()).toHaveLength(1))
+        const [message] = messages()
+        expect(message.result.isError).toBe(true)
+        expect(message.result.content[0].text).toContain('authorized')
+        expect(fetcher.requests).toEqual([])
+    })
+
+    it('refuses a comparison that does not assert authorization, without sending a request', async () => {
+        const fetcher = stubFetcher({})
+        holder.fetcher = fetcher
+        const { send, messages } = harness()
+        send({
+            jsonrpc: '2.0',
+            id: 11,
+            method: 'tools/call',
+            params: {
+                name: 'compare_sites',
+                arguments: { originA: 'https://hogwarts.test', originB: 'https://azkaban.test' },
+            },
+        })
+        await vi.waitFor(() => expect(messages()).toHaveLength(1))
+        const [message] = messages()
+        expect(message.result.isError).toBe(true)
+        expect(fetcher.requests).toEqual([])
+    })
+
+    it('caps a comparison at fewer pages than the form allows', () => {
+        const compare = tools().find((tool) => tool.name === 'compare_sites')
+        expect(
+            compare?.input.safeParse({
+                originA: 'https://hogwarts.test',
+                originB: 'https://azkaban.test',
+                maxPages: 200,
+                authorized: true,
+            }).success,
+        ).toBe(false)
+        expect(
+            compare?.input.safeParse({
+                originA: 'https://hogwarts.test',
+                originB: 'https://azkaban.test',
+                maxPages: 50,
+                authorized: true,
+            }).success,
+        ).toBe(true)
+    })
+
+    it('refuses every networked tool whose call does not assert authorization', () => {
+        expect(NETWORK_TOOLS.length).toBeGreaterThan(0)
+        for (const tool of NETWORK_TOOLS) {
+            const url = 'https://hogwarts.test/'
+            const args = { url, originA: url, originB: 'https://azkaban.test/' }
+            expect(tool.input.safeParse(args).success, tool.name).toBe(false)
+            expect(tool.input.safeParse({ ...args, authorized: true }).success, tool.name).toBe(
+                true,
+            )
+        }
+    })
+
+    it('offers neither networked tool while private hosts are allowed', () => {
+        process.env.SIBUBUH_ALLOW_PRIVATE_HOSTS = '1'
+        expect(tools().map((tool) => tool.name)).toEqual(['format_code', 'minify_code'])
     })
 })
