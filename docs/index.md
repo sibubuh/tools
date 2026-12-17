@@ -4,6 +4,8 @@ sibubuh-tools is a suite of tools that read a WordPress site and list what is wo
 
 For the other four tools, see [Reading a site audit](audit.md), which scores one page across six categories, [Using the Prettier playground](prettier.md), which formats code in your browser, [Using the minifier](minify.md), which minifies CSS and JavaScript in your browser, and [Using the WebP converter](webp.md), which converts images to WebP in your browser.
 
+Four of the five are also callable from an agent, without a browser: [Using the tools from Claude Code](mcp.md).
+
 A scan covers five categories. Each has its own page:
 
 - [Content](content.md): pages that say different things, pages missing on one side, and pages with almost no text.
