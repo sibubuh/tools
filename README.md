@@ -1,6 +1,6 @@
 # sibubuh-tools
 
-Five tools: compare two WordPress sites and get one list of what differs and what to fix, audit one page across six categories, format a snippet with Prettier, minify a snippet of CSS or JavaScript, or convert an image to WebP.
+Six tools: compare two WordPress sites and get one list of what differs and what to fix, audit one page across six categories, format a snippet with Prettier, minify a snippet of CSS or JavaScript, convert an image to WebP, or turn a list of lines into QR codes.
 
 **Compare two sites** (`/compare`): give it two addresses, and it reads what each site publishes, pairs the pages up, and reports every difference that matters, with the evidence quoted and the fix named. Built for the checks you run before a launch, after a handover, or against a competitor.
 
@@ -12,11 +12,13 @@ Five tools: compare two WordPress sites and get one list of what differs and wha
 
 **WebP converter** (`/webp`): drop in one or more images and get WebP back, with the bytes each one saved. Runs entirely in your browser; nothing is uploaded to a server.
 
+**QR code generator** (`/qr`): paste one address or line of text per line and get a QR code back for each, as SVG or PNG. Runs entirely in your browser; nothing is uploaded to a server.
+
 See [PRODUCT.md](PRODUCT.md) for what it is for and what it deliberately is not.
 
 ## Status
 
-Early. `/` lists five tools, all built. The comparison tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. The site audit scores one page across six categories, performance among them, and downloads the same way, grouped by category. The Prettier playground formats sixteen languages in the browser and puts the result in a shareable link. The minifier shrinks CSS and JavaScript in the browser and reports the bytes saved. The WebP converter shrinks images to WebP in the browser and reports the bytes saved. What each tool does is in [docs/](docs/index.md).
+Early. `/` lists six tools, all built. The comparison tool reads two sites, compares them across five categories, and downloads the findings as Markdown or JSON. The site audit scores one page across six categories, performance among them, and downloads the same way, grouped by category. The Prettier playground formats sixteen languages in the browser and puts the result in a shareable link. The minifier shrinks CSS and JavaScript in the browser and reports the bytes saved. The WebP converter shrinks images to WebP in the browser and reports the bytes saved. The QR code generator turns a list of lines into a QR code each, downloadable as SVG or PNG, entirely in the browser. What each tool does is in [docs/](docs/index.md).
 
 ## How it reads a site
 

@@ -979,6 +979,29 @@ A module that defines a server function exports its server functions and the typ
 
 One more module per surface, and an import hop from `run.ts` to `audit.ts`. In exchange, what reaches the browser is decided by a rule a test enforces, rather than by how well a bundler happens to eliminate dead code.
 
+## Decision: one QR matrix feeds the preview and both downloads, with the quiet zone added at render time (owner, 2027-01-01)
+
+### Context
+
+`/qr`'s encoder returns one matrix per line: a plain grid of dark and light modules. That matrix has three consumers — the on-screen preview, the downloaded SVG, and the downloaded PNG — and each needed a decision about how the matrix becomes pixels or markup, inside the shape the rest of the suite already sets: no markup string reaches a raw-HTML sink anywhere in this tree, and a browser-only canvas tool reaches its engine through a dynamic `import()` guarded by `import.meta.env.SSR`, the pattern `/minify` and `/webp` already use.
+
+### Decision
+
+- **One matrix, three renderers, no redundant encoding.** A line is encoded once per error-correction level; the preview, the SVG download, and the PNG download all read that one matrix rather than each calling the encoder again.
+- **The preview draws the matrix as path data in JSX, never as a markup string.** One function turns a matrix into a single SVG path `d` string; the standalone SVG document the download produces wraps that same string, and the preview reuses it inside a JSX `<path d={...}>` rather than handing a markup string to a raw-HTML sink, since this repo sends no markup string to one anywhere in the tree.
+- **The PNG is drawn from the matrix, on a canvas, never by loading the SVG into an `Image`.** Loading an SVG into an `Image` and drawing that to a canvas taints the canvas in some browsers, which would block the PNG download from ever resolving; drawing the matrix's own modules with `fillRect` avoids that path entirely.
+- **The quiet zone is a rendering concern, not a property of the matrix.** The encoder's own border is turned off, so the matrix is exactly as wide as the code's modules; the preview, the SVG, and the PNG each add their own quiet zone in modules at render time. The matrix stays the one shared fact about a line's code, and the border becomes a choice each renderer makes for its own medium: a thin border on a small on-screen preview, and a standard four-module border on the exported SVG and PNG, which a phone camera needs to lock onto at a normal reading distance.
+
+### Consequences
+
+- A change to the border width is a one-line change in a renderer, never a re-encode.
+- The SVG the download produces and the path the preview draws can never drift apart, since they are the same string.
+
+### Rejected alternatives
+
+- **Re-encoding the line separately for the SVG and PNG downloads.** It would run the same encode twice per download for no reason, and risks a subtly different matrix if a renderer ever called it with different options than the preview did.
+- **Loading the downloaded SVG into an `Image` to draw the PNG.** Less code, but an SVG-to-`Image`-to-canvas path taints the canvas in some browsers, which silently breaks `toBlob` rather than producing a visibly wrong PNG.
+
 ## Pending decisions
 
 - **Vulnerability data.** Plugin and theme versions are reported as inventory, not checked against a CVE feed. Checking them means a third-party API (WPScan) with a key and a rate limit, and it changes the tool's promise from "what differs" to "what is vulnerable". Waiting for the owner to open it; it is a roadmap entry, not part of `plan-00001`.
