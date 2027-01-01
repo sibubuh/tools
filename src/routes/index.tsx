@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { Braces, Gauge, GitCompareArrows, ImageDown, Minimize2, Search } from 'lucide-react'
+import { Braces, Gauge, GitCompareArrows, ImageDown, Minimize2, QrCode, Search } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -8,7 +8,7 @@ export const Route = createFileRoute('/')({
 })
 
 type Tool = {
-    to: '/compare' | '/audit' | '/prettier' | '/minify' | '/webp'
+    to: '/compare' | '/audit' | '/prettier' | '/minify' | '/webp' | '/qr'
     icon: LucideIcon
     name: string
     description: string
@@ -69,6 +69,15 @@ export const TOOLS: Tool[] = [
             'Converts images to WebP and shows what each one saved. Runs entirely in your browser.',
         takes: 'PNG, JPEG, GIF, BMP, or AVIF files',
         gives: 'WebP files, and the bytes you saved',
+    },
+    {
+        to: '/qr',
+        icon: QrCode,
+        name: 'QR code generator',
+        description:
+            'Turns a list of addresses or lines of text into a QR code each. Runs entirely in your browser.',
+        takes: 'Any text or address, one per line',
+        gives: 'A QR code per line, as SVG or PNG',
     },
 ]
 

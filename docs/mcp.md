@@ -2,7 +2,7 @@
 
 The same tools the web pages run are also reachable over MCP, on stdio, from Claude Code or any other MCP client. An agent working inside a WordPress repository can format a snippet, minify a stylesheet, or audit a site without a round trip through a browser.
 
-Four of the five tools are offered. The WebP converter is not: it converts on your browser's own canvas, and there is nothing outside a browser for it to use.
+Four of the six tools are offered. The WebP converter cannot be: it converts on your browser's own canvas, and there is nothing outside a browser for it to use. The QR code generator is not offered for a different reason — its encoder would run outside a browser perfectly well, it simply is not offered today.
 
 ## Setting it up
 

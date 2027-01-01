@@ -57,7 +57,7 @@ therefore about what was actually seen.
 ## Operating Context
 
 The suite is a hosted web app at `tools.bukhori.workers.dev`, and the same app runs locally. There is
-no account, no sign-in, and no history: a visitor arrives at an index of five tools and uses one.
+no account, no sign-in, and no history: a visitor arrives at an index of six tools and uses one.
 
 A scan or an audit is a snapshot the user asks for. Its result is held for one hour and then gone;
 what survives is the Markdown or JSON the user downloads, which is the artefact that travels into a

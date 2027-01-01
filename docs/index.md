@@ -1,10 +1,10 @@
 # Reading a report
 
-sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing, plus a formatter and a minifier for code and a converter for images. This page describes the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
+sibubuh-tools is a suite of tools that read a WordPress site and list what is worth fixing, plus a formatter and a minifier for code, a converter for images, and a QR code generator. This page describes the comparison tool's report: two sites, one list of findings. Every finding names its site, quotes what the site says, and suggests a fix.
 
-For the other four tools, see [Reading a site audit](audit.md), which scores one page across six categories, [Using the Prettier playground](prettier.md), which formats code in your browser, [Using the minifier](minify.md), which minifies CSS and JavaScript in your browser, and [Using the WebP converter](webp.md), which converts images to WebP in your browser.
+For the other five tools, see [Reading a site audit](audit.md), which scores one page across six categories, [Using the Prettier playground](prettier.md), which formats code in your browser, [Using the minifier](minify.md), which minifies CSS and JavaScript in your browser, [Using the WebP converter](webp.md), which converts images to WebP in your browser, and [Using the QR code generator](qr.md), which turns a list of lines into a QR code each, also in your browser.
 
-Four of the five are also callable from an agent, without a browser: [Using the tools from Claude Code](mcp.md).
+Four of the six are also callable from an agent, without a browser: [Using the tools from Claude Code](mcp.md).
 
 A scan covers five categories. Each has its own page:
 

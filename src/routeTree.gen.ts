@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as MinifyRouteImport } from './routes/minify'
 import { Route as PrettierRouteImport } from './routes/prettier'
+import { Route as QrRouteImport } from './routes/qr'
 import { Route as WebpRouteImport } from './routes/webp'
 import { Route as AuditIndexRouteImport } from './routes/audit.index'
 import { Route as AuditAuditIdRouteImport } from './routes/audit.$auditId'
@@ -31,6 +32,11 @@ const MinifyRoute = MinifyRouteImport.update({
 const PrettierRoute = PrettierRouteImport.update({
   id: '/prettier',
   path: '/prettier',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QrRoute = QrRouteImport.update({
+  id: '/qr',
+  path: '/qr',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebpRoute = WebpRouteImport.update({
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/minify': typeof MinifyRoute
   '/prettier': typeof PrettierRoute
+  '/qr': typeof QrRoute
   '/webp': typeof WebpRoute
   '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/minify': typeof MinifyRoute
   '/prettier': typeof PrettierRoute
+  '/qr': typeof QrRoute
   '/webp': typeof WebpRoute
   '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
@@ -84,6 +92,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/minify': typeof MinifyRoute
   '/prettier': typeof PrettierRoute
+  '/qr': typeof QrRoute
   '/webp': typeof WebpRoute
   '/audit/$auditId': typeof AuditAuditIdRoute
   '/compare/$scanId': typeof CompareScanIdRoute
@@ -96,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/minify'
     | '/prettier'
+    | '/qr'
     | '/webp'
     | '/audit/$auditId'
     | '/compare/$scanId'
@@ -106,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/minify'
     | '/prettier'
+    | '/qr'
     | '/webp'
     | '/audit/$auditId'
     | '/compare/$scanId'
@@ -116,6 +127,7 @@ export interface FileRouteTypes {
     | '/'
     | '/minify'
     | '/prettier'
+    | '/qr'
     | '/webp'
     | '/audit/$auditId'
     | '/compare/$scanId'
@@ -127,6 +139,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   MinifyRoute: typeof MinifyRoute
   PrettierRoute: typeof PrettierRoute
+  QrRoute: typeof QrRoute
   WebpRoute: typeof WebpRoute
   AuditAuditIdRoute: typeof AuditAuditIdRoute
   CompareScanIdRoute: typeof CompareScanIdRoute
@@ -155,6 +168,13 @@ declare module '@tanstack/react-router' {
       path: '/prettier'
       fullPath: '/prettier'
       preLoaderRoute: typeof PrettierRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/qr': {
+      id: '/qr'
+      path: '/qr'
+      fullPath: '/qr'
+      preLoaderRoute: typeof QrRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/webp': {
@@ -199,6 +219,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   MinifyRoute: MinifyRoute,
   PrettierRoute: PrettierRoute,
+  QrRoute: QrRoute,
   WebpRoute: WebpRoute,
   AuditAuditIdRoute: AuditAuditIdRoute,
   CompareScanIdRoute: CompareScanIdRoute,

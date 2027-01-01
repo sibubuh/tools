@@ -7,6 +7,7 @@ import { Route as AuditIdRoute } from '../src/routes/audit.$auditId'
 import { Route as PrettierRoute } from '../src/routes/prettier'
 import { Route as MinifyRoute } from '../src/routes/minify'
 import { Route as WebpRoute } from '../src/routes/webp'
+import { Route as QrRoute } from '../src/routes/qr'
 
 describe('home route', () => {
     it('declares a component for the index route', () => {
@@ -52,6 +53,12 @@ describe('webp route', () => {
     })
 })
 
+describe('qr route', () => {
+    it('declares a component for the qr generator route', () => {
+        expect(QrRoute.options.component).toBeDefined()
+    })
+})
+
 describe('filterTools', () => {
     it('matches a tool by its name', () => {
         expect(filterTools(TOOLS, 'minif').map((tool) => tool.to)).toEqual(['/minify'])
@@ -60,6 +67,7 @@ describe('filterTools', () => {
     it('matches a tool only through its takes or gives summary', () => {
         expect(filterTools(TOOLS, 'WXR').map((tool) => tool.to)).toEqual(['/compare'])
         expect(filterTools(TOOLS, 'letter grade').map((tool) => tool.to)).toEqual(['/audit'])
+        expect(filterTools(TOOLS, 'one per line').map((tool) => tool.to)).toEqual(['/qr'])
     })
 
     it('matches case-insensitively', () => {
