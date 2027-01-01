@@ -26,8 +26,10 @@ export function qrFileNameOf(line: string, index: number, extension: string): st
     const slug = line
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
         .slice(0, 40)
+        // Trimmed after the cap, not before: a cut landing mid-separator would otherwise leave
+        // the dash dangling on the end of the filename.
+        .replace(/^-+|-+$/g, '')
     const base = slug.length > 0 ? `qr-${index + 1}-${slug}` : `qr-${index + 1}`
     return `${base}.${extension}`
 }

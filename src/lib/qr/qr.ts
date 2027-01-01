@@ -83,5 +83,9 @@ export function qrPath(matrix: QrMatrix, pixelSize: number, border: number): str
 export function svgOf(matrix: QrMatrix, pixelSize: number, border: number): string {
     const dimension = (matrix.size + border * 2) * pixelSize
     const d = qrPath(matrix, pixelSize, border)
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dimension} ${dimension}"><rect width="${dimension}" height="${dimension}" fill="#ffffff"/><path d="${d}" fill="#000000"/></svg>`
+    // `width`/`height` beside the `viewBox`: a viewBox alone scales to whatever a consumer asks
+    // for, and a word processor or a printer driver that asks for nothing lays the file out at
+    // zero. `crispEdges` keeps a module's edge on the pixel grid, since a reader looking for a
+    // sharp boundary is what antialiasing blurs away.
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${dimension}" height="${dimension}" viewBox="0 0 ${dimension} ${dimension}" shape-rendering="crispEdges"><rect width="${dimension}" height="${dimension}" fill="#ffffff"/><path d="${d}" fill="#000000"/></svg>`
 }
