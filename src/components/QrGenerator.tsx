@@ -230,9 +230,9 @@ function QrRow({
     if (outcome === null) {
         return (
             <li className="flex items-center gap-3 rounded-lg border border-rule bg-card p-3 text-sm">
-                <div className="h-12 w-12 shrink-0 rounded bg-sunken" aria-hidden="true" />
-                <div className="flex flex-1 flex-col gap-1">
-                    <span className="text-ink">{line}</span>
+                <div className="h-32 w-32 shrink-0 rounded bg-sunken" aria-hidden="true" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="line-clamp-2 break-all text-ink">{line}</span>
                     <span className="text-muted">Queued…</span>
                 </div>
             </li>
@@ -242,9 +242,9 @@ function QrRow({
     if (!outcome.ok) {
         return (
             <li className="flex items-center gap-3 rounded-lg border border-rule bg-card p-3 text-sm">
-                <div className="h-12 w-12 shrink-0 rounded bg-sunken" aria-hidden="true" />
-                <div className="flex flex-1 flex-col gap-1">
-                    <span className="text-ink">{line}</span>
+                <div className="h-32 w-32 shrink-0 rounded bg-sunken" aria-hidden="true" />
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span className="line-clamp-2 break-all text-ink">{line}</span>
                     <span className="text-critical">{outcome.message}</span>
                 </div>
             </li>
@@ -256,20 +256,25 @@ function QrRow({
 
     return (
         <li className="flex items-center gap-3 rounded-lg border border-rule bg-card p-3 text-sm">
+            {/* Larger than the converter's 48px thumbnail it is otherwise modelled on: there the
+                preview only has to identify a file the visitor already has, while here the code
+                itself is the product, and a reader cannot lock onto modules under a pixel wide. */}
             <svg
                 // Decorative: the line beside it already names what this encodes.
                 aria-hidden="true"
-                width={48}
-                height={48}
+                width={128}
+                height={128}
                 viewBox={`0 0 ${dimension} ${dimension}`}
                 shapeRendering="crispEdges"
-                className="h-12 w-12 shrink-0 rounded bg-card"
+                className="h-32 w-32 shrink-0 rounded bg-card"
             >
                 <rect width={dimension} height={dimension} fill="#ffffff" />
                 <path d={qrPath(matrix, 1, BORDER_MODULES)} fill="#000000" />
             </svg>
-            <div className="flex flex-1 flex-col gap-1">
-                <span className="text-ink">{line}</span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+                {/* Clamped and broken mid-word: a line long enough to refuse encoding is thousands
+                    of characters, and printed whole it buries every other row on the page. */}
+                <span className="line-clamp-2 break-all text-ink">{line}</span>
                 <span className="text-muted tabular-nums">
                     Version {matrix.version} · {matrix.size}×{matrix.size} modules
                 </span>
