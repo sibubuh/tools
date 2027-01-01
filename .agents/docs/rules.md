@@ -91,6 +91,8 @@ Installed (2026-12-08, owner): `esbuild-wasm` 0.28.2, pinned exact, under `depen
 
 Installed (2027-01-01, owner): `uqr` 0.1.3, pinned exact, under `dependencies`: `/qr` encodes entirely in the visitor's browser, so it ships to the client at runtime the way `prettier` and `esbuild-wasm` do, not as a build-time tool. Zero runtime dependencies, MIT, unjs/antfu, ships its own types. "Prefer the platform" does not settle this one: there is no platform QR encoder to prefer. Approved over `qrcode` 1.5.4, which pulls in `pngjs`, `yargs`, and `dijkstrajs`; `qrcode-generator` 2.0.4, zero-dependency too but a UMD build with no bundled types; and hand-rolling an encoder, which is 400–600 lines of Reed-Solomon error correction, masking, and version tables for no gain over an existing package.
 
+Installed (2027-01-01, owner): `jsqr` 1.4.0, pinned exact, under `devDependencies`: it reads a generated QR code back in `tests/qrDecode.test.ts` and never ships to a visitor. Zero runtime dependencies, Apache-2.0, ships its own types. A second QR library is the point rather than a duplicate: `uqr` checking its own output proves nothing, since a bug shared between an encoder and its own test is invisible, and every other test in the suite passes against a matrix that is self-consistent but wrong. `import jsQR from 'jsqr'` resolves its CommonJS build cleanly under Vitest 5 with no interop shim.
+
 Nothing else is installed without a new entry here.
 
 ### Type packages for the scaffold (owner, 2026-11-30)
